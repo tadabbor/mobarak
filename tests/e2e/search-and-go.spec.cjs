@@ -78,10 +78,7 @@ test('one field runs live text search and restores browsing when cleared', async
   }
   await expect(dialog.locator('[data-surah-row]')).toHaveCount(114);
   const guide = dialog.getByRole('button', { name: 'راهنمای جستجو' });
-  await guide.click();
-  await expect(dialog.locator('.search-and-go-help')).toContainText('اسما الحسنی');
-  await guide.click();
-  await expect(dialog.getByRole('slider')).toBeVisible();
+  await expect(guide).toHaveCount(0);
 });
 
 test('the placeholder adds only whole examples that fit as the field resizes', async ({ page }) => {

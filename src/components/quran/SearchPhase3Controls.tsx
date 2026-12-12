@@ -216,9 +216,8 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
     return () => observer.disconnect()
   }, [])
   const desktop = useReaderDesktop()
-  const [desktopOpen, setDesktopOpen] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(() => readStored<unknown>(researchOpenKey, false) === true)
-  const moreOpen = desktop ? desktopOpen : mobileOpen
+  const moreOpen = desktop || mobileOpen
   const values = useMemo(() => {
     const catalog: Map<string, number>[][] = []
     for (const result of results) {
@@ -244,6 +243,28 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
       groups.map((_, column) => new Map([...catalogue.values[index]?.[column] ?? [], ...values[index]?.[column] ?? []]))) })
   }
   const multipleWords = !explicitLogic && normalizeQuranSearch(query).includes(' ')
+  const relationOptions = (
+          <div className="phase3-relation-options" role="radiogroup" aria-label={t('searchP3.relation')}>
+            {relationValues.map(relation => {
+              const Icon = relations[relation]
+              const checked = config.relation === relation
+              return <label key={relation} className="phase3-relation-option">
+                <input type="radio" className="sr-only" name={groupName} checked={checked}
+                  onChange={event => {
+                    onConfig({ ...config, relation })
+                    const popup = event.currentTarget.closest('details')
+                    if (popup) {
+                      popup.open = false
+                      popup.querySelector('summary')?.focus()
+                    }
+                  }} />
+                <Icon size={17} aria-hidden="true" />
+                <span>{t(`searchP3.relation.${relation}`)}</span>
+                <span className="phase3-radio-indicator" aria-hidden="true">{checked && <Check size={17} />}</span>
+              </label>
+            })}
+          </div>
+  )
   const MatchIcon = relations[config.relation]
   const finding = t('searchP3.finding', { relation: t(`searchP3.relation.${config.relation}`) })
   const activeFilters = groups.reduce((sum, group) => sum + config[group].length, 0)
@@ -278,49 +299,27 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
       <button className="chip" type="button" data-phase3-roots aria-pressed={includeRoots} onClick={onRoots}>
         <Sprout size={14} aria-hidden="true" />{t('ui.702b74fe3e')}
       </button>
-      {multipleWords && <details name={searchPopupName} onToggle={positionFilterPopup} data-phase3-relation><summary className="chip">
+      {multipleWords && (desktop ? <section data-phase3-relation><h3>{t('searchP3.relation')}</h3>{relationOptions}</section> : <details name={searchPopupName} onToggle={positionFilterPopup} data-phase3-relation><summary className="chip">
         <MatchIcon size={14} aria-hidden="true" />
         <span>{finding}</span>
         <ChevronDown size={12} aria-hidden="true" />
       </summary>
         <div className="phase3-popup phase3-relation-popup">
-          <div className="phase3-relation-options" role="radiogroup" aria-label={t('searchP3.relation')}>
-            {relationValues.map(relation => {
-              const Icon = relations[relation]
-              const checked = config.relation === relation
-              return <label key={relation} className="phase3-relation-option">
-                <input type="radio" className="sr-only" name={groupName} checked={checked}
-                  onChange={event => {
-                    onConfig({ ...config, relation })
-                    const popup = event.currentTarget.closest('details')
-                    if (popup) {
-                      popup.open = false
-                      popup.querySelector('summary')?.focus()
-                    }
-                  }} />
-                <Icon size={17} aria-hidden="true" />
-                <span>{t(`searchP3.relation.${relation}`)}</span>
-                <span className="phase3-radio-indicator" aria-hidden="true">{checked && <Check size={17} />}</span>
-              </label>
-            })}
-          </div>
+          {relationOptions}
         </div>
-      </details>}
-      <button className="chip" type="button" data-phase3-more aria-expanded={moreOpen} aria-controls={moreId}
+      </details>)}
+      {desktop ? <h3 data-phase3-more><Tags size={16} />{t('searchP3.research')}</h3> : <button className="chip" type="button" data-phase3-more aria-expanded={moreOpen} aria-controls={moreId}
         data-changed={activeFilters > 0} onClick={event => {
           const openPopup = event.currentTarget.closest('.phase3-options')?.querySelector('details[open]')
           openPopup?.removeAttribute('open')
           const next = !moreOpen
-          if (desktop) setDesktopOpen(next)
-          else {
-            writeStored(researchOpenKey, next)
-            setMobileOpen(next)
-          }
+          writeStored(researchOpenKey, next)
+          setMobileOpen(next)
         }}>
         <Tags size={14} aria-hidden="true" />
         {t('searchP3.research')}{activeFilters > 0 && <> · {t('searchP3.activeFilters', { count: activeFilters })}</>}
         <ChevronDown size={12} aria-hidden="true" />
-      </button>
+      </button>}
     </div>
     {research}
   </div>

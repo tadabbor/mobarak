@@ -85,6 +85,7 @@ export default function Home() {
   const [analysisSelection, setAnalysisSelection] = useState<AnalysisSelection | null>(null)
   const [flash, setFlash] = useState<{ s: number; a: number; pos: number } | null>(null)
   const mainRef = useRef<HTMLElement>(null)
+  const [quickOptions, setQuickOptions] = useState<HTMLDivElement | null>(null)
   const [quickResultsBar, setQuickResultsBar] = useState<HTMLDivElement | null>(null)
   /**
    * The three ways a location can describe the reader. Only the route hook
@@ -399,6 +400,7 @@ export default function Home() {
   }, [revealVerse, writeReadingVerse, prepareQuickVisit, setPullArrival, setFlash, setSearchTarget])
 
   const navigateDestination = (destination: Destination, quick = false) => {
+    route.dismissQuick()
     search.leaveForReading();setSel(null)
     if(destination.kind==='page') {
       goPage(destination.p, jump => {
@@ -682,7 +684,7 @@ export default function Home() {
         </button>
 
         </>}
-        {search.quickOpen || wideReader ? <QuickSurahSearch active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination, true)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
+        {search.quickOpen || wideReader ? <QuickSurahSearch active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} optionsBar={wideReader ? quickOptions : null} desktop={wideReader} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
           scope={search.quickScope} onScopeChange={search.changeQuickScope}
           onHighlights={search.setQuickHighlights}
           onPick={(s, a, pos) => { if (!wideReader) setSel(null); goVerse(s, a, pos,undefined,false,true) }}
@@ -706,13 +708,23 @@ export default function Home() {
 
         </>}
       </header>
-      {searchReturnBar}
+
 
       {startupComplete && <LanguageOnboarding knownPersianReader={knownPersianReader} onTranslation={id=>{setTranslator(id);setShowTrans(true)}}/>}
       <RecitationPlayer onNativeActive={()=>setAudioOpen(true)} playRequest={audioPlayRequest} pauseRequest={audioPauseRequest} onStatusChange={setAudioStatus} controlsVisible={audioControlsVisible} open={audioOpen} surah={meta.surahs[curSurahN-1]} selectedAyah={sel?(analysisSelection??sel).a:null} onPlaying={(s,a)=>{setAudioVerse({s,a});if(sel)setPlaybackTarget({s,a})}} previousSurahVerses={meta.surahs[curSurahN-2]?.vc} onNextSurah={(s,a=1)=>{setAudioVerse({s,a});if(sel)setPlaybackTarget({s,a});goVerse(s,a)}} startAyah={sel?.s===curSurahN?(analysisSelection??sel).a:(typeof window!=='undefined'?readVerseAddress(window.location.search,window.location.pathname)?.a:1)??1} onClose={() => { setAudioOpen(false); setAudioVerse(null) }} onFollow={(s,a) => goVerse(s,a)} />
 
+      <div className="reader-body relative flex flex-1 min-h-0">
+      {wideReader && sideDrawerOpen && <DesktopPaneResizeHandle edge="start" width={desktopPaneWidth} onResize={resizeDesktopPane} />}
+      {/* ===== Main + side root panel ===== */}
+      <div inert={blockReading || undefined} className="reader-workspace min-w-0 relative z-10 lg:z-auto flex-1 min-h-0 flex flex-col lg:flex-row lg:items-stretch">
+        <main ref={mainRef} className="flex-1 min-h-0 min-w-0 flex flex-col quran-main"
+          onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+          {searchReturnBar}
+          {wideReader && search.quickOpen && <div dir="rtl" className="reader-quick-options" ref={setQuickOptions} />}
       {!search.advancedOpen && (route.quickOrigin || search.quickOpen) && (
         <div className="reader-search-band reader-search-width quick-search-return" dir="rtl">
+          {route.quickOrigin && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss
+            aria-label={t('ui.4d21d96f48')} onClick={() => { route.dismissQuick(); search.setQuickOpen(false) }}><X size={16} /></button>}
           {route.quickOrigin && <button type="button" className="chip" data-quick-search-return onClick={route.returnFromQuick}>
             <ArrowRight size={14} aria-hidden="true" />
             <span>{t('quickSearch.returnTo', { p0: meta.surahs[route.quickOrigin.address.s - 1].fa, p1: toFa(route.quickOrigin.address.a) })}</span>
@@ -729,6 +741,9 @@ export default function Home() {
               {!showComparison && <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" onClick={() => showSide('comparison')}
                 aria-label={t("ui.e5d9ee962d")} title={t("ui.e5d9ee962d")}><ChevronRight size={20} aria-hidden="true" /></button>}
               <span className="comparison-range-band rounded px-2 py-1">{t("comparison.source")}{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</span>
+              {comparisonRange.against && comparisonRange.against !== 'same' && <span className="comparison-range-band destination rounded px-2 py-1">
+                {t('comparison.second')} {(comparisonRange.against.parts ?? [comparisonRange.against]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}
+              </span>}
               {singleVisibleRoot ? <button className="chip" disabled={!canRevealComparisonRoots} aria-label={canRevealComparisonRoots ? t("ui.8ecef9ea93") : undefined}
                 onClick={comparison.revealAll}>{t("ui.52a86c5c98")}{' '}{singleVisibleRoot.split('').join(' ')}{canRevealComparisonRoots && ' ×'}</button>
                 : mutedComparisonRoots.size > 0 ? <button className="chip" aria-label={t("ui.e0b2c3ffe6")} onClick={comparison.revealAll}>{toFa(mutedComparisonRoots.size)}{' '}{t("ui.5277283f26")}</button> : <span>{t("ui.fbd767126d")}</span>}
@@ -740,12 +755,6 @@ export default function Home() {
           <ComparisonGestureHint />
         </div>
       )}
-      <div className="reader-body relative flex flex-1 min-h-0">
-      {wideReader && sideDrawerOpen && <DesktopPaneResizeHandle edge="start" width={desktopPaneWidth} onResize={resizeDesktopPane} />}
-      {/* ===== Main + side root panel ===== */}
-      <div inert={blockReading || undefined} className="reader-workspace min-w-0 relative z-10 lg:z-auto flex-1 min-h-0 flex flex-col lg:flex-row lg:items-stretch">
-        <main ref={mainRef} className="flex-1 min-h-0 min-w-0 flex flex-col quran-main"
-          onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           <QuranClipboard root={mainRef} meta={meta} />
           <ReaderSearchHighlights value={search.quickOpen?search.quickHighlights:null}
             verse={search.returnToSearch && !search.quickOpen && !search.advancedOpen && !search.searchAndGoOpen ? search.returnToUnified?.highlight : undefined}>
@@ -854,7 +863,11 @@ export default function Home() {
           onScale={setScale}
         />
       )}
-      {settingsOpen && <SettingsScreen meta={meta} theme={theme} onTheme={setTheme} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsScreen onExample={query => {
+        setSettingsOpen(false)
+        setDrawerView(null)
+        openAdvancedSearch({query, mode:'text', surahs:[]})
+      }} meta={meta} theme={theme} onTheme={setTheme} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
 
       {showComparison && (
         <RangeComparison key={`${comparisonSurah}:${comparison.entryRevision}`} surahN={comparisonSurah} meta={meta}

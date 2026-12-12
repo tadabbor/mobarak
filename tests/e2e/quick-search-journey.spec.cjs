@@ -20,14 +20,14 @@ async function open(page){
 test('quick scope defaults locally and persists across closing and reload',async({page})=>{
  await setup(page);
  let quick=await open(page);
- await expect(quick.getByRole('button',{name:'این سوره',exact:true})).toHaveAttribute('aria-pressed','true');
- await quick.getByRole('button',{name:'کل قرآن',exact:true}).click();
+ await expect(page.locator('.quick-search-actions').getByRole('button',{name:'این سوره',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.locator('.quick-search-actions').getByRole('button',{name:'کل قرآن',exact:true}).click();
  await quick.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
  quick=await open(page);
- await expect(quick.getByRole('button',{name:'کل قرآن',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.quick-search-actions').getByRole('button',{name:'کل قرآن',exact:true})).toHaveAttribute('aria-pressed','true');
  await page.reload();
  quick=await open(page);
- await expect(quick.getByRole('button',{name:'کل قرآن',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.quick-search-actions').getByRole('button',{name:'کل قرآن',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
 test('local quick search works without the global corpus',async({page})=>{
@@ -57,7 +57,7 @@ for(const method of ['chip','back'])test(`global results retain one origin and r
  const originUrl=page.url();
  const quick=await open(page);
  const origin=await page.evaluate(()=>window.readingBeforeSearch);
- await quick.getByRole('button',{name:'کل قرآن',exact:true}).click();
+ await page.locator('.quick-search-actions').getByRole('button',{name:'کل قرآن',exact:true}).click();
  await quick.getByRole('searchbox').fill('رصد');
  await expect(page).toHaveURL(/\/s\/9\/a\/5\/w\/14$/,{timeout:20000});
  const chip=page.locator('[data-quick-search-return]');
@@ -92,7 +92,7 @@ test('quick search puts the compact result picker beside the return chip', async
  const previous = stepper.getByRole('button', { name: 'نتیجهٔ قبلی', exact: true });
  const next = stepper.getByRole('button', { name: 'نتیجهٔ بعدی', exact: true });
  const picker = stepper.locator('.analysis-position-button');
- await quick.getByRole('button', { name: 'کل قرآن', exact: true }).click();
+ await page.locator('.quick-search-actions').getByRole('button', { name: 'کل قرآن', exact: true }).click();
  await quick.getByRole('searchbox').fill('رصد');
  await expect(picker).toContainText('توبه ۵', { timeout: 20000 });
  await expect(picker).toContainText('۱ از ۳');
@@ -130,7 +130,7 @@ test('quick search puts the compact result picker beside the return chip', async
 test('quick search finds both words without relying on the advanced interface flag', async ({ page }) => {
  await setup(page);
  const quick = await open(page);
- await quick.getByRole('button', { name: 'کل قرآن', exact: true }).click();
+ await page.locator('.quick-search-actions').getByRole('button', { name: 'کل قرآن', exact: true }).click();
  await quick.getByRole('searchbox').fill('صبر صلا');
  const picker = page.locator('.quick-search-status .analysis-position-button');
  await expect(picker).toContainText('بقره ۴۵', { timeout: 20000 });
@@ -148,7 +148,7 @@ test('a global quick-search journey returns to the same mushaf page and offset',
  });
  const url=page.url();
  const quick=await open(page);
- await quick.getByRole('button',{name:'کل قرآن',exact:true}).click();
+ await page.locator('.quick-search-actions').getByRole('button',{name:'کل قرآن',exact:true}).click();
  await quick.getByRole('searchbox').fill('رصد');
  await expect(page).not.toHaveURL(url);
  await page.locator('[data-quick-search-return]').click();
@@ -167,7 +167,7 @@ test('returning cancels a result reveal whose surah is still loading',async({pag
  const pending=new Promise(resolve=>requested=resolve);
  await page.route(/\/data\/surah\/72\.json(?:\?|$)/,async route=>{requested();await gate;await route.continue()});
  const quick=await open(page);
- await quick.getByRole('button',{name:'کل قرآن',exact:true}).click();
+ await page.locator('.quick-search-actions').getByRole('button',{name:'کل قرآن',exact:true}).click();
  await quick.getByRole('searchbox').fill('رصد');
  await expect(page).toHaveURL(/\/s\/9\/a\/5\/w\/14$/,{timeout:20000});
  await page.getByRole('button',{name:'نتیجهٔ بعدی',exact:true}).click();

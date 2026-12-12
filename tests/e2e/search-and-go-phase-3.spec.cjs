@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function expandFilters(toggle) {
-  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }
 
 async function showControls(page) {
@@ -32,9 +32,9 @@ test('quick and advanced search agree on the matches for a multiword query', asy
   await expect(page.locator('.reader-surah-link > .lucide-chevron-down:last-child')).toBeVisible();
   await page.locator('.reader-quick-search-trigger').click();
   const quick = page.locator('.quick-surah-search');
-  await expect(quick.locator('.dictation-leading-icon .lucide-search')).toBeVisible();
-  await expect(quick.locator('.quick-search-advanced [data-reader-search-icon=advanced]')).toBeVisible();
-  await quick.getByRole('button', { name: 'کل قرآن', exact: true }).click();
+  await expect(quick.locator(page.viewportSize().width>=1024?'.lucide-x':'.dictation-leading-icon .lucide-search')).toBeVisible();
+  await expect(quick.locator('.quick-search-advanced')).toHaveCount(page.viewportSize().width>=1024?0:1);
+  await page.locator('.quick-search-actions').getByRole('button', { name: 'کل قرآن', exact: true }).click();
   const settings = quick.locator('.quick-search-settings');
   const settingsTrigger = settings.locator('summary');
   await settingsTrigger.click();
@@ -54,6 +54,7 @@ test('quick and advanced search agree on the matches for a multiword query', asy
   expect(matchedWords.map(normalize)).not.toContain('و');
   await expect(rows.first().locator('[data-highlight-state="selected"]')).toHaveText(matchedWords[0]);
   await popup.locator('.occurrence-picker-close').click();
+  await page.setViewportSize({width:390,height:800});
   await quick.locator('.quick-search-advanced').click();
   const advanced = page.locator('[data-search-and-go]');
   await expect(advanced.locator('.search-page-input > .lucide-search')).toBeVisible();
@@ -121,6 +122,7 @@ test('live history saves viewed searches on clear and browser Back, and Enter co
 });
 
 test('outside clicks dismiss the open popup before another action can run', async ({ page }) => {
+  await page.setViewportSize({width:390,height:800});
   await page.goto('/q?q=فتح+نصر&scope=all&rel=all');
   const panel = page.locator('[data-search-and-go]');
   const relation = panel.locator('details:has(.phase3-relation-popup)');
@@ -132,12 +134,9 @@ test('outside clicks dismiss the open popup before another action can run', asyn
   await expect(scope).not.toHaveAttribute('open', '');
   await scope.locator('summary').click();
   await expect(scope).toHaveAttribute('open', '');
-  const help = panel.getByRole('button', { name: labels['searchAndGo.help'], exact: true });
-  await help.click();
+  await panel.getByRole('combobox').click();
   await expect(scope).not.toHaveAttribute('open', '');
-  await expect(help).toHaveAttribute('aria-expanded', 'false');
-  await help.click();
-  await expect(help).toHaveAttribute('aria-expanded', 'true');
+
 });
 
 test('empty focus displays real mixed history with persistent pins and replay', async ({ page }) => {
@@ -345,11 +344,10 @@ test('shared research filters restore the attested root, lemma, and form togethe
   }
   const selectedForm = research.getByRole('group', { name: labels['searchP3.filter.forms'] }).getByRole('button', { pressed: true });
   await selectedForm.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(research).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.has('ff')).toBe(false);
-  await toggle.click();
-  await expect(research).toBeHidden();
-  await toggle.click();
+  if(page.viewportSize().width<1024){await toggle.click();await expect(research).toBeHidden();await toggle.click();}
+
   await expect(research.getByRole('button', { pressed: true })).toHaveCount(2);
 });
 
@@ -402,12 +400,12 @@ test('search docks the filters beside desktop results and restores inline contro
   await expect.poll(async () => (await surface.boundingBox()).width).toBe(1280);
   await expect(surface.locator('[data-phase3-relation]')).toHaveCount(0);
   const toggle = surface.locator('[data-phase3-more]');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveRole('heading');
   const tools = surface.locator('[data-phase3-research]');
   await expect(tools).toBeVisible();
   await field.fill('صبر نصر');
   const relation = surface.locator('[data-phase3-relation]');
-  await expect(relation.locator('summary')).toHaveText('شامل همهٔ واژه‌ها');
+  await expect(relation.getByRole('radio',{checked:true})).toHaveCount(1);
   await expect(relation.locator('xpath=preceding-sibling::*[1]')).toHaveAttribute('data-phase3-roots', 'true');
   await expect(tools).toBeVisible();
   const [inlineWide, results] = await Promise.all([tools.boundingBox(), surface.locator('.search-page-results').boundingBox()]);
@@ -498,7 +496,7 @@ test('search aligns its rows and cards and keeps features only when the query is
     const header = surface.locator('.search-and-go-header > button');
     await expect(async () => {
       const [a, b, features, card, roots, sort] = await Promise.all([
-        header.first().boundingBox(), header.last().boundingBox(), research.boundingBox(), firstCard.boundingBox(),
+        header.first().boundingBox(), surface.locator('.search-page-input').boundingBox(), research.boundingBox(), firstCard.boundingBox(),
         surface.locator('[data-phase3-roots]').boundingBox(), surface.locator('[data-phase3-sort] summary').boundingBox(),
       ]);
       const left = Math.min(a.x, b.x);
@@ -623,17 +621,15 @@ test('reader return bands share the Quran margins and preserve the full advanced
   expect((await advanced.boundingBox()).y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height);
   await input.press('Enter');
   const back = page.locator('[data-quick-search-return]');
-  await expect(back).toBeVisible();
+  await expect(back).toHaveCount(0);
   await expect(page).toHaveURL(/\/s\/7\/a\/10$/);
   for (const width of [686, 1280]) {
     await page.setViewportSize({ width, height: 789 });
     const text = page.locator('.surah-pull-content [data-quran-copy-surface]').first();
     await expect(text).toBeVisible();
     const quran = await text.boundingBox();
-    const reference = await back.boundingBox();
-    expect(Math.abs(reference.x + reference.width - quran.x - quran.width)).toBeLessThan(2);
     const button = await advanced.boundingBox();
-    expect(Math.abs(button.x + button.width - reference.x - reference.width)).toBeLessThan(2);
+    expect(Math.abs(button.x + button.width - quran.x - quran.width)).toBeLessThan(2);
     const close = page.locator('.reader-search-dismiss');
     await expect(close).toHaveCount(1);
     expect(Math.abs((await close.boundingBox()).x - quran.x)).toBeLessThan(2);
@@ -642,7 +638,6 @@ test('reader return bands share the Quran margins and preserve the full advanced
   await advanced.click();
   await expect(panel.getByRole('combobox')).toHaveValue(query);
 });
-
 
 test('navigation starts in a side panel and expands the same search field on focus', async ({ page }) => {
   await page.setViewportSize({ width: 970, height: 789 });
@@ -662,14 +657,16 @@ test('navigation starts in a side panel and expands the same search field on foc
   await expect(panel).not.toHaveAttribute('data-search-browse-panel');
   await expect.poll(async () => (await panel.boundingBox()).width).toBeGreaterThan(960);
   expect(await input.evaluate(element => element === document.activeElement)).toBe(true);
-  await panel.getByRole('button', { name: 'راهنمای جستجو' }).click();
-  const guide = panel.locator('.search-and-go-help');
-  await expect(guide.locator('h2')).toHaveText(['پیمایش', 'جستجوی پیشرفته', 'جست‌وجوی حرفه‌ای']);
-  await expect(guide.getByRole('button', { name: 'صفحه ۴۲' })).toBeVisible();
-  await expect(guide.getByRole('button', { name: 'اسما الحسنی' })).toBeHidden();
+  await expect(panel.getByRole('button', { name: 'راهنمای جستجو' })).toHaveCount(0);
+  await page.goto('/s/10');
+  await page.getByRole('button',{name:'منوی برنامه',exact:true}).click();
+  await page.locator('.drawer-version-footer').getByRole('button',{name:'تنظیمات',exact:true}).click();
+  await page.getByRole('button',{name:'آموزش',exact:true}).click();
+  const guide=page.locator('.settings-guide');
+  await expect(guide.getByText('صفحه ۴۲')).toBeVisible();
   await guide.locator('summary').getByText('جستجوی پیشرفته', { exact: true }).click();
-  await expect(guide.getByRole('button', { name: 'اسما الحسنی' })).toBeVisible();
-  await expect(guide.getByRole('button', { name: 'قال ...{2,5} موسى' })).toBeHidden();
+  await expect(guide.getByText('اسما الحسنی')).toBeVisible();
+
 });
 
 test('wide navigation leaves the reader and quick-search return usable beside it', async ({ page }) => {
@@ -692,12 +689,12 @@ test('wide navigation leaves the reader and quick-search return usable beside it
   await toolbar.getByRole('searchbox').fill('یو');
   const back = page.locator('[data-quick-search-return]');
   await expect(back).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('[data-quick-search-dismiss]')).toHaveCount(0);
+  await expect(page.locator('[data-quick-search-dismiss]')).toBeVisible();
   const dock = await panel.boundingBox();
-  for (const item of [toolbar, back]) {
-    const box = await item.boundingBox();
-    expect(box.x + box.width).toBeLessThanOrEqual(dock.x + 1);
-  }
+  expect(dock.y).toBeGreaterThanOrEqual((await toolbar.boundingBox()).height-1);
+  const box=await back.boundingBox();
+  expect(box.x+box.width).toBeLessThanOrEqual(dock.x+1);
+
   await back.click();
   await expect(page).toHaveURL(initial);
   await expect(panel).toBeVisible();

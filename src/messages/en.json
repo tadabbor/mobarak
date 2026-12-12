@@ -1,4 +1,6 @@
 {
+  "quickSearch.desktopHint": "Word or shortcut, e.g. خبیر, غاشیه ۲۱ or ق ۴",
+  "settings.training": "Learn",
   "reader.experimental": "Experimental",
   "quickSearch.previousResult": "Previous result",
   "quickSearch.nextResult": "Next result",

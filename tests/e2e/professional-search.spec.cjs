@@ -13,18 +13,20 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('professional help examples insert and preserve raw syntax', async ({ page }) => {
-  await page.goto('/q?q=صبر');
-  const panel = page.locator('[data-search-and-go]');
-  await panel.getByRole('button', { name: 'راهنمای جستجو' }).click();
+  await page.goto('/s/34');
+  await page.getByRole('button',{name:'منوی برنامه',exact:true}).click();
+  await page.locator('.drawer-version-footer').getByRole('button',{name:'تنظیمات',exact:true}).click();
+  await page.getByRole('button',{name:'آموزش',exact:true}).click();
+  const panel=page.locator('.settings-guide');
   await panel.locator('summary').getByText('جست‌وجوی حرفه‌ای', { exact: true }).click();
   const guide = panel.getByRole('region', { name: 'جست‌وجوی حرفه‌ای' });
   await expect(guide).toBeVisible();
   const query = 'قال ...{2,5} موسى';
   await guide.getByRole('button', { name: query, exact: true }).click();
-  await expect(panel.getByRole('combobox')).toHaveValue(query);
+  await expect(page.getByRole('combobox')).toHaveValue(query);
   await expect(guide).toBeHidden();
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(query);
-  await expect(panel.locator('[data-search-address]').first()).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('[data-search-address]').first()).toBeVisible({ timeout: 30000 });
 });
 
 test('incomplete syntax prompts for correction, and explicit operators replace the relation chooser', async ({ page }) => {

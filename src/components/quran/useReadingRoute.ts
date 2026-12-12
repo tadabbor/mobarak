@@ -200,6 +200,14 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
     window.history.pushState({ ...window.history.state, quickReadingOrigin: null, quickJourney: origin }, '', origin.href)
     setQuickOrigin(origin)
   }, [])
+  const dismissQuick = useCallback(() => {
+    quickVisitRevision.current++
+    capturedQuick.current = null
+    if (window.history.state?.quickJourney) {
+      window.history.replaceState({ ...window.history.state, quickJourney: null }, '', window.location.href)
+    }
+    setQuickOrigin(null)
+  }, [])
   const returnFromQuick = useCallback(() => window.history.back(), [])
   const writeReadingVerse = useCallback((address: VerseAddress, quick = false) => {
     if (quick) beginQuickVisit()
@@ -453,5 +461,5 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
   }, [page, mode, surah, quickOrigin])
   useEffect(() => { writeStored('mushaf.surah', surah) }, [surah])
 
-  return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, captureQuickOrigin, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }
+  return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, captureQuickOrigin, dismissQuick, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }
 }

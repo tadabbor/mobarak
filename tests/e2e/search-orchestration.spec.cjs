@@ -35,7 +35,7 @@ test('the quick bar opens in the toolbar and closing it returns to the reader',a
  await page.locator('.reader-toolbar button[aria-label="جست‌وجو در قرآن"]').click();
  const quick=page.locator('.quick-surah-search');
  await expect(quick).toBeVisible();
- await expect(quick.getByRole('group',{name:'روش جست‌وجوی سریع'})).toBeVisible();
+ await expect(page.locator('.quick-search-actions').getByRole('group',{name:'روش جست‌وجوی سریع'})).toBeVisible();
  await expect(page.locator('.reader-surah-link')).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);
 
  await quick.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
@@ -159,6 +159,7 @@ test('quick search hands its query and scope to the advanced page',async({page})
 
  // "پیشرفته" carries the query into advanced search, scoped to this surah;
  // "کل قرآن" carries it with no scope.
+ await page.setViewportSize({width:390,height:800});
  await quick.getByRole('button',{name:'پیشرفته'}).click();
  await expect(page.locator('[data-search-page]')).toBeVisible({timeout:20000});
  await expect(page.locator('.search-page-input input')).toHaveValue('رحمة');

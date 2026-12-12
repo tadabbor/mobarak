@@ -55,4 +55,12 @@ owners. A layout change alone must never add a history entry.
   session on focus. Use the left pane for advanced filters and keep the result
   list independently scrollable. Preserve the same filter state on resize.
 
+- Keep secondary controls and return bands inside the reading column. Opening
+  them must leave the toolbar and the tops of both side panels in place.
+  A direct destination uses ordinary history. Only a text match starts a
+  quick-search journey with an origin chip and a dismiss action.
+- In the desktop filter pane, render choice groups inline under headings.
+  Use the same values and callbacks for compact mobile popovers. Keep the
+  mobile expansion preference separate. Put search examples in Settings.
+
 Exercise both sides of the breakpoint in `tests/e2e/desktop-workspace.spec.cjs`.

@@ -3,7 +3,7 @@ import {DictationInput} from './DictationInput'
 import {t} from '@/lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, ListOrdered, MousePointer2, ScanText, Search, Space, SpellCheck2 } from 'lucide-react'
+import { X, ListOrdered, MousePointer2, ScanText, Search, Space, SpellCheck2 } from 'lucide-react'
 import { parseProfessionalQuery } from '@/lib/professional-query'
 import { destinationSuggestions, isExplicitDestinationQuery, isNavigationInput, normalizeSearch, type Destination } from '@/lib/navigation'
 import DestinationOptions, { useDestinationSelection } from './DestinationOptions'
@@ -32,7 +32,9 @@ const settings = [
   ['spellingSensitive', 'searchP3.spellingSensitive', SpellCheck2],
 ] as const
 
-export default function QuickSurahSearch({ active, onActivate, surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onAdvanced, onHighlights, resultsBar }: {
+export default function QuickSurahSearch({ desktop, optionsBar, active, onActivate, surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onAdvanced, onHighlights, resultsBar }: {
+  desktop: boolean
+  optionsBar: HTMLElement | null
   active: boolean
   onActivate: () => void
   resultsBar: HTMLDivElement | null
@@ -78,14 +80,16 @@ export default function QuickSurahSearch({ active, onActivate, surah: currentSur
   const revealed = useRef(false)
   const criteria = JSON.stringify([query, mode, surah.n, scope, matching])
   const exactSurah = namedSurah ? destinations.find(item => item.exact)?.destination : undefined
-  const report=useRef(onHighlights);report.current=onHighlights
+  const report = useRef(onHighlights)
+  useEffect(() => { report.current = onHighlights }, [onHighlights])
   useEffect(()=>{report.current({results,index})},[results,index])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const [engine, setEngine] = useState<ReturnType<typeof createSearchSession> | null>(null)
   const request = useRef(0)
-  const pick = useRef(onPick); pick.current = onPick
+  const pick = useRef(onPick)
+  useEffect(() => { pick.current = onPick }, [onPick])
   const worker = useRef<Worker | null>(null)
   useEffect(() => {
     if (!active || scope !== 'quran') return
@@ -164,36 +168,7 @@ export default function QuickSurahSearch({ active, onActivate, surah: currentSur
   const activeResult = syntax !== 'invalid' && !busy && !error && results[index]
   const neighborAddress = (result: QuranSearchResult | undefined) => result
     ? `${meta.surahs[result.s - 1].fa} ${toFa(result.a)}` : undefined
-  return <div ref={surface} className="quick-surah-search reader-search-width" aria-label={t("ui.a1edc5936b")}>
-    <form onSubmit={event => {
-      event.preventDefault()
-      const destination = selection.chosenDestination ?? (navigationOnly ? destinations[0]?.destination : undefined)
-      if (destination) onNavigate(destination)
-      else if (query.trim() && !navigationOnly && syntax !== 'invalid') setPendingEnter(criteria)
-    }}>
-      {active
-        ? <button type="button" className="icon-btn" aria-label={t("ui.8b070f0497")} onClick={onClose}><ArrowRight size={20} /></button>
-        : <button type="button" className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={onActivate}><QuickSearchIcon /></button>}
-      <DictationInput onFocus={() => { if (!active) onActivate() }} speechLocale="ar" ref={input} type="search" value={query} maxLength={160} leadingIcon={active && <Search size={18} aria-hidden="true" />}
-        aria-controls={selection.inputProps['aria-controls']} aria-activedescendant={activeDestination >= 0 ? selection.inputProps['aria-activedescendant'] : undefined}
-        enterKeyHint={navigationOnly ? 'go' : 'search'}
-        onClear={() => { selection.reset(); setPendingEnter(''); setQuery('') }}
-        onChange={event => { if (!active) onActivate(); selection.reset(); setPendingEnter(''); setQuery(event.target.value) }} aria-label={t('ui.26fa3c1923')}
-        placeholder={t('ui.a2897ec32a')} fitPlaceholder autoComplete="off" spellCheck={false} onKeyDown={event => { if (event.key === 'Escape') onClose(); else if (!event.nativeEvent.isComposing) selection.move(event) }}
-        trailingControl={<SearchSettingsMenu quick>
-            {settings.map(([key, label, icon]) => <SearchSettingToggle key={key} label={t(label)} icon={icon}
-              checked={matching[key]} disabled={mode !== 'text' && (key === 'includePartial' || key === 'spellingSensitive')}
-              onChange={checked => {
-                const next = { ...matching, [key]: checked }
-                setPendingEnter('')
-                setMatching(next)
-                writeStored(matchingKey, next)
-              }} />)}
-          </SearchSettingsMenu>} />
-      <button type="button" className="quick-search-advanced" onClick={() => expand(scope === 'quran')}>
-        <AdvancedSearchIcon size={18} />{t('ui.9617b95709')}
-      </button>
-    </form>
+  const options = <>
     {destinations.length > 0 && <div className="quick-jump-options">
       <span className="quick-navigation-label"><MousePointer2 size={15} aria-hidden="true" />{t('quickSearch.goTo')}</span>
       <DestinationOptions id={selection.id} active={activeDestination} options={destinations} onPick={onNavigate} className="quick-destination-chips" asChips />
@@ -204,6 +179,38 @@ export default function QuickSurahSearch({ active, onActivate, surah: currentSur
         {(['surah','quran'] as const).map(value => <button type="button" key={value} aria-pressed={scope === value} onClick={() => { setPendingEnter(''); if (value === 'surah' && scope !== value) setSurah(currentSurah); onScopeChange(value) }}><span>{t(value === 'surah' ? 'occurrence.thisSurah' : 'occurrence.wholeQuran')}</span></button>)}
       </div>
     </div>}
+  </>
+  return <div ref={surface} className="quick-surah-search reader-search-width" aria-label={t("ui.a1edc5936b")}>
+    <form onSubmit={event => {
+      event.preventDefault()
+      const destination = selection.chosenDestination ?? (navigationOnly ? destinations[0]?.destination : undefined)
+      if (destination) onNavigate(destination)
+      else if (query.trim() && !navigationOnly && syntax !== 'invalid') setPendingEnter(criteria)
+    }}>
+      {active
+        ? <button type="button" className="icon-btn" aria-label={t("ui.8b070f0497")} onClick={onClose}><X size={20} /></button>
+        : <button type="button" className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={onActivate}><QuickSearchIcon /></button>}
+      <DictationInput onFocus={() => { if (!active) onActivate() }} speechLocale="ar" ref={input} type="search" value={query} maxLength={160} leadingIcon={active && <Search size={18} aria-hidden="true" />}
+        aria-controls={selection.inputProps['aria-controls']} aria-activedescendant={activeDestination >= 0 ? selection.inputProps['aria-activedescendant'] : undefined}
+        enterKeyHint={navigationOnly ? 'go' : 'search'}
+        onClear={() => { selection.reset(); setPendingEnter(''); setQuery('') }}
+        onChange={event => { if (!active) onActivate(); selection.reset(); setPendingEnter(''); setQuery(event.target.value) }} aria-label={t('ui.26fa3c1923')}
+        placeholder={desktop ? t('quickSearch.desktopHint') : t('ui.a2897ec32a')} fitPlaceholder autoComplete="off" spellCheck={false} onKeyDown={event => { if (event.key === 'Escape') onClose(); else if (!event.nativeEvent.isComposing) selection.move(event) }}
+        trailingControl={<SearchSettingsMenu quick>
+            {settings.map(([key, label, icon]) => <SearchSettingToggle key={key} label={t(label)} icon={icon}
+              checked={matching[key]} disabled={mode !== 'text' && (key === 'includePartial' || key === 'spellingSensitive')}
+              onChange={checked => {
+                const next = { ...matching, [key]: checked }
+                setPendingEnter('')
+                setMatching(next)
+                writeStored(matchingKey, next)
+              }} />)}
+          </SearchSettingsMenu>} />
+      {!desktop && <button type="button" className="quick-search-advanced" onClick={() => expand(scope === 'quran')}>
+        <AdvancedSearchIcon size={18} />{t('ui.9617b95709')}
+      </button>}
+    </form>
+    {desktop ? optionsBar && createPortal(options, optionsBar) : options}
     {resultsBar && (activeResult || (query.trim() && (!navigationOnly || !destinations.length))) && createPortal(
       <div className="quick-search-status">
         {activeResult ? <OccurrenceStepper countLabel={t('ui.61cf4e03c8')}

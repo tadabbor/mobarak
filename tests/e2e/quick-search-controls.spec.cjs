@@ -14,7 +14,6 @@ test('quick-search modes and scope share a row while advanced sits beside the fi
  const settings=form.locator('.dictation-input-shell .quick-search-settings summary');
  await expect(mode.getByRole('button')).toHaveCount(3);
  await expect(form.locator('.dictation-leading-icon svg')).toHaveCount(1);
- await expect(advanced.locator('svg')).toHaveCount(1);
  for(const width of [320,623,1280]){
   await page.setViewportSize({width,height:800});
   await expect.poll(()=>row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
@@ -22,9 +21,8 @@ test('quick-search modes and scope share a row while advanced sits beside the fi
   expect(Math.max(...bounds.map(r=>r.top))-Math.min(...bounds.map(r=>r.top))).toBeLessThan(1);
   expect(Math.max(...bounds.map(r=>r.height))-Math.min(...bounds.map(r=>r.height))).toBeLessThan(1);
   expect(bounds[1].right).toBeLessThanOrEqual(bounds[0].x);
-  const [field, action]=await Promise.all([input.boundingBox(),advanced.boundingBox()]);
-  expect(action.x+action.width).toBeLessThanOrEqual(field.x);
-  expect(action.height).toBe(field.height);
+  const [field, action]=await Promise.all([input.boundingBox(),width<1024?advanced.boundingBox():null]);
+  if(width<1024){expect(action.x+action.width).toBeLessThanOrEqual(field.x);expect(action.height).toBe(field.height)}else expect(action).toBeNull();
   const gear=await settings.boundingBox();
   expect(gear.x).toBeGreaterThan(field.x);
   expect(gear.x+gear.width).toBeLessThan(field.x+field.width);
@@ -35,6 +33,7 @@ test('quick-search modes and scope share a row while advanced sits beside the fi
  }
  await mode.getByRole('button',{name:'ریشه',exact:true}).click();
  await expect(mode.getByRole('button',{name:'ریشه',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.setViewportSize({width:390,height:800});
  await advanced.click();
  await expect(page.locator('[data-search-page], [data-search-and-go]')).toBeVisible();
 });
@@ -68,7 +67,7 @@ test('quick navigation shows the same destinations as advanced search and Enter 
  await expect(page).toHaveURL(/\/s\/7\/a\/5$/);
  await field.press('Enter');
  await expect(page).toHaveURL(/\/s\/10\/a\/1$/);
- await page.locator('[data-quick-search-return]').click();
+ await expect(page.locator('[data-quick-search-return]')).toHaveCount(0);await page.goBack();
  await expect(page).toHaveURL(/\/s\/7\/a\/5$/);
 
  await page.goto('/s/101/a/4');
@@ -77,8 +76,7 @@ test('quick navigation shows the same destinations as advanced search and Enter 
  await expect(choices.getByRole('option', { name: 'سورهٔ قارعه' })).toBeVisible();
  await field.fill('صفحه ۱۰');
  await field.press('Enter');
- await expect(page.locator('[data-quick-search-return]')).toBeVisible();
- await page.locator('[data-quick-search-return]').click();
+ await expect(page.locator('[data-quick-search-return]')).toHaveCount(0);await page.goBack();
  await expect(page).toHaveURL(/\/s\/101\/a\/4$/);
 });
 
@@ -94,9 +92,13 @@ test('Enter steps through text hits and only follows a full surah name when ther
  await field.press('Enter');
  await expect(picker).toContainText('۲ از ۲۱');
  await expect(field).toHaveValue('یو');
- await expect(page.locator('[data-quick-search-dismiss]')).toHaveCount(0);
+ await expect(page.locator('[data-quick-search-dismiss]')).toBeVisible();
  await expect(page.locator('[data-quick-search-return]')).toBeVisible();
 
+ const reading=page.url();
+ await page.locator('[data-quick-search-dismiss]').click();
+ await expect(page.locator('.quick-search-return')).toHaveCount(0);
+ await expect(page).toHaveURL(reading);
  await page.goto('/s/18/a/1');
  await page.locator('.reader-quick-search-trigger').click();
  await field.fill('یو');

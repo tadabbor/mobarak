@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ArrowLeft, ArrowRight, ChevronDown, CircleHelp, MousePointer2, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MousePointer2, Search } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { parseProfessionalQuery } from '@/lib/professional-query'
@@ -20,28 +20,6 @@ import { searchPopupName, watchSearchPopupOutside } from './search-popup'
 import { usePinPress } from './usePinPress'
 
 const searchExamples = ['س 20', 'اسما الحسنی', 'طه 40', 'صبر', 'صفحه 42', 'جزء 30', 'لا تخف', 'سیاق طه:3']
-
-const navigationExamples = [
-  ['ui.a37a87553b', 'سوره ۲۰', 'قارعه'],
-  ['ui.b1b168c791', 'طه ۴۰', 'آیه ۱۰'],
-  ['ui.0572e8936c', 'صفحه ۴۲'],
-  ['ui.f74f9b04c7', 'جزء ۳۰'],
-  ['ui.16836d5471', 'سیاق طه:۳'],
-] as const
-
-const advancedExamples = [
-  ['searchP3.relation.all', 'صبر نصر'],
-  ['searchP3.relation.phrase', 'لا تخف'],
-  ['searchAndGo.guide.find', 'اسما الحسنی'],
-] as const
-
-const professionalExamples = [
-  ['all', 'صبر نصر'], ['any', 'صبر | نصر'], ['not', 'صبر -نصر'],
-  ['group', '(صبر | نصر) الله'], ['phrase', '"ذكر الله"'], ['oneLetter', 'مل?'],
-  ['manyLetters', 'ملك*'], ['unlimitedGap', 'قال ... موسى'], ['oneWord', 'قال (*) موسى'],
-  ['exactGap', 'قال ...{3} موسى'], ['maximumGap', 'قال ...{0,10} موسى'],
-  ['rangeGap', 'قال ...{2,5} موسى'], ['marks', 'ذِكر'],
-] as const
 
 export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogglePin, onRecentSurah, onDestination: navigate, onPick, onClose, start, field, translator, onSearchStateChange, onClearOccurrenceFilter, onReplay, history, onRecordSearch, onToggleHistoryPin, wide = false, docked = false, desktopPaneWidth, onActivate, onBrowse }: {
   wide?: boolean
@@ -73,7 +51,6 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
   const [position, setPosition] = useState(start?.position)
   const historyPinPress = usePinPress()
   const [pinStatus, setPinStatus] = useState('')
-  const [help, setHelp] = useState(false)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [completedQuery, setCompletedQuery] = useState<string>()
   const [selected, setSelected] = useState(start?.selected)
@@ -113,6 +90,16 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
   }
   const [surface, setSurface] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
+    const toolbar = document.querySelector('.reader-toolbar')
+    if (!docked || !surface || !toolbar) return
+    const measure = () => surface.style.setProperty('--dock-top', toolbar.getBoundingClientRect().bottom + 'px')
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(toolbar)
+    return () => observer.disconnect()
+  }, [surface, docked])
+
+  useEffect(() => {
     const viewport = window.visualViewport
     if (!viewport || !surface) return
     const resize = () => {
@@ -150,14 +137,14 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
   const text = professional || (SEARCH_AND_GO_PHASE_2
     ? !!occurrence || letters && (mode !== 'text' || !isExplicitDestinationQuery(value, options))
     : letters && !isNavigationInput(value) && !options.some(option => option.exact))
-  const completions = SEARCH_AND_GO_PHASE_2 && text && !help && completedQuery !== query ? suggestions.slice(0, 3) : []
+  const completions = SEARCH_AND_GO_PHASE_2 && text && completedQuery !== query ? suggestions.slice(0, 3) : []
   const selection = useDestinationSelection(options, completions.length)
   const activeOptionId = selection.inputProps['aria-activedescendant']
   useEffect(() => {
-    if (SEARCH_AND_GO_PHASE_3 && !help && activeOptionId) {
+    if (SEARCH_AND_GO_PHASE_3 && activeOptionId) {
       document.getElementById(activeOptionId)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
-  }, [activeOptionId, help])
+  }, [activeOptionId])
   const changeQuery = (next: string) => {
     if (onRecordSearch && !next.trim()) saveDisplayedSearch()
     if (occurrence) clearOccurrence()
@@ -165,7 +152,6 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
     setSearchActive(true)
     setPosition(undefined)
     setSelected(undefined)
-    setHelp(false)
     setSuggestions([])
     setCompletedQuery(undefined)
     selection.reset()
@@ -228,7 +214,6 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
           setCompletedQuery(query)
           field.current?.blur()
         }
-        else if (help) { event.preventDefault(); setHelp(false) }
       }}>
       <div className="search-and-go-shell">
         <DialogTitle className="sr-only">{searchLabel}</DialogTitle>
@@ -237,14 +222,14 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
             onClick={onClose}><BackIcon size={20} aria-hidden="true" /></button>
           <div className="search-page-input">
             <Search size={19} aria-hidden="true" onClick={() => field.current?.focus()} />
-            <DictationInput inlineControls {...selection.inputProps} aria-expanded={!help && selection.inputProps['aria-expanded']} aria-controls={help ? undefined : selection.inputProps['aria-controls']}
-              aria-activedescendant={help ? undefined : selection.inputProps['aria-activedescendant']} ref={field} type="text" enterKeyHint={selection.destination ? 'go' : 'search'}
+            <DictationInput inlineControls {...selection.inputProps}
+              ref={field} type="text" enterKeyHint={selection.destination ? 'go' : 'search'}
               value={query} maxLength={160} autoComplete="off" spellCheck={false}
               aria-label={searchLabel} placeholder={placeholder} fitPlaceholder={shorterPlaceholders}
               onFocus={() => { setSearchActive(true); onActivate?.() }}
               onClear={() => changeQuery('')} onChange={event => changeQuery(event.target.value)}
               onKeyDown={event => {
-                if (help || event.nativeEvent.isComposing || selection.move(event)) return
+                if (event.nativeEvent.isComposing || selection.move(event)) return
                 if (event.key === 'Enter') {
                   event.preventDefault()
                   const completion = completions[selection.completion]
@@ -269,65 +254,14 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
               }} />
             {SEARCH_AND_GO_PHASE_3 && <div className="search-workspace-settings-host" ref={setSettingsHost} />}
           </div>
-          <button type="button" className="icon-btn" aria-label={t('searchAndGo.help')} aria-expanded={help}
-            onClick={() => { selection.reset(); setHelp(open => !open) }}>
-            <CircleHelp size={20} className="search-and-go-help-icon" aria-hidden="true" />
-          </button>
-          {browse && !help && <div className="search-and-go-shortcuts">
+          {browse && <div className="search-and-go-shortcuts">
             <SurahShortcuts meta={meta} pinned={pinned} recent={recent} onTogglePin={onTogglePin}
               onGo={(s, isPinned) => isPinned ? onDestination({ kind: 'surah', s }) : onRecentSurah(s)} />
           </div>}
         </header>
-        {help && <div className="search-and-go-help nice-scroll">
-          <section aria-labelledby={selection.id + '-navigation'}>
-            <h2 id={selection.id + '-navigation'}><MousePointer2 size={16} aria-hidden="true" />{t('searchAndGo.guide.navigation')}</h2>
-            <dl className="search-guide-examples">
-              {navigationExamples.map(([label, ...examples]) => <div key={label}>
-                <dt>{t(label)}</dt>
-                <dd>{examples.map(example => <button key={example} type="button" className="chip" onClick={() => complete(example)}><bdi dir="rtl">{example}</bdi></button>)}</dd>
-              </div>)}
-            </dl>
-            <details className="search-guide-more">
-              <summary>{t('ui.14fc761c35')}<ChevronDown size={15} aria-hidden="true" /></summary>
-              <div className="search-guide-chips">{['۱۰', 'آ اول', 'ق آخر'].map(example =>
-                <button key={example} type="button" className="chip" onClick={() => complete(example)}><bdi dir="rtl">{example}</bdi></button>)}</div>
-            </details>
-          </section>
-          <details className="search-guide-section">
-            <summary><h2>{t('searchAndGo.guide.search')}</h2><ChevronDown size={16} aria-hidden="true" /></summary>
-            <dl className="search-guide-examples">
-              {advancedExamples.map(([label, example]) => <div key={label}>
-                <dt>{t(label)}</dt>
-                <dd><button type="button" className="chip" onClick={() => complete(example)}><bdi dir="rtl">{example}</bdi></button></dd>
-              </div>)}
-              {SEARCH_AND_GO_PHASE_3 && <>
-                <div><dt>{t('searchP3.scope')}</dt><dd>{t('searchP3.scope.all')} {rtl ? '۔' : '·'} {t('searchP3.scopeTab.single')} {rtl ? '۔' : '·'} {t('searchP3.scopeTab.many')}</dd></div>
-                <div><dt>{t('searchP3.sort')}</dt><dd>{t('searchP3.sort.mushaf')} {rtl ? '۔' : '·'} {t('searchP3.sort.relevance')}</dd></div>
-                <div><dt>{t('searchAndGo.guide.features')}</dt><dd>{t('ui.eecfc08eb8')} {rtl ? '۔' : '·'} {t('ui.8d5e58ddd8')}</dd></div>
-                <div><dt>{t('searchP3.settings')}</dt><dd>{t('searchP3.orderedWords')} {rtl ? '۔' : '·'} {t('ui.2d6258b160')}</dd></div>
-              </>}
-            </dl>
-          </details>
-          <details className="search-guide-section">
-            <summary id={selection.id + '-professional'}><h2>{t('searchProfessional.title')}</h2><ChevronDown size={16} aria-hidden="true" /></summary>
-            <div role="region" aria-labelledby={selection.id + '-professional'} className="search-professional-examples">
-              {professionalExamples.map(([label, example]) => <div key={label}>
-                <button type="button" className="chip" onClick={() => complete(example)}><bdi dir="rtl">{example}</bdi></button>
-                <span>{t(`searchProfessional.${label}`)}</span>
-              </div>)}
-            </div>
-          </details>
-          {SEARCH_AND_GO_PHASE_2 && !SEARCH_AND_GO_PHASE_3 && !!history?.some(entry => entry.operation.type === 'text') && onReplay && <div className="drawer-recent-shortcuts">
-            {history.map(entry => {
-              if (entry.operation.type !== 'text') return null
-              const state = readSearchLink(entry.operation.link)
-              return state && <button type="button" className="chip" key={entry.id} onClick={() => onReplay(state)}>{state.query || state.occurrence?.text}</button>
-            })}
-          </div>}
-        </div>}
-        <div className="search-and-go-body" data-show-controls={SEARCH_AND_GO_PHASE_2 && !SEARCH_AND_GO_PHASE_3 && help || undefined} data-text-results={SEARCH_AND_GO_PHASE_2 && text || undefined} hidden={help && (SEARCH_AND_GO_PHASE_3 || !SEARCH_AND_GO_PHASE_2)}>
+        <div className="search-and-go-body" data-text-results={SEARCH_AND_GO_PHASE_2 && text || undefined}>
           <div className="search-workspace-main">
-          {!help && !empty && (options.length > 0 || completions.length > 0) &&
+          {!empty && (options.length > 0 || completions.length > 0) &&
             <div className={SEARCH_AND_GO_PHASE_3 ? "search-and-go-suggestions nice-scroll" : "contents"}>
               {SEARCH_AND_GO_PHASE_3 && options.length > 0 && <MousePointer2 size={15} aria-hidden="true" className="search-and-go-pointer" />}
               <DestinationOptions id={selection.id} active={selection.active} options={options} onPick={onDestination} className="drawer-destination-options" asChips={SEARCH_AND_GO_PHASE_3} />
@@ -340,12 +274,12 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
                 </button>)}
               </div>}
             </div>}
-          {!help && !empty && <>
+          {!empty && <>
             {!text && !options.length && <p role="status" className="search-and-go-no-destination">{t('ui.68f830ec5c')}</p>}
           </>}
-          {!help && browse && <SurahNavigationList meta={meta} currentSurah={currentSurah} query="" showEmpty={false}
+          {browse && <SurahNavigationList meta={meta} currentSurah={currentSurah} query="" showEmpty={false}
             onGoSurah={s => onDestination({ kind: 'surah', s })} />}
-          {!help && empty && !browse && <section className="search-and-go-empty nice-scroll">
+          {empty && !browse && <section className="search-and-go-empty nice-scroll">
             {!!history?.length ? <>
               <h2>{t('searchP3.history')}</h2>
               <ul className="search-and-go-history nice-scroll">{[...history].sort((a, b) => Number(b.pinned) - Number(a.pinned)).map(entry => {
@@ -381,7 +315,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
           <QuranSearch inline={{
             query: SEARCH_AND_GO_PHASE_2 ? query : value,
             position,
-            unified: SEARCH_AND_GO_PHASE_2 ? { run: text && !(help && SEARCH_AND_GO_PHASE_3), controls: help && !SEARCH_AND_GO_PHASE_3, input: field, settingsHost, selected, onSuggestions: setSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
+            unified: SEARCH_AND_GO_PHASE_2 ? { run: text, controls: false, input: field, settingsHost, selected, onSuggestions: setSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
           }} open={SEARCH_AND_GO_PHASE_2 || text} onOpenChange={onClose}
             initialSearch={start?.state ? { query: start.query, mode: start.state.mode, surahs: start.state.surahs, revision: 0, state: start.state } : null}
             occurrenceFilter={occurrence} onClearOccurrenceFilter={clearOccurrence} onStateChange={onRecordSearch ? syncSearchState : onSearchStateChange}

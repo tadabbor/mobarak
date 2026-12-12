@@ -28,7 +28,7 @@ test('the recitation button opens the player, collapses its controls and brings 
  // Closed: offered as "play from the current ayah". The label changes with
  // each phase, so the button is located structurally (the toolbar's third
  // icon button, between search and translation).
- const button=page.locator('.reader-toolbar > button.icon-btn').nth(2);
+ const button=page.locator('.reader-toolbar > button[aria-busy]');
  await expect(button).toBeVisible();
  await expect(button).toHaveAttribute('aria-label','پخش تلاوت از آیهٔ فعلی');
  await expect(button).toHaveAttribute('aria-expanded','false');

@@ -24,6 +24,6 @@ test('a direct deep link into search has no prior reading history, so closing it
  await page.route('**/offline-manifest.json',r=>r.fulfill({json:{groups:{core:[]}}}));
  await page.goto('/?search=1&q=الله',{waitUntil:'domcontentloaded'});
  await expect(page).toHaveURL(/\/q\?q=/);
- await page.locator('[data-search-page] button[aria-label]').first().click();
+ await page.locator('[data-search-page] button[aria-label="بازگشت به قرآن"]').first().click();
  await expect(page).toHaveURL(/\/s\/1$/);
 });

@@ -13,7 +13,7 @@ async function setup(page){
 test('loading can be paused without closing controls or starting after the response arrives',async({page})=>{
  await setup(page);let release;const held=new Promise(r=>release=r);
  await page.route('https://verses.quran.com/**',async r=>{await held;await r.fulfill({contentType:'audio/wav',body:audio}).catch(()=>{})});
- await page.goto('/s/20/a/1');const button=page.locator('.reader-toolbar > button.icon-btn').nth(2);
+ await page.goto('/s/20/a/1');const button=page.locator('.reader-toolbar > button[aria-busy]');
  await button.click();await expect(button).toHaveAttribute('aria-busy','true');await expect(button.locator('svg.lucide-pause')).toBeVisible();
  await button.click();await expect(button).toHaveAttribute('aria-busy','false');await expect(page.locator('.recitation-bar')).toBeVisible();
  release();await expect(button.locator('svg.lucide-play')).toBeVisible();
@@ -23,7 +23,7 @@ test('loading can be paused without closing controls or starting after the respo
 for(const s of [1,9,20])test(`opening audio order for surah ${s}`,async({page})=>{
  await setup(page);const requests=[];
  await page.route('https://verses.quran.com/**',r=>{requests.push(new URL(r.request().url()).pathname.split('/').pop());return r.fulfill({contentType:'audio/wav',body:audio})});
- await page.goto(`/s/${s}/a/1`);await page.locator('.reader-toolbar > button.icon-btn').nth(2).click();
+ await page.goto(`/s/${s}/a/1`);await page.locator('.reader-toolbar > button[aria-busy]').click();
  const first=s===20?'001001.mp3':`${String(s).padStart(3,'0')}001.mp3`;
  await expect.poll(()=>requests.includes(first)).toBe(true);
  await expect(page.locator('.reader-toolbar .recitation-activity')).toBeVisible();

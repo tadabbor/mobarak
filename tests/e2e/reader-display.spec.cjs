@@ -5,7 +5,7 @@ test('eye menu shares persistent display settings and preserves the reading rout
  await page.goto('/s/19');
  const trigger=page.locator('.reader-toolbar').getByRole('button',{name:'تنظیمات نمایش',exact:true});
  await expect(trigger).toBeVisible({timeout:20000});await trigger.click();
- const menu=page.locator('.reader-display-menu');await expect(menu).toBeVisible();
+ const menu=page.getByRole('dialog',{name:'تنظیمات نمایش',exact:true});await expect(menu).toBeVisible();
  const box=await menu.boundingBox(),viewport=page.viewportSize();
  expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(viewport.width);expect(box.y+box.height).toBeLessThanOrEqual(viewport.height);
  const translation=menu.getByRole('switch');await translation.click();await expect(translation).toHaveAttribute('aria-checked','true');

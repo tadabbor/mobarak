@@ -443,11 +443,14 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
   // The URL is the canonical reading location: keep it in step with the route,
   // except while advanced search owns it.
   useEffect(() => {
+    // Back can restore the origin before the last result's effect runs.
+    // Leave that history entry intact until React has applied the return.
+    if (quickOrigin && window.history.state?.quickReadingOrigin?.href === window.location.href) return
     writeStored('mushaf.page', page)
     writeStored('mushaf.mode', mode)
     const url = readingLocation(window.location.href, mode, surah, page, NATIVE)
     if (url) window.history.replaceState(window.history.state, '', url.toString())
-  }, [page, mode, surah])
+  }, [page, mode, surah, quickOrigin])
   useEffect(() => { writeStored('mushaf.surah', surah) }, [surah])
 
   return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, captureQuickOrigin, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }

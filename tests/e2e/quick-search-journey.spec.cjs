@@ -44,14 +44,19 @@ test('local quick search works without the global corpus',async({page})=>{
 
 for(const method of ['chip','back'])test(`global results retain one origin and restore its reading offset with ${method}`,async({page})=>{
  await setup(page);
- // Capture the real visible anchor rather than assuming the URL is the first visible verse.
- const origin=await page.locator('[data-reading-scroll]').evaluate(el=>{
-  const top=el.getBoundingClientRect().top;
-  const word=[...el.querySelectorAll('[data-pos]')].find(w=>w.getBoundingClientRect().bottom>top+2);
-  return {s:word.dataset.surah,a:word.dataset.ayah,pos:word.dataset.pos,offset:word.getBoundingClientRect().top-top};
+ // The initial verse may still be settling while Playwright waits to click.
+ // Measure on the actual click, before the toolbar changes the reading area.
+ await page.evaluate(()=>{
+  window.addEventListener('click',()=>{
+   const el=document.querySelector('[data-reading-scroll]');
+   const top=el.getBoundingClientRect().top;
+   const word=[...el.querySelectorAll('[data-pos]')].find(w=>w.getBoundingClientRect().bottom>top+2);
+   window.readingBeforeSearch={s:word.dataset.surah,a:word.dataset.ayah,pos:word.dataset.pos,offset:word.getBoundingClientRect().top-top};
+  },{capture:true,once:true});
  });
  const originUrl=page.url();
  const quick=await open(page);
+ const origin=await page.evaluate(()=>window.readingBeforeSearch);
  await quick.getByRole('button',{name:'کل قرآن',exact:true}).click();
  await quick.getByRole('searchbox').fill('رصد');
  await expect(page).toHaveURL(/\/s\/9\/a\/5\/w\/14$/,{timeout:20000});
@@ -64,7 +69,8 @@ for(const method of ['chip','back'])test(`global results retain one origin and r
  await expect(chip).toHaveText(label);
  if(method==='chip')await chip.click();else await page.goBack();
  await expect(page).toHaveURL(originUrl);
- await expect(quick).toHaveCount(0);
+ await expect(page.locator('.quick-search-actions')).toHaveCount(0);
+ await expect(quick).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);
  const anchor=page.locator(`[data-reading-scroll] [data-surah="${origin.s}"][data-ayah="${origin.a}"][data-pos="${origin.pos}"]`);
  await expect(anchor).toBeVisible({timeout:20000});
  // Chromium rounds scrollTop to device pixels even when word bounds are fractional.
@@ -173,5 +179,6 @@ test('returning cancels a result reveal whose surah is still loading',async({pag
  await (await response).finished();
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  await expect(page).toHaveURL(origin);
- await expect(quick).toHaveCount(0);
+ await expect(page.locator('.quick-search-actions')).toHaveCount(0);
+ await expect(quick).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);
 });

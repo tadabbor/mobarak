@@ -13,7 +13,6 @@ const {test,expect}=require('@playwright/test');
 // the "follows the selection" test has a second range to move to.
 
 async function setup(page){
- await page.setViewportSize({width:1280,height:900});
  await page.addInitScript(()=>{
   localStorage.setItem('mubarak.ui-language.v1','fa');
   localStorage.setItem('mushaf.safavi-default.v1','true');
@@ -75,8 +74,17 @@ test('opening the range sheet from the band keeps the context comparison alive',
  await expect(sheet.getByLabel('از آیه',{exact:true}).first()).not.toHaveValue('');
  await expect(sheet.getByLabel('تا آیه',{exact:true}).first()).not.toHaveValue('');
 
- // Closing the sheet restores the reader band: the comparison was not dropped.
- await sheet.getByRole('button',{name:'بازگشت به قرآن',exact:true}).click();
+ const back=sheet.getByRole('button',{name:'بازگشت به قرآن',exact:true});
+ if (page.viewportSize().width >= 1024) {
+  await expect(back).toHaveCount(0);
+  await expect(readerBand(page)).toBeVisible();
+  await expect(page.locator('.root-panel')).toBeVisible();
+  await page.getByRole('button',{name:'منوی برنامه',exact:true}).click();
+  await expect(page.locator('.drawer')).toBeVisible();
+ } else {
+  await expect(readerBand(page)).toHaveCount(0);
+  await back.click();
+ }
  await expect(page.locator('.surah-index-drawer')).toHaveCount(0);
  await expect(readerBand(page)).toBeVisible({timeout:20000});
  await expect(page.locator('.quran-word.comparison-shared').first()).toBeAttached({timeout:20000});
@@ -94,8 +102,12 @@ test('dismissing the band clears the context comparison and its highlights',asyn
  await expect(page.locator('.quran-word.comparison-shared')).toHaveCount(0);
  await expect(page.locator('.quran-word.comparison-muted')).toHaveCount(0);
 
- // The comparison and the selection it was built from go away together.
- await expect(page.locator('.root-panel')).toHaveCount(0);
+ // Desktop keeps the selected context available after the highlights are cleared.
+ if (page.viewportSize().width >= 1024) {
+  await expect(page.locator('.root-panel').getByRole('tab',{name:'سیاق',exact:true})).toHaveAttribute('aria-selected','true');
+ } else {
+  await expect(page.locator('.root-panel')).toHaveCount(0);
+ }
 });
 
 test('the context comparison follows the context selected in the panel',async({page})=>{

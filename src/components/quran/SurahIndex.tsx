@@ -8,8 +8,6 @@ import { occurrenceTokens } from '@/lib/occurrence-context'
 import type { OccurrenceScope } from '@/lib/occurrence-scope'
 import { keywordScore, keywordTier, loadGlobalRoots, loadSurah, toFa, type Meta, type SurahData } from '@/lib/quran'
 import { wordTarget } from '@/lib/word-parts'
-import type { KeynessMode } from '@/lib/keyness/preview'
-import { useKeynessScores } from './useKeynessScores'
 import { DictationInput } from './DictationInput'
 import OccurrencePicker from './OccurrencePicker'
 import { IconClose, IconSearch } from './Ornaments'
@@ -19,7 +17,6 @@ import { searchPopupName, watchSearchPopupOutside } from './search-popup'
 
 interface Props {
   surahN: number
-  keynessMode?: KeynessMode
   meta: Meta
   hidden: boolean
   active: Pick<AnalysisSelection, 's' | 'a' | 'pos' | 'root'> | null
@@ -43,8 +40,7 @@ const tierKey = (score: number) => {
 }
 const noFilters = { score: 0, count: 0, spread: 0 }
 
-export default function SurahIndex({ surahN, keynessMode = 'legacy', meta, hidden, active, onClose, onPickOccurrence, onOpenOccurrences }: Props) {
-  const experimental = useKeynessScores(surahN, keynessMode)
+export default function SurahIndex({ surahN, meta, hidden, active, onClose, onPickOccurrence, onOpenOccurrences }: Props) {
   const [surah, setSurah] = useState<SurahData | null>(null)
   const [globalRoots, setGlobalRoots] = useState<Record<string, Record<string, number>> | null>(null)
   const [sort, setSort] = useState<SortKey>('score')
@@ -76,11 +72,11 @@ export default function SurahIndex({ surahN, keynessMode = 'legacy', meta, hidde
       const g = globalRoots[root]
       const total = g ? Object.values(g).reduce((a, b) => a + b, 0) : inSurah
       const df = g ? Object.keys(g).length : 1
-      const score = experimental?.[root] ?? keywordScore({ inSurah, total, surahWords, df })
+      const score = keywordScore({ inSurah, total, surahWords, df })
       const ayahs = new Set(items.map(([a]) => a)).size
       return { root, items, inSurah, total, score, ayahs }
     })
-  }, [surah, globalRoots, experimental])
+  }, [surah, globalRoots])
 
   const sorted = useMemo(() => {
     const query = q.trim()

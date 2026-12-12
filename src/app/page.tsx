@@ -38,7 +38,6 @@ import QuranClipboard from '@/components/quran/QuranClipboard'
 import NavDrawer, { type Translator } from '@/components/quran/NavDrawer'
 import SettingsScreen from '@/components/quran/SettingsScreen'
 import SurahIndex from '@/components/quran/SurahIndex'
-import { selectKeynessMode } from '@/lib/keyness/preview'
 import type { AnalysisSelection } from '@/lib/analysis'
 import RangeComparison from '@/components/quran/RangeComparison'
 import { ArrowRight, ChevronDown, ChevronRight, X } from 'lucide-react'
@@ -70,10 +69,6 @@ function subscribeWideReader(notify: () => void) {
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 export default function Home() {
-  const [keynessMode] = useState(() => selectKeynessMode(
-    typeof window !== 'undefined' ? window.location.search : '',
-    process.env.NEXT_PUBLIC_KEYNESS_PREVIEW === '1',
-  ))
   useUiLanguage()
   useStudyWorkspace()
   const [knownPersianReader]=useState(()=>readStored('mushaf.safavi-default.v1',false)&&['s','f','a','m'].includes(readStored('mushaf.tr','s')))
@@ -873,7 +868,7 @@ export default function Home() {
       {settingsOpen && <SettingsScreen meta={meta} theme={theme} onTheme={setTheme} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
 
       {showComparison && (
-        <RangeComparison key={`${comparisonSurah}:${comparison.entryRevision}`} surahN={comparisonSurah} meta={meta} keynessMode={keynessMode}
+        <RangeComparison key={`${comparisonSurah}:${comparison.entryRevision}`} surahN={comparisonSurah} meta={meta}
           onRangeChange={onComparisonRangeChange}
           onRootsChange={comparison.setRoots}
           mutedRoots={mutedComparisonRoots}
@@ -910,7 +905,6 @@ export default function Home() {
         <SurahIndex
           key={keywordIndex.surah}
           surahN={keywordIndex.surah}
-          keynessMode={keynessMode}
           meta={meta}
           hidden={hideIndexForAnalysis}
           active={analysisSelection ?? sel}

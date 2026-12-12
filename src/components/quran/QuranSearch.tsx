@@ -1,4 +1,5 @@
 'use client'
+import { useReaderDesktop } from './useReaderDesktop'
 import QuranHighlight from './QuranHighlight'
 import {DictationInput} from './DictationInput'
 import {translationDirection,translationLanguage} from '@/lib/translations'
@@ -383,6 +384,8 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const destinations = onNavigate && mode === 'text' && !occurrenceFilter && syntax.status === 'ordinary' ? searchDestinations(meta,query,restored?.contextSurah??currentSurah) : []
   const destinationSelection = useDestinationSelection(destinations)
   const scopeLabel = surahs.length === 0 ? t("ui.5ad7b9b0af") : surahs.length === 1 ? t("ui.0eb0a3f03f",{p0:(meta.surahs[surahs[0] - 1]?.fa)}) : t("ui.bc740afadf",{p0:(toFa(surahs.length))})
+  const desktop = useReaderDesktop()
+  const dockFilters = desktop && !unified?.controls && (!inline || !!unified?.run)
   if (!open) return null
   const capturePosition = (): SearchResultPosition => {
     const container = list.current
@@ -433,8 +436,24 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         config={config}
         results={answerKey === engineKey && !busy ? rawResults : emptyResults} includeRoots={includeRoots} onRoots={toggleRoots} onConfig={setConfig}
       />
+  const filterRow = (
+        <div className="search-controls-row">
+          {!phase3 && <div className="search-mode-tabs" role="group" aria-label={t("ui.50ca6c9156")}>{([['text', t("ui.0f4147fe60")], ['root', t("ui.eecfc08eb8")], ['lemma', t("ui.8d5e58ddd8")]] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={mode === key && !occurrenceFilter} onClick={() => { onClearOccurrenceFilter?.(); setSuggestions([]); setMode(key); unified?.onModeChange(key); if (!unified) controlsInput.current?.focus({ preventScroll: true }) }}>{label}</button>)}</div>}
+          {(!phase3 || !!occurrenceFilter) && (mode === 'text' || !!occurrenceFilter) && <button type="button" className="search-roots-toggle" aria-pressed={includeRoots && canExpandRoots} disabled={!canExpandRoots} title={!canExpandRoots ? t("ui.a85026f74c") : t("ui.099da0d424")} onClick={toggleRoots}>{t("ui.702b74fe3e")}</button>}
+          {!phase3 && <details ref={scopePanel} open={dockFilters || scopeOpen} onToggle={event => !dockFilters && setScopeOpen(event.currentTarget.open)} className="search-scope"><summary aria-label={t("ui.d67a8d9786")}><Funnel size={14} /><span>{scopeLabel}</span></summary>
+            <div className="search-scope-panel"><div className="search-scope-shortcuts"><button type="button" onClick={() => setSurahs([])}>{t("ui.5ad7b9b0af")}</button><button type="button" onClick={() => setSurahs([currentSurah])}>{t("ui.35fa085c5c")}</button></div><DictationInput type="search" value={surahQuery} onChange={e => setSurahQuery(e.target.value)} placeholder={t("ui.51b594c97e")} aria-label={t("ui.c8c0719ae1")} /><p>{t("ui.831ac25576")}</p><div className="search-surah-options">{meta.surahs.filter(s => normalizeQuranSearch(`${s.fa} ${s.ar} ${s.n} ${toFa(s.n)}`).includes(normalizeQuranSearch(surahQuery))).map(s => <label className="choice-row" key={s.n}><input type="checkbox" checked={surahs.includes(s.n)} onChange={event => setScope(s.n, event.target.checked)} /><span>{toFa(s.n)} · {s.fa}</span></label>)}</div></div>
+          </details>}
+          {!phase3 && <details ref={extraOptionsPanel} open={dockFilters || extraOptionsOpen} onToggle={event => !dockFilters && setExtraOptionsOpen(event.currentTarget.open)} className="search-extra-options"><summary aria-label={t("ui.ba7db1f34f")}><MoreVertical size={19} /></summary><div>
+            {matchingOptions}
+          </div></details>}
+          {unified && !phase3 && commonActions}
+        </div>
+  )
+  const filters = phase3 ? controls : <>{filterRow}{facetControls}</>
   const content = <>
-      {controls}
+      {dockFilters && filters
+        ? <aside className="search-filter-pane nice-scroll" aria-label={t('ui.d67a8d9786')}>{filters}</aside>
+        : controls}
       {(!inline || unified?.controls) && <>
       <div className={inline ? "search-and-go-controls" : "search-page-header"}>
         {!inline && <>
@@ -450,7 +469,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
                 'aria-controls': completionOpen && !busy && suggestions.length ? 'search-completions' : undefined,
                 'aria-activedescendant': completionOpen && completionIndex >= 0 ? `search-completion-${completionIndex}` : undefined,
               })}
-              onFocus={() => setCompletionOpen(true)} onBlur={event => { if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) setCompletionOpen(false) }}
+              onFocus={() => setCompletionOpen(true)} onBlur={event => { if (!dockFilters && !event.currentTarget.parentElement?.contains(event.relatedTarget)) setCompletionOpen(false) }}
               onChange={event => { if (occurrenceFilter) onClearOccurrenceFilter?.(); setQuery(event.target.value); destinationSelection.reset(); setCompletionOpen(true); setCompletionIndex(-1) }}
               onKeyDown={event => {
                 if (event.nativeEvent.isComposing || destinationSelection.move(event)) return
@@ -466,17 +485,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           {commonActions}
         </div>
         </>}
-        <div className="search-controls-row">
-          {!phase3 && <div className="search-mode-tabs" role="group" aria-label={t("ui.50ca6c9156")}>{([['text', t("ui.0f4147fe60")], ['root', t("ui.eecfc08eb8")], ['lemma', t("ui.8d5e58ddd8")]] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={mode === key && !occurrenceFilter} onClick={() => { onClearOccurrenceFilter?.(); setSuggestions([]); setMode(key); unified?.onModeChange(key); if (!unified) controlsInput.current?.focus({ preventScroll: true }) }}>{label}</button>)}</div>}
-          {(!phase3 || !!occurrenceFilter) && (mode === 'text' || !!occurrenceFilter) && <button type="button" className="search-roots-toggle" aria-pressed={includeRoots && canExpandRoots} disabled={!canExpandRoots} title={!canExpandRoots ? t("ui.a85026f74c") : t("ui.099da0d424")} onClick={toggleRoots}>{t("ui.702b74fe3e")}</button>}
-          {!phase3 && <details ref={scopePanel} open={scopeOpen} onToggle={event => setScopeOpen(event.currentTarget.open)} className="search-scope"><summary aria-label={t("ui.d67a8d9786")}><Funnel size={14} /><span>{scopeLabel}</span></summary>
-            <div className="search-scope-panel"><div className="search-scope-shortcuts"><button type="button" onClick={() => setSurahs([])}>{t("ui.5ad7b9b0af")}</button><button type="button" onClick={() => setSurahs([currentSurah])}>{t("ui.35fa085c5c")}</button></div><DictationInput type="search" value={surahQuery} onChange={e => setSurahQuery(e.target.value)} placeholder={t("ui.51b594c97e")} aria-label={t("ui.c8c0719ae1")} /><p>{t("ui.831ac25576")}</p><div className="search-surah-options">{meta.surahs.filter(s => normalizeQuranSearch(`${s.fa} ${s.ar} ${s.n} ${toFa(s.n)}`).includes(normalizeQuranSearch(surahQuery))).map(s => <label className="choice-row" key={s.n}><input type="checkbox" checked={surahs.includes(s.n)} onChange={event => setScope(s.n, event.target.checked)} /><span>{toFa(s.n)} · {s.fa}</span></label>)}</div></div>
-          </details>}
-          {!phase3 && <details ref={extraOptionsPanel} open={extraOptionsOpen} onToggle={event => setExtraOptionsOpen(event.currentTarget.open)} className="search-extra-options"><summary aria-label={t("ui.ba7db1f34f")}><MoreVertical size={19} /></summary><div>
-            {matchingOptions}
-          </div></details>}
-          {unified && !phase3 && commonActions}
-        </div>
+        {!dockFilters && filterRow}
         {includeNear && mode === 'text' && <button type="button" className="search-active-filter" aria-label={t("ui.74ae9ec1c4")} onClick={() => setIncludeNear(false)}>{t("ui.36ee5635ee")}{' '}<X size={12} /></button>}
         {occurrenceFilter && <div className="search-active-filter"><span>{includeRoots && canExpandRoots ? t("ui.0b6f9a295b",{p0:(occurrenceFilter.root ?? '')}) : occurrenceFilter.tab === 'form' ? t("ui.b87b342872",{p0:(occurrenceFilter.form),p1:(occurrenceFilter.root ?? '')}) : t("ui.108e40c64f",{p0:(occurrenceFilter.text)})}</span><button type="button" aria-label={t("ui.96ad94b293")} onClick={onClearOccurrenceFilter}><X size={14} /></button></div>}
       </div>
@@ -497,7 +506,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         </div>}
       </div>
       <div ref={list} className="search-page-results nice-scroll" hidden={phase3 && !busy && !error && valid && !results.length} tabIndex={-1} aria-label={t("ui.57f03a82b0")} aria-busy={busy} onScroll={event => { scroll.current = event.currentTarget.scrollTop }}>
-        {!phase3 && (!inline || lemmas.length > 0 || forms.length > 0) && facetControls}
+        {!dockFilters && !phase3 && (!inline || lemmas.length > 0 || forms.length > 0) && facetControls}
         {!inline && !valid && !invalidSyntax && <div className="search-empty"><BookOpen size={34} /><h2>{t("ui.2c2cdb504e")}</h2><p>{t("ui.9535464700")}</p><div>{[t("ui.cfd7c4bd1f"), t("ui.72dbd6c944"), t("ui.e7e17d45e9")].map(text => <button type="button" key={text} onClick={() => setQuery(text)}>{text}</button>)}</div></div>}
         {error && <button type="button" className="chip" onClick={() => setRetry(value => value + 1)}>{t("ui.be9b8b4f2b")}</button>}
         {!phase3 && !busy && !error && valid && !results.length && <div className="search-empty"><Search size={30} aria-hidden="true" /><h2>{t("ui.b548ad6007")}</h2><p>{t("ui.d0c738e420")}</p></div>}

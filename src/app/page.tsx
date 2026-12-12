@@ -19,8 +19,9 @@ import { initialSearchLinkState, SEARCH_AND_GO_PHASE_2, SEARCH_AND_GO_PHASE_3, t
 import type { OccurrenceScope } from '@/lib/occurrence-scope'
 import { wordTarget } from '@/lib/word-parts'
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import DesktopPaneResizeHandle from '@/components/quran/DesktopPaneResizeHandle'
+import { useReaderDesktop, usePaneWidth } from '@/components/quran/useReaderDesktop'
 import type { Meta, SurahData, Translations } from '@/lib/quran'
 import { loadMeta, loadSurah, loadTrans, toFa } from '@/lib/quran'
 import type { Selection } from '@/components/quran/MushafPage'
@@ -41,7 +42,6 @@ import SurahIndex from '@/components/quran/SurahIndex'
 import type { AnalysisSelection } from '@/lib/analysis'
 import RangeComparison from '@/components/quran/RangeComparison'
 import { ArrowRight, ChevronDown, ChevronRight, X } from 'lucide-react'
-import { minDesktopPaneWidth, maxDesktopPaneWidth } from '@/components/quran/DesktopPaneResizeHandle'
 import ComparisonGestureHint from '@/components/quran/ComparisonGestureHint'
 import AudioToolbarButton from '@/components/quran/AudioToolbarButton'
 import ReaderDisplayMenu from '@/components/quran/ReaderDisplayMenu'
@@ -58,38 +58,24 @@ import {
 type CommitReadingJump = (jump: ReadingJump) => boolean
 
 const SEARCH_AND_GO = process.env.NEXT_PUBLIC_SEARCH_AND_GO === '1'
-const wideReaderQuery = '(min-width: 1024px)'
-const isWideReader = () => window.matchMedia(wideReaderQuery).matches
-function subscribeWideReader(notify: () => void) {
-  const media = window.matchMedia(wideReaderQuery)
-  media.addEventListener('change', notify)
-  return () => media.removeEventListener('change', notify)
-}
-
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 export default function Home() {
   useUiLanguage()
   useStudyWorkspace()
   const [knownPersianReader]=useState(()=>readStored('mushaf.safavi-default.v1',false)&&['s','f','a','m'].includes(readStored('mushaf.tr','s')))
-  const [desktopPaneWidth, setDesktopPaneWidth] = useState(() => clamp(
-    readStored('mushaf.desktop-navigation-width', 300), minDesktopPaneWidth, maxDesktopPaneWidth,
-  ))
-  const resizeDesktopPane = (width: number) => {
-    setDesktopPaneWidth(width)
-    writeStored('mushaf.desktop-navigation-width', width)
-  }
+  const [desktopPaneWidth, resizeDesktopPane] = usePaneWidth('navigation', 300)
+  const [analysisWidth, resizeAnalysis] = usePaneWidth('analysis', 360)
   const [meta, setMeta] = useState<Meta | null>(null)
   // Presentation preferences (theme, translation, scale, bookmarks, pins) and
   // their mushaf.* persistence live in useReaderPresentation.
   const presentation = useReaderPresentation()
   const { showTrans, setShowTrans, theme, setTheme, translator, setTranslator, bookmarks, setBookmarks, pinnedSurahs, setPinnedSurahs } = presentation
   const [recentSurahs, setRecentSurahs] = useState<number[]>(() => readStored('mushaf.recent-surahs', []))
-  const [drawerView, setDrawerView] = useState<'navigation' | 'tools'>('navigation')
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [drawerView, setDrawerView] = useState<'navigation' | 'tools' | null>(null)
   // Browsing beside the reader does not add a search entry to reading history.
   const [navigationDockOpen, setNavigationDockOpen] = useState(false)
-  const wideReader = useSyncExternalStore(subscribeWideReader, isWideReader, () => false)
+  const wideReader = useReaderDesktop()
   const navigationDocked = wideReader && navigationDockOpen
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [desktopSurah,setDesktopSurah]=useState<number|null>(null)
@@ -141,8 +127,9 @@ export default function Home() {
     onVerse: applyVerseEntry, onReading: clearTransientSelection,
     onRelation: (s, range) => {
       clearTransientSelection()
-      setDrawerOpen(false)
+      setDrawerView(null)
       setNavigationDockOpen(false)
+      setKeywordIndex(null)
       setDesktopSurah(s)
       comparison.open(s, range)
     },
@@ -222,12 +209,10 @@ export default function Home() {
     setPickedRoot: setComparisonRoot, toggleRoot: toggleComparisonRoot, setRange: setComparisonRange,
   } = comparison
 
-  const sideDrawerOpen = drawerOpen || indexVisible || showComparison
+  const sideDrawerOpen = !!drawerView || indexVisible || showComparison
   const narrowSearchOpen = SEARCH_AND_GO && (search.searchAndGoOpen || navigationDockOpen)
-  const blockReading = !wideReader && (indexVisible || showComparison || narrowSearchOpen || (drawerOpen && drawerView === 'navigation'))
+  const blockReading = !wideReader && (indexVisible || showComparison || narrowSearchOpen || (drawerView === 'navigation'))
   const blockAnalysis = !wideReader && (sideDrawerOpen || narrowSearchOpen)
-  const portaledAnalysis = wideReader && (indexVisible || showComparison)
-
   const canRevealComparisonRoots = mutedComparisonRoots.size > 0 || !!comparisonVisibility.solo
 
   const onComparisonRangeChange = useCallback((range: typeof comparisonRange) => {
@@ -241,17 +226,10 @@ export default function Home() {
     followComparisonContext(selection)
   }, [followComparisonContext])
 
-  useEffect(()=>{
-    const app=mainRef.current?.closest<HTMLElement>('.reader-app'),header=app?.querySelector<HTMLElement>('.reader-toolbar')
-    if(!app||!header)return
-    const measure=()=>{const height=`${header.getBoundingClientRect().height}px`;app.style.setProperty('--reader-toolbar-height',height);document.documentElement.style.setProperty('--reader-toolbar-height',height)}
-    const observer=new ResizeObserver(measure);observer.observe(header);measure()
-    return()=>{observer.disconnect();app.style.removeProperty('--reader-toolbar-height');document.documentElement.style.removeProperty('--reader-toolbar-height')}
-  },[!!meta])
   const followingVerse=!!(audioOpen&&audioVerse&&flash?.s===audioVerse.s&&flash?.a===audioVerse.a)
-  useVisibleSelection(mainRef, flash ?? analysisSelection ?? sel, (!!sel||followingVerse) && !panelMax && !blockReading && (!indexVisible || !!keywordIndex?.analysis?.first) && !showComparison, `${mode}:${page}:${surah}:${showTrans}:${loadingPage}:${mushafContentRevision}:${!!sel}:${audioOpen}:${audioControlsVisible}`, followingVerse||analysisSelection?.tab==='verse'||analysisSelection?.tab==='context')
-  const focusComparisonRoot = useCallback((root: string) => { soloComparisonRoot(root); setSel(null) }, [soloComparisonRoot])
-  useComparisonHold(mainRef, !!comparisonRange && Object.keys(comparisonRoots).length > 0 && !blockReading && !showComparison && !showIndex, focusComparisonRoot)
+  useVisibleSelection(mainRef, flash ?? analysisSelection ?? sel, (!!sel||followingVerse) && !panelMax && !blockReading, `${mode}:${page}:${surah}:${showTrans}:${loadingPage}:${mushafContentRevision}:${!!sel}:${audioOpen}:${audioControlsVisible}`, followingVerse||analysisSelection?.tab==='verse'||analysisSelection?.tab==='context')
+  const focusComparisonRoot = useCallback((root: string) => { soloComparisonRoot(root); if (!wideReader) setSel(null) }, [soloComparisonRoot, wideReader])
+  useComparisonHold(mainRef, !!comparisonRange && Object.keys(comparisonRoots).length > 0 && !blockReading, focusComparisonRoot)
   const pinchRef = useRef<{ d: number; s: number } | null>(null)
 
   useEffect(() => {
@@ -370,16 +348,16 @@ export default function Home() {
   const tapWord = useCallback((word: Selection) => {
     if (blockAnalysis) return
     setPlaybackTarget(null)
-    if (!showComparison && !showIndex && comparisonRange?.s === word.s && inComparison(word.a, comparisonRange) && word.root && comparisonRoots[word.root] !== undefined) {
+    if (comparisonRange?.s === word.s && inComparison(word.a, comparisonRange) && word.root && comparisonRoots[word.root] !== undefined) {
       toggleComparisonRoot(word.root)
-      setSel(null)
+      if (!wideReader) setSel(null)
       return
     }
     writeVerseAddress(word)
     setFlash(null)
     setComparisonRoot(null)
-    setSel(current => current?.s === word.s && current.a === word.a && current.pos === word.pos && (current.part ?? 'stem') === (word.part ?? 'stem') ? null : word)
-  }, [blockAnalysis, comparisonRange, comparisonRoots, showComparison, showIndex, toggleComparisonRoot, setComparisonRoot, setPlaybackTarget, setSel, setFlash])
+    setSel(current => !wideReader && current?.s === word.s && current.a === word.a && current.pos === word.pos && (current.part ?? 'stem') === (word.part ?? 'stem') ? null : word)
+  }, [blockAnalysis, comparisonRange, comparisonRoots, wideReader, toggleComparisonRoot, setComparisonRoot, setPlaybackTarget, setSel, setFlash])
 
   const goSurah = useCallback((n: number) => {
     setPullArrival(null)
@@ -547,7 +525,7 @@ export default function Home() {
   // The sheet handles its active tab's keyboard navigation.
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (search.advancedOpen || search.searchAndGoOpen || drawerOpen || showIndex || showComparison || (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select') || e.target.closest('[data-search-and-go]')))) return
+      if (search.advancedOpen || search.searchAndGoOpen || blockAnalysis || (e.target instanceof HTMLElement && (e.target.matches('input, textarea, select') || e.target.closest('[data-search-and-go]')))) return
       if (sel||window.getSelection()?.toString()) return
       // Mushaf follows native up/down scrolling; flow retains surah shortcuts.
       if (mode !== 'flow') return
@@ -556,7 +534,7 @@ export default function Home() {
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [page, surah, mode, drawerOpen, showIndex, showComparison, goPage, goSurah, sel, search.advancedOpen, search.searchAndGoOpen])
+  }, [page, surah, mode, blockAnalysis, goPage, goSurah, sel, search.advancedOpen, search.searchAndGoOpen])
 
   // Pinch zoom; page reading is vertical in both display modes.
   const touchDist = (t: React.TouchList) =>
@@ -595,12 +573,22 @@ export default function Home() {
     setMode(m)
   }
 
+  // The right slot has one owner. Replacing it keeps the analysis and live range.
+  const showSide = (view: 'navigation' | 'tools' | 'browse' | 'comparison' | 'keywords', surah?: number) => {
+    setNavigationDockOpen(view === 'browse')
+    setDrawerView(view === 'navigation' || view === 'tools' ? view : null)
+    setKeywordIndex(view === 'keywords' ? { surah: curSurahN } : null)
+    if (view !== 'comparison') comparison.closeSheet()
+    else if (surah) comparison.open(surah)
+    else comparison.openSheet()
+  }
+
   // Desktop can dock the analysis pane beside a drawer. On narrow screens
   // the drawer and the analysis sheet take turns using the reading workspace.
   const rootPanel = sel && meta && !blockAnalysis ? (
     <RootPanel
-      desktopPaneWidth={desktopPaneWidth}
-      onDesktopPaneResize={resizeDesktopPane}
+      desktopPaneWidth={analysisWidth}
+      onDesktopPaneResize={resizeAnalysis}
       playbackTarget={playbackTarget}
       onOpenOccurrences={openOccurrences}
       onSelectionChange={onAnalysisSelection}
@@ -620,7 +608,6 @@ export default function Home() {
       keywordJump={keywordIndex?.analysis?.first && sel === keywordIndex.analysis.selection}
       onJump={panelJump}
       onJumpSurah={jumpSurahRoot}
-      stackedOverIndex={portaledAnalysis}
       comparisonRange={comparisonRange}
     />
   ) : null
@@ -656,34 +643,29 @@ export default function Home() {
   return (
     <>
     {!startupComplete && <StartupSplash leaving={startupLeaving} failed={splash.failed} fontsReady={splash.fontsReady} onHoldChange={setStartupHeld} />}
-    {meta && <div className={`reader-app h-dvh overflow-hidden flex flex-col relative${sideDrawerOpen ? ' has-overlay' : ''}`} data-search-docked={navigationDocked || undefined} inert={wideReader && SEARCH_AND_GO_PHASE_3 && search.searchAndGoOpen && !navigationDockOpen || undefined} data-side-navigation={sideDrawerOpen ? 'open' : undefined} data-portaled-analysis={rootPanel && portaledAnalysis && !panelMax ? 'open' : undefined} style={{ visibility: splash.fontsReady ? undefined : 'hidden', background: 'var(--paper)', ['--desktop-side-panel-width' as string]: `${desktopPaneWidth}px` }}>
+    {meta && <div className={`reader-app h-dvh overflow-hidden flex flex-col relative${!wideReader && sideDrawerOpen ? ' has-overlay' : ''}`} data-search-docked={navigationDocked || undefined} inert={wideReader && SEARCH_AND_GO_PHASE_3 && search.searchAndGoOpen && !navigationDockOpen || undefined} data-side-navigation={sideDrawerOpen ? 'open' : undefined} style={{ visibility: splash.fontsReady ? undefined : 'hidden', background: 'var(--paper)', ['--desktop-side-panel-width' as string]: `${desktopPaneWidth}px` }}>
       <CarStudySync reader={mainRef} revision={`${mode}:${surah}:${page}:${mushafContentRevision}:${showTrans}:${flowSurah?.n}:${loadingPage}`} />
       <PatternBG />
 
       <QuranSearch onNavigate={navigateDestination} key={search.start?.revision ?? 0} onStateChange={writeSearchState} initialSearch={search.start} occurrenceFilter={search.occurrence} onClearOccurrenceFilter={search.clearOccurrence} translator={translator} open={search.advancedOpen} onOpenChange={changeSearchOpen} meta={meta} currentSurah={curSurahN} onPick={(s, a, pos, state) => pickSearchResult(s, a, pos, state)} />
 
-      {/* Desktop has explicit previous/next controls in the reading pane below. */}
       <header dir="rtl" inert={blockAnalysis || undefined} className="reader-toolbar relative z-10 shrink-0 flex items-center gap-1 px-2 sm:px-4 border-b"
         style={{
           borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--paper) 82%, transparent)',
           backdropFilter: 'blur(8px)', paddingTop: 'max(0.5rem, env(safe-area-inset-top))', paddingBottom: 'var(--reader-toolbar-spacing)',
         }}>
-        {search.quickOpen ? <QuickSurahSearch meta={meta} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination, true)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
-          scope={search.quickScope} onScopeChange={search.changeQuickScope}
-          onHighlights={search.setQuickHighlights}
-          onPick={(s, a, pos) => { setSel(null); goVerse(s, a, pos,undefined,false,true) }}
-          onAdvanced={openAdvancedSearch} /> : <>
+        {(!search.quickOpen || wideReader) && <>
 
-        <button className="icon-btn" onClick={() => { setNavigationDockOpen(false); setDrawerView('tools'); setDrawerOpen(true) }} aria-label={t("ui.b563f0690c")} title={t("ui.b563f0690c")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18" /></svg></button>
-        <button className="reader-surah-link" title={t("searchAndGo.tooltip")} aria-label={t("ui.450d6bd970")} aria-haspopup="dialog" aria-expanded={SEARCH_AND_GO ? search.searchAndGoOpen || navigationDockOpen : drawerOpen && drawerView === 'navigation'} onClick={() => {
-          if (!SEARCH_AND_GO) { setDrawerView('navigation'); setDrawerOpen(true); return }
+        <button className="icon-btn" onClick={() => showSide('tools')} aria-label={t("ui.b563f0690c")} title={t("ui.b563f0690c")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18" /></svg></button>
+        <button className="reader-surah-link" title={t("searchAndGo.tooltip")} aria-label={t("ui.450d6bd970")} aria-haspopup="dialog" aria-expanded={SEARCH_AND_GO ? search.searchAndGoOpen || navigationDockOpen : drawerView === 'navigation'} onClick={() => {
+          if (!SEARCH_AND_GO) { showSide('navigation'); return }
           if (navigationDockOpen) { closeUnifiedPanel(); return }
           route.rememberReadingPosition()
-          setDrawerOpen(false)
+          setDrawerView(null)
           if (wideReader && SEARCH_AND_GO_PHASE_3) {
             route.preserveReadingAnchor()
             search.showUnified(null, false)
-            setNavigationDockOpen(true)
+            showSide('browse')
           } else {
             route.openSearchAndGo(curSurahN)
             search.showUnified()
@@ -699,7 +681,14 @@ export default function Home() {
           <ChevronDown size={16} aria-hidden="true" />
         </button>
 
-        <button className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={() => { route.captureQuickOrigin(); setSel(null); search.openQuick() }}><QuickSearchIcon /></button>
+        </>}
+        {search.quickOpen || wideReader ? <QuickSurahSearch active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination, true)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
+          scope={search.quickScope} onScopeChange={search.changeQuickScope}
+          onHighlights={search.setQuickHighlights}
+          onPick={(s, a, pos) => { if (!wideReader) setSel(null); goVerse(s, a, pos,undefined,false,true) }}
+          onAdvanced={openAdvancedSearch} /> :
+        <button className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={() => { route.captureQuickOrigin(); setSel(null); search.openQuick() }}><QuickSearchIcon /></button>}
+        {(!search.quickOpen || wideReader) && <>
         <span className="reader-toolbar-spacer" aria-hidden="true" />
 
         <AudioToolbarButton
@@ -733,26 +722,28 @@ export default function Home() {
       )}
 
 
-      {!showComparison && comparisonRange?.s === curSurahN && (contextComparison || Object.keys(comparisonRoots).length > 0) && (
-        <div className="relative z-10 px-3 py-2 text-xs" inert={blockAnalysis || undefined} style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}>
+      {(wideReader || !showComparison) && comparisonRange?.s === curSurahN && (showComparison || contextComparison || Object.keys(comparisonRoots).length > 0) && (
+        <div className="comparison-band relative z-10 px-3 py-2 text-xs" inert={blockAnalysis || undefined} style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1" dir="rtl">
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" onClick={comparison.openSheet}
-                aria-label={t("ui.e5d9ee962d")} title={t("ui.e5d9ee962d")}><ChevronRight size={20} aria-hidden="true" /></button>
+              {!showComparison && <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" onClick={() => showSide('comparison')}
+                aria-label={t("ui.e5d9ee962d")} title={t("ui.e5d9ee962d")}><ChevronRight size={20} aria-hidden="true" /></button>}
               <span className="comparison-range-band rounded px-2 py-1">{t("comparison.source")}{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</span>
               {singleVisibleRoot ? <button className="chip" disabled={!canRevealComparisonRoots} aria-label={canRevealComparisonRoots ? t("ui.8ecef9ea93") : undefined}
                 onClick={comparison.revealAll}>{t("ui.52a86c5c98")}{' '}{singleVisibleRoot.split('').join(' ')}{canRevealComparisonRoots && ' ×'}</button>
                 : mutedComparisonRoots.size > 0 ? <button className="chip" aria-label={t("ui.e0b2c3ffe6")} onClick={comparison.revealAll}>{toFa(mutedComparisonRoots.size)}{' '}{t("ui.5277283f26")}</button> : <span>{t("ui.fbd767126d")}</span>}
             </div>
             <div className="mr-auto flex items-center gap-3" dir="ltr">
-              <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" aria-label={t("ui.36fdc8888e")} onClick={() => { comparison.dismiss(); route.leaveRelation(); setSel(null) }}><X size={22} aria-hidden="true" /></button>
+              <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" aria-label={t("ui.36fdc8888e")} onClick={() => { comparison.closeSheet(); comparison.dismiss(); route.leaveRelation(); if (!wideReader) setSel(null) }}><X size={22} aria-hidden="true" /></button>
             </div>
           </div>
           <ComparisonGestureHint />
         </div>
       )}
+      <div className="reader-body relative flex flex-1 min-h-0">
+      {wideReader && sideDrawerOpen && <DesktopPaneResizeHandle edge="start" width={desktopPaneWidth} onResize={resizeDesktopPane} />}
       {/* ===== Main + side root panel ===== */}
-      <div inert={blockReading || undefined} className="reader-workspace relative z-10 flex-1 min-h-0 flex flex-col lg:flex-row lg:items-stretch">
+      <div inert={blockReading || undefined} className="reader-workspace min-w-0 relative z-10 lg:z-auto flex-1 min-h-0 flex flex-col lg:flex-row lg:items-stretch">
         <main ref={mainRef} className="flex-1 min-h-0 min-w-0 flex flex-col quran-main"
           onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           <QuranClipboard root={mainRef} meta={meta} />
@@ -769,7 +760,7 @@ export default function Home() {
               selection={sel ? analysisSelection ?? sel : null}
               highlightRoot={sel ? (analysisSelection?.tab === 'root' ? analysisSelection.root : null) : comparisonRoot}
               analysisSelection={sel ? analysisSelection : audioVerse ? {...audioVerse,tab:'verse',pos:1,root:null,text:''} : null} comparisonRange={comparisonRange}
-              comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots} flash={flash} onOpenSurahs={() => { setNavigationDockOpen(false); setDrawerView('navigation'); setDrawerOpen(true) }} onWordTap={tapWord} />
+              comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots} flash={flash} onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord} />
           ) : (
             <SurahPull key={`f-${surah}`} surah={surah} meta={meta.surahs} fontSize={flowFont} showTrans={showTrans} translator={translator}
               ready={!loadingPage && flowSurah?.n === surah}
@@ -798,7 +789,7 @@ export default function Home() {
                     comparisonRange={comparisonRange}
                     comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots}
                     flash={flash}
-                    onOpenSurahs={() => { setNavigationDockOpen(false); setDrawerView('navigation'); setDrawerOpen(true) }} onWordTap={tapWord}
+                    onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord}
                   />
                 )}
               </FlowSurface>
@@ -807,7 +798,7 @@ export default function Home() {
           </ReaderSearchHighlights>
         </main>
 
-        {rootPanel && (portaledAnalysis ? createPortal(rootPanel, document.body) : rootPanel)}
+        {rootPanel}
       </div>
 
       {SEARCH_AND_GO && (search.searchAndGoOpen || navigationDockOpen) && <SearchAndGo key={search.unifiedRevision} meta={meta} currentSurah={curSurahN}
@@ -818,7 +809,7 @@ export default function Home() {
         onActivate={navigationDockOpen ? activateNavigationDock : undefined}
         onBrowse={wideReader ? () => {
           if (!search.searchAndGoOpen) return
-          setNavigationDockOpen(true)
+          showSide('browse')
           route.closeSearchAndGo()
         } : undefined}
         onDestination={navigateFromSearchAndGo}
@@ -837,25 +828,23 @@ export default function Home() {
       />}
 
       {/* ===== Drawer ===== */}
-      {drawerOpen && (
+      {drawerView && (
         <NavDrawer key={drawerView} view={drawerView}
-          desktopPaneWidth={desktopPaneWidth}
-          onDesktopPaneResize={resizeDesktopPane}
           meta={meta}
           bookmarks={bookmarks}
           recentSurahs={recentSurahs}
           pinnedSurahs={pinnedSurahs}
           onTogglePin={n => setPinnedSurahs(old => { const next = togglePinnedSurah(old, n); writeStored('mushaf.pinned-surahs', next); return next })}
           onClearRecent={() => { setRecentSurahs([]); writeStored('mushaf.recent-surahs', []) }}
-          onAdvancedSearch={() => { setDrawerOpen(false); setSel(null); openAdvancedSearch() }}
-          onOpenSettings={() => { setDrawerOpen(false); setSettingsOpen(true) }}
-          onOpenKeywords={() => { setDrawerOpen(false); setKeywordIndex({ surah: curSurahN }) }}
-          onOpenComparison={() => { setDrawerOpen(false); setSel(null); comparison.open(curSurahN) }}
+          onAdvancedSearch={() => { if (!wideReader) { setDrawerView(null); setSel(null) } openAdvancedSearch() }}
+          onOpenSettings={() => { setDrawerView(null); setSettingsOpen(true) }}
+          onOpenKeywords={() => showSide('keywords')}
+          onOpenComparison={() => { if (!wideReader) setSel(null); showSide('comparison', curSurahN) }}
           theme={theme}
           translator={translator}
           scale={scale}
           currentSurah={curSurahN}
-          onClose={() => setDrawerOpen(false)}
+          onClose={() => setDrawerView(null)}
           onGoPage={goPage}
           onGoSurah={n=>{setDesktopSurah(n);goSurah(n);writeVerseAddress({s:n,a:1,pos:1})}}
           onGoVerse={(s, a) => goVerse(s, a, 1, 'start')}
@@ -877,10 +866,10 @@ export default function Home() {
           onClose={() => {
             comparison.closeSheet()
             comparison.dismiss()
-            setSel(null)
+            if (!wideReader) setSel(null)
             route.leaveRelation()
           }}
-          onApply={() => { comparison.closeSheet(); setSel(null) }}
+          onApply={wideReader ? undefined : () => { comparison.closeSheet(); setSel(null) }}
           onOpenOccurrences={(selection, scope) => {
             comparison.closeSheet()
             setSel(null)
@@ -898,7 +887,7 @@ export default function Home() {
               setSel({ s: comparisonSurah, a, pos, ...wordTarget(word), root })
               panelJump(comparisonSurah, a, pos, verse.p)
             })
-            comparison.closeSheet()
+            if (!wideReader) comparison.closeSheet()
           }} />
       )}
       {keywordIndex && (
@@ -924,6 +913,7 @@ export default function Home() {
           }}
         />
       )}
+      </div>
     </div>}
     </>
   )

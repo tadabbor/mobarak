@@ -11,6 +11,10 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/version', route => route.fulfill({ json: { version: 'fixture', releases: [] } }));
 });
 
+async function expandFilters(toggle) {
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+}
+
 async function showControls(page) {
   const controls = page.locator('[data-phase3-controls]');
   await expect(controls).toBeVisible();
@@ -285,7 +289,7 @@ test('a shared search restores its scoped results and preserves sort changes aft
 
   await expect(controls.locator('[data-phase3-relation]')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get('rel')).toBe('any');
-  await controls.locator('[data-phase3-more]').click();
+  await expandFilters(controls.locator('[data-phase3-more]'));
   await expect(controls.locator('[data-phase3-roots]')).toHaveAttribute('aria-pressed', 'false');
 
   const sort = panel.locator('.search-results-summary [data-phase3-sort]');
@@ -335,7 +339,7 @@ test('shared research filters restore the attested root, lemma, and form togethe
   const controls = await showControls(page);
   const research = panel.locator('.phase3-research');
   const toggle = controls.locator('[data-phase3-more]');
-  await toggle.click();
+  await expandFilters(toggle);
   for (const group of ['roots', 'lemmas', 'forms']) {
     await expect(research.getByRole('group', { name: labels[`searchP3.filter.${group}`] }).getByRole('button', { pressed: true })).toHaveCount(1);
   }
@@ -361,7 +365,7 @@ test('return restores the original current-surah scope and same-root setting aft
   await scope.locator('summary').click();
   await scope.getByRole('tab', { name: labels['searchP3.scopeTab.single'], exact: true }).click();
   await scope.locator('summary').click();
-  await controls.locator('[data-phase3-more]').click();
+  await expandFilters(controls.locator('[data-phase3-more]'));
   const roots = controls.locator('[data-phase3-roots]');
   await roots.click();
   await expect(roots).toHaveAttribute('aria-pressed', 'true');
@@ -384,7 +388,7 @@ test('return restores the original current-surah scope and same-root setting aft
   await expect((await showControls(page)).locator('[data-phase3-roots]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('wide and narrow search use the same inline filters only after searching', async ({ page }) => {
+test('search docks the filters beside desktop results and restores inline controls on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/s/20/a/34');
   await page.locator('.reader-surah-link').click();
@@ -398,7 +402,7 @@ test('wide and narrow search use the same inline filters only after searching', 
   await expect.poll(async () => (await surface.boundingBox()).width).toBe(1280);
   await expect(surface.locator('[data-phase3-relation]')).toHaveCount(0);
   const toggle = surface.locator('[data-phase3-more]');
-  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const tools = surface.locator('[data-phase3-research]');
   await expect(tools).toBeVisible();
   await field.fill('صبر نصر');
@@ -407,8 +411,9 @@ test('wide and narrow search use the same inline filters only after searching', 
   await expect(relation.locator('xpath=preceding-sibling::*[1]')).toHaveAttribute('data-phase3-roots', 'true');
   await expect(tools).toBeVisible();
   const [inlineWide, results] = await Promise.all([tools.boundingBox(), surface.locator('.search-page-results').boundingBox()]);
-  expect(results.y).toBeGreaterThanOrEqual(inlineWide.y + inlineWide.height - 1);
+  expect(results.x).toBeGreaterThanOrEqual(inlineWide.x + inlineWide.width - 1);
   await page.setViewportSize({ width: 390, height: 800 });
+  await expandFilters(toggle);
   await expect(tools).toBeVisible();
   const [inline, list] = await Promise.all([tools.boundingBox(), surface.locator('.search-page-results').boundingBox()]);
   expect(list.y).toBeGreaterThanOrEqual(inline.y + inline.height - 1);
@@ -469,7 +474,7 @@ test('search settings travel with the query while research visibility remains a 
   await expect(settings.locator('[data-phase3-unit="surah"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(settings.locator('[data-phase3-spelling]')).toHaveAttribute('aria-checked', 'true');
   await settings.locator('summary').click();
-  await surface.locator('[data-phase3-more]').click();
+  await expandFilters(surface.locator('[data-phase3-more]'));
   await expect(surface.locator('[data-phase3-research]')).toBeVisible();
   await page.reload();
   await expect(surface.locator('[data-phase3-research]')).toBeVisible();
@@ -484,11 +489,12 @@ test('search aligns its rows and cards and keeps features only when the query is
   const firstCard = list.locator('.search-result-card').first();
   await expect(firstCard).toBeVisible();
   const more = surface.locator('[data-phase3-more]');
-  await more.click();
+  await expandFilters(more);
   const research = surface.locator('[data-phase3-research]');
   await expect(research).toBeVisible();
   for (const width of [1197, 970, 390]) {
     await page.setViewportSize({ width, height: 850 });
+    await expandFilters(more);
     const header = surface.locator('.search-and-go-header > button');
     await expect(async () => {
       const [a, b, features, card, roots, sort] = await Promise.all([
@@ -497,6 +503,12 @@ test('search aligns its rows and cards and keeps features only when the query is
       ]);
       const left = Math.min(a.x, b.x);
       const right = Math.max(a.x + a.width, b.x + b.width);
+      if (width >= 1024) {
+        expect(features.x + features.width).toBeLessThanOrEqual(card.x);
+        expect(Math.abs(card.x + card.width - right)).toBeLessThan(1);
+        expect(Math.abs(card.x - sort.x)).toBeLessThan(1);
+        return;
+      }
       for (const x of [features.x, card.x, sort.x]) expect(Math.abs(x - left)).toBeLessThan(1);
       for (const x of [features.x + features.width, card.x + card.width, roots.x + roots.width]) expect(Math.abs(x - right)).toBeLessThan(1);
     }).toPass({ timeout: 10000 });

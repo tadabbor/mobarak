@@ -36,12 +36,11 @@ test('the quick bar opens in the toolbar and closing it returns to the reader',a
  const quick=page.locator('.quick-surah-search');
  await expect(quick).toBeVisible();
  await expect(quick.getByRole('group',{name:'روش جست‌وجوی سریع'})).toBeVisible();
- // The bar replaces the toolbar controls, so the reader is not reachable from
- // it — closing is the only way back.
- await expect(page.locator('.reader-surah-link')).toHaveCount(0);
+ await expect(page.locator('.reader-surah-link')).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);
 
  await quick.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
- await expect(page.locator('.quick-surah-search')).toHaveCount(0);
+ await expect(page.locator('.quick-search-actions')).toHaveCount(0);
+ await expect(page.locator('.quick-surah-search')).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);
  await expect(page.locator('.reader-surah-link')).toBeVisible();
  // Closing the quick bar does not rewrite the location.
  await expect(page).toHaveURL(/\/s\/19$/);
@@ -63,7 +62,8 @@ test('a quick-bar hit moves the reader but leaves the bar open so results can be
  // hits. Closing it is what returns the toolbar.
  await expect(quick).toBeVisible();
  await quick.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
- await expect(page.locator('.quick-surah-search')).toHaveCount(0);
+ await expect(page.locator('.quick-search-actions')).toHaveCount(0);
+ await expect(page.locator('.quick-surah-search')).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);
  await expect(page.locator('.reader-surah-link')).toContainText('مريم');
  // ...and the reading position the bar moved to is kept.
  await expect(page).toHaveURL(/\/s\/19\/a\/2(?:\/w\/\d+)?$/);

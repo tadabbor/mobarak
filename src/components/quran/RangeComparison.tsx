@@ -30,7 +30,7 @@ interface Props {
   onRootChecked: (root: string, checked: boolean) => void
   onRangeChange: (range: ComparisonRange | null) => void
   onClose: () => void
-  onApply: () => void
+  onApply?: () => void
   onOpenOccurrences: (selection: AnalysisSelection, scope: OccurrenceScope) => void
   onPickRoot: (root: string, ayah: number, position: number) => void
 }
@@ -198,15 +198,15 @@ export default function RangeComparison({ surahN, meta, initialRange: linkedRang
 
   return <>
     <div className="sheet-backdrop" onClick={onClose} />
-    <section ref={drawer} className="surah-index-drawer" role="dialog" aria-modal="true" aria-label={t('ui.1f253d9ad1')} dir={uiDirection()}>
+    <section ref={drawer} className="surah-index-drawer" role="dialog" aria-modal={!!onApply} aria-label={t('ui.1f253d9ad1')} dir={uiDirection()}>
       <div className="flex items-center gap-2 px-4 pt-3 pb-2">
         <h2 className="font-bold text-sm flex-1">{t('ui.8d88976a1f')}{' '}{surahName}</h2>
         <button type="button" className="icon-btn" disabled={!range} onClick={copyLink}
           aria-label={t('ui.3b907474a3')} title={copyMessage || t('ui.3b907474a3')}><CopyIcon size={18} aria-hidden="true" /></button>
         <span className="sr-only" role="status">{copyMessage}</span>
         <button type="button" className="icon-btn" onClick={onClose} aria-label={t('ui.5248483502')}><IconClose /></button>
-        <button type="button" className="icon-btn" disabled={!rows.length} onClick={onApply}
-          aria-label={t('ui.685e0d6bc0')} title={t('ui.685e0d6bc0')}><ChevronLeft size={20} aria-hidden="true" /></button>
+        {onApply && <button type="button" className="icon-btn" disabled={!rows.length} onClick={onApply}
+          aria-label={t('ui.685e0d6bc0')} title={t('ui.685e0d6bc0')}><ChevronLeft size={20} aria-hidden="true" /></button>}
       </div>
       <div className="px-4 space-y-2">
         <ComparisonRangeCard title={t('comparison.source')} tone="source" summary={summary(false)} from={fromText} to={toText}

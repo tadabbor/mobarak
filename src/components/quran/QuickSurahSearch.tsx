@@ -17,7 +17,7 @@ import type { SearchMode } from '@/lib/quran-search-session'
 import type { SearchStart } from './QuranSearch'
 import OccurrenceStepper from './OccurrenceStepper'
 import QuickSearchResultPicker from './QuickSearchResultPicker'
-import { AdvancedSearchIcon } from './ReaderSearchIcon'
+import { AdvancedSearchIcon, QuickSearchIcon } from './ReaderSearchIcon'
 
 import { readStored, writeStored } from '@/lib/reader-storage'
 import { SearchSettingsMenu, SearchSettingToggle } from './SearchPhase3Controls'
@@ -32,7 +32,9 @@ const settings = [
   ['spellingSensitive', 'searchP3.spellingSensitive', SpellCheck2],
 ] as const
 
-export default function QuickSurahSearch({ surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onAdvanced, onHighlights, resultsBar }: {
+export default function QuickSurahSearch({ active, onActivate, surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onAdvanced, onHighlights, resultsBar }: {
+  active: boolean
+  onActivate: () => void
   resultsBar: HTMLDivElement | null
   scope: 'surah' | 'quran'; onScopeChange: (scope: 'surah' | 'quran') => void
   meta: Meta; onNavigate: (destination: Destination) => void; surah: SurahMeta; onClose: () => void; onPick: (s: number, a: number, pos: number) => void
@@ -42,6 +44,12 @@ export default function QuickSurahSearch({ surah: currentSurah, scope, onScopeCh
   // The source surah belongs to this search, not to whichever hit is revealed.
   const [surah, setSurah] = useState(currentSurah)
   const [query, setQuery] = useState('')
+  const [wasActive, setWasActive] = useState(active)
+  if (wasActive !== active) {
+    setWasActive(active)
+    if (active) setSurah(currentSurah)
+    else setQuery('')
+  }
   const [mode, setMode] = useState<SearchMode>('text')
   const [matching, setMatching] = useState(() => {
     const saved = readStored<Partial<typeof matchingDefaults> | null>(matchingKey, null)
@@ -80,13 +88,17 @@ export default function QuickSurahSearch({ surah: currentSurah, scope, onScopeCh
   const pick = useRef(onPick); pick.current = onPick
   const worker = useRef<Worker | null>(null)
   useEffect(() => {
-    if (scope !== 'quran') return
+    if (!active || scope !== 'quran') return
     const instance = createQuranSearchWorker()
     worker.current = instance
     return () => { worker.current = null; instance.terminate() }
-  }, [scope])
-  useEffect(() => { input.current?.focus({ preventScroll: true }) }, [])
+  }, [scope, active])
   useEffect(() => {
+    if (active) input.current?.focus({ preventScroll: true })
+    else input.current?.blur()
+  }, [active])
+  useEffect(() => {
+    if (!active) return
     let live = true
     setEngine(null)
     loadSurah(surah.n).then(data => {
@@ -100,7 +112,7 @@ export default function QuickSurahSearch({ surah: currentSurah, scope, onScopeCh
       if (live) setEngine(() => createSearchSession(corpus))
     }).catch(() => { if (live) setError(true) })
     return () => { live = false }
-  }, [surah.n])
+  }, [surah.n, active])
   const jump = useCallback((items: QuranSearchResult[], i: number) => {
     const item = items[i]
     if (item) { revealed.current = true; setIndex(i); pick.current(item.s, item.a, item.positions[0] ?? 1) }
@@ -148,7 +160,7 @@ export default function QuickSurahSearch({ surah: currentSurah, scope, onScopeCh
     if (results.length) jump(results, revealed.current ? index + 1 : 0)
     else if (exactSurah) onNavigate(exactSurah)
   }, [pendingEnter, criteria, answered, results, index, exactSurah, jump, onNavigate])
-  const expand = (all: boolean) => onAdvanced({ query, mode, surahs: all ? [] : [surah.n] })
+  const expand = (all: boolean) => onAdvanced({ query, mode, surahs: all ? [] : [active ? surah.n : currentSurah.n] })
   const activeResult = syntax !== 'invalid' && !busy && !error && results[index]
   const neighborAddress = (result: QuranSearchResult | undefined) => result
     ? `${meta.surahs[result.s - 1].fa} ${toFa(result.a)}` : undefined
@@ -159,12 +171,14 @@ export default function QuickSurahSearch({ surah: currentSurah, scope, onScopeCh
       if (destination) onNavigate(destination)
       else if (query.trim() && !navigationOnly && syntax !== 'invalid') setPendingEnter(criteria)
     }}>
-      <button type="button" className="icon-btn" aria-label={t("ui.8b070f0497")} onClick={onClose}><ArrowRight size={20} /></button>
-      <DictationInput speechLocale="ar" ref={input} type="search" value={query} maxLength={160} leadingIcon={<Search size={18} aria-hidden="true" />}
+      {active
+        ? <button type="button" className="icon-btn" aria-label={t("ui.8b070f0497")} onClick={onClose}><ArrowRight size={20} /></button>
+        : <button type="button" className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={onActivate}><QuickSearchIcon /></button>}
+      <DictationInput onFocus={() => { if (!active) onActivate() }} speechLocale="ar" ref={input} type="search" value={query} maxLength={160} leadingIcon={active && <Search size={18} aria-hidden="true" />}
         aria-controls={selection.inputProps['aria-controls']} aria-activedescendant={activeDestination >= 0 ? selection.inputProps['aria-activedescendant'] : undefined}
         enterKeyHint={navigationOnly ? 'go' : 'search'}
         onClear={() => { selection.reset(); setPendingEnter(''); setQuery('') }}
-        onChange={event => { selection.reset(); setPendingEnter(''); setQuery(event.target.value) }} aria-label={t('ui.26fa3c1923')}
+        onChange={event => { if (!active) onActivate(); selection.reset(); setPendingEnter(''); setQuery(event.target.value) }} aria-label={t('ui.26fa3c1923')}
         placeholder={t('ui.a2897ec32a')} fitPlaceholder autoComplete="off" spellCheck={false} onKeyDown={event => { if (event.key === 'Escape') onClose(); else if (!event.nativeEvent.isComposing) selection.move(event) }}
         trailingControl={<SearchSettingsMenu quick>
             {settings.map(([key, label, icon]) => <SearchSettingToggle key={key} label={t(label)} icon={icon}
@@ -184,12 +198,12 @@ export default function QuickSurahSearch({ surah: currentSurah, scope, onScopeCh
       <span className="quick-navigation-label"><MousePointer2 size={15} aria-hidden="true" />{t('quickSearch.goTo')}</span>
       <DestinationOptions id={selection.id} active={activeDestination} options={destinations} onPick={onNavigate} className="quick-destination-chips" asChips />
     </div>}
-    <div className="quick-search-actions">
+    {active && <div className="quick-search-actions">
       <div className="quick-search-mode quick-search-segment" role="group" aria-label={t("ui.5e4040c150")}>{([['text', t("ui.0f4147fe60")], ['root', t("ui.eecfc08eb8")], ['lemma', t("ui.8d5e58ddd8")]] as const).map(([key, title]) => <button type="button" key={key} aria-pressed={key === mode} onClick={() => { selection.reset(); setPendingEnter(''); setMode(key) }}><span>{title}</span></button>)}</div>
       <div className="quick-search-scope quick-search-segment" role="group" aria-label={t('occurrence.searchIn')}>
         {(['surah','quran'] as const).map(value => <button type="button" key={value} aria-pressed={scope === value} onClick={() => { setPendingEnter(''); if (value === 'surah' && scope !== value) setSurah(currentSurah); onScopeChange(value) }}><span>{t(value === 'surah' ? 'occurrence.thisSurah' : 'occurrence.wholeQuran')}</span></button>)}
       </div>
-    </div>
+    </div>}
     {resultsBar && (activeResult || (query.trim() && (!navigationOnly || !destinations.length))) && createPortal(
       <div className="quick-search-status">
         {activeResult ? <OccurrenceStepper countLabel={t('ui.61cf4e03c8')}

@@ -6,7 +6,7 @@ This preview builds on PR #21 at `04b4251`. The flag `NEXT_PUBLIC_SEARCH_AND_GO_
 
 - The single field still supports destination suggestions. The Worker handles all words, any word, an exact adjacent phrase, and quoted clauses. Unquoted words use the existing normalized matching rules and partial-match preference. Exact phrases respect canonical boundaries and independently tagged wāw.
 - Fresh entry shows surah browsing. Focusing the empty field opens examples or real operation history, with replay and persistent pins. Clearing the field returns to that search space. The Browse surahs action returns to the initial view.
-- Destination and text completion listboxes share a horizontal row. The quick filters stay in a separate scrollable row. More filters expands inline above the result count and cards. It offers attested roots, lemmas and forms. Values within one group combine by OR. Different groups must intersect on a matched stem.
+- Destination and text completion listboxes share a horizontal row. At 1024 CSS pixels and wider, the filter controls occupy an independently scrolling left pane with research filters expanded by default. On narrower screens More filters expands inline above the result count and cards. It offers attested roots, lemmas and forms. Values within one group combine by OR. Different groups must intersect on a matched stem.
 - The reader surah at opening is captured for the current, before and after scopes. Resolved surah IDs and the named scope travel in links and in the return snapshot. Same-root expansion changed by the user is saved for fresh searches.
 - Default order is Mushaf. Relevance uses BM25 and positions from the corpus. The sort precedence travels with the session and link. The data audit distinguishes the available Meccan and Medinan classification from a source-backed revelation sequence. [Data audit](search-and-go-phase-3-data-audit.md)
 
@@ -14,7 +14,7 @@ This preview builds on PR #21 at `04b4251`. The flag `NEXT_PUBLIC_SEARCH_AND_GO_
 
 1. Search «تخف موسى» and compare all words, any word and exact phrase. Try `"لا تخف"` and confirm adjacent hits.
 2. Change scope to the current surah, earlier, later, selected, Meccan or Medinan. Open a result, navigate to another surah then return and verify the original context, scroll, sort and filters.
-3. Open More filters after typing. Combine values within and across groups. Close and reopen the panel to confirm the chips stay selected, and check that toggling the panel preserves the results scroll. Use the help control for copy link, translation and partial-match settings.
+3. Type a query and expand More filters if collapsed. Combine values within and across groups. Close and reopen the panel to confirm the chips stay selected, and check that toggling the panel preserves the results scroll. Use the help control for copy link, translation and partial-match settings.
 4. Open from the reader, tap the empty field, try an example, clear the field, and choose Browse surahs. Execute a jump and open a text result, then revisit empty search and verify both can be pinned and replayed.
 5. Review the two rows at 320 and 390 pixels and on desktop, in light and dark themes. On an Android phone, type with the system keyboard open and press Back. Check first that the query stays visible and then that a second Back returns to the reader.
 

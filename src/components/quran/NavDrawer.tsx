@@ -1,4 +1,5 @@
 'use client'
+import { useReaderDesktop } from './useReaderDesktop'
 import {StudyEntry} from './StudyLinks'
 import {DictationInput} from './DictationInput'
 import {t, uiDirection} from '@/lib/i18n'
@@ -20,7 +21,6 @@ import DownloadsManager from './DownloadsManager'
 import SurahShortcuts from './SurahShortcuts'
 import DestinationOptions, { useDestinationSelection } from './DestinationOptions'
 import SurahNavigationList from './SurahNavigationList'
-import DesktopPaneResizeHandle from './DesktopPaneResizeHandle'
 import { useDismissiblePanel } from './useDismissiblePanel'
 import { APP_NAME } from '@/lib/branding'
 import type { Meta, Translator } from '@/lib/quran'
@@ -45,8 +45,6 @@ interface Props {
   onOpenComparison: () => void
   theme: 'paper' | 'night'
   translator: Translator
-  desktopPaneWidth: number
-  onDesktopPaneResize: (width: number) => void
   scale: number
   /** current surah number — used to auto-scroll the surah list to the
       active row when the drawer opens, so the user doesn't have to scroll
@@ -105,9 +103,8 @@ export default function NavDrawer(props: Props) {
     window.addEventListener('popstate', restore, true)
     return () => window.removeEventListener('popstate', restore, true)
   }, [props.view])
-  const drawerRef = useDismissiblePanel<HTMLElement>(!section && !historyOpen, () => {
-    if (props.view === 'tools' || !window.matchMedia('(min-width:1024px)').matches) onClose()
-  })
+  const desktop = useReaderDesktop()
+  const drawerRef = useDismissiblePanel<HTMLElement>(!desktop && !section && !historyOpen, onClose)
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('surah')
   const [pageInput, setPageInput] = useState('')
   const q = pageInput
@@ -122,7 +119,7 @@ export default function NavDrawer(props: Props) {
       surahFa: meta.surahs[s - 1]?.fa ?? '',
     })), [meta])
 
-  const closeAfterNavigation=()=>{if(!window.matchMedia('(min-width:1024px)').matches)onClose()}
+  const closeAfterNavigation=()=>{if (!desktop) onClose()}
   const goTo = (destination: Destination) => {
     if (destination.kind === 'page') onGoPage(destination.p)
     else if (destination.kind === 'surah') onGoSurah(destination.s)
@@ -156,7 +153,6 @@ export default function NavDrawer(props: Props) {
       </Dialog>
       <div className="sheet-backdrop pointer-events-none" aria-hidden="true" />
       <aside ref={drawerRef} className="drawer" role="dialog" aria-label={props.view === 'tools' ? t("ui.b563f0690c") : t("ui.38a1e75271")}>
-        <DesktopPaneResizeHandle edge="start" width={props.desktopPaneWidth} onResize={props.onDesktopPaneResize} />
         <div className="drawer-header flex items-center justify-between px-4 pt-4 pb-2">
           <div className="flex items-center gap-2">
             <img src="/icons/logo-5-192.png" width="34" height="34" alt="" className="shrink-0 rounded-full" />

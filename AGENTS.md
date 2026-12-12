@@ -81,6 +81,7 @@ add a second instance without discussing it first.
   | Presentation settings + `mushaf.*` persistence (theme, translator, scale, bookmarks, pins) | `useReaderPresentation.ts` (+ update rules in `src/lib/reader-settings.ts`) |
   | Startup splash lifecycle | `useStartupSplash.ts` |
   | Toolbar recitation button | `AudioToolbarButton.tsx` |
+  | Reader breakpoint and independent pane widths | `useReaderDesktop.ts` and `DesktopPaneResizeHandle.tsx` ([layout rules](docs/reader-display.md#responsive-reader-layout)) |
   | Analysis panel UI | `RootPanel.tsx` (+ `src/lib/analysis.ts`, `src/lib/analysis-view.ts`) |
   | Surah drawer juz index and full juz ranges | `NavDrawer.tsx`, `JuzRail.tsx` (+ pure geometry/boundaries in `src/lib/juz-navigation.ts`) |
   | Advanced search page UI | `QuranSearch.tsx` (+ `src/lib/quran-search*.ts`) |

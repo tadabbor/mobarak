@@ -14,14 +14,16 @@ export function useComparisonHold(main: RefObject<HTMLElement | null>, enabled: 
     const cancel = () => { clearTimeout(timer); start = null }
     const down = (event: PointerEvent) => {
       cancel(); consumed = null
-      if (event.pointerType==='mouse'||!event.isPrimary || event.button !== 0) return
+      if (!event.isPrimary || event.button !== 0) return
       const element = word(event.target)
       if (!element) return
       start = { x: event.clientX, y: event.clientY, element }
       timer = setTimeout(() => { consumed = element; start = null; onFocus(element.dataset.comparisonRoot!) }, 500)
     }
     const move = (event: PointerEvent) => {
-      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) { consumed = start.element; cancel() }
+      if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 10) return
+      if (event.pointerType !== 'mouse') consumed = start.element
+      cancel()
     }
     const click = (event: MouseEvent) => {
       if (consumed && word(event.target) === consumed) { event.preventDefault(); event.stopPropagation(); consumed = null }

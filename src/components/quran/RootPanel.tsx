@@ -1,4 +1,5 @@
 'use client'
+import { useReaderDesktop } from './useReaderDesktop'
 import {wordLemma} from '@/lib/lemma-display'
 import type {OccurrenceScope} from '@/lib/occurrence-scope'
 import SelectionPreview from './SelectionPreview'
@@ -35,7 +36,6 @@ interface Props {
   sel: Selection
   meta: Meta
   translator: Translator
-  /** when true, the panel goes full-screen / wide (mobile + desktop) */
   desktopPaneWidth: number
   onDesktopPaneResize: (width: number) => void
   sheetH: number
@@ -49,10 +49,6 @@ interface Props {
   onJump: (s: number, a: number, pos: number, page: number) => void
   /** jump to a root occurrence in another surah — panel retargets */
   onJumpSurah: (surahN: number, root: string) => void
-  /** when true, the surah-index drawer is also open and this panel
-      needs to render above it (z-index bump). False when the panel
-      was opened from a word tap with no index drawer behind it. */
-  stackedOverIndex?: boolean
 }
 
 const TABS = [['root', t("ui.eecfc08eb8")], ['word', t("ui.8d5e58ddd8")], ['verse', t("ui.b1b168c791")], ['context', t("ui.16836d5471")], ['surah', t('surah.tab')]] as const
@@ -65,7 +61,7 @@ export default function RootPanel(props: Props) {
 
 function RootPanelContent({
   sel: anchor, onSelectionChange, onCompareContext, onOpenOccurrences, meta, translator, maximized, onToggleMax, onClose, onJump, onJumpSurah,
-  playbackTarget, stackedOverIndex = false, returnToKeywords, keywordJump, comparisonRange, desktopPaneWidth, onDesktopPaneResize, sheetH, onSheetHeightChange: setSheetH,
+  playbackTarget, returnToKeywords, keywordJump, comparisonRange, desktopPaneWidth, onDesktopPaneResize, sheetH, onSheetHeightChange: setSheetH,
 }: Props) {
   const {work:studyWorkspace}=useStudyWorkspace()
   const [tab, setTab] = useState<AnalysisTab>(() => { const saved = keywordJump ? 'root' : readAnalysisView().tab ?? 'root'; return (!anchor.root || anchor.part === 'prefix') && (saved === 'root' || saved === 'form') ? 'word' : saved })
@@ -89,6 +85,7 @@ function RootPanelContent({
   const [formAvailable, setFormAvailable] = useState<boolean | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const navigationRef = useRef<HTMLElement>(null)
+  const desktop = useReaderDesktop()
   const [minimized, setMinimized] = useState(() => !keywordJump && (readAnalysisView().minimized ?? false))
   const [minimumHeight, setMinimumHeight] = useState(180)
   const [previousAnchor, setPreviousAnchor] = useState(anchor)
@@ -293,7 +290,7 @@ function RootPanelContent({
     panelRef.current?.classList.remove('dragging')
   }
 
-  const panelClass = `root-panel${minimized && !maximized ? ' minimized' : ''}${maximized ? ' maximized' : ''}${stackedOverIndex ? ' stacked' : ''}`
+  const panelClass = `root-panel${!desktop && minimized && !maximized ? ' minimized' : ''}${maximized ? ' maximized' : ''}`
   const closeLabel = t(returnToKeywords ? 'keywords.back' : 'ui.313cbecb4d')
 
   return (
@@ -306,8 +303,8 @@ function RootPanelContent({
         aria-label={t("ui.b603cb8ff2")}
         style={{ touchAction: 'pan-y', ['--desktop-side-panel-width' as string]: `${desktopPaneWidth}px`, ['--sheet-min-height' as string]: `${minimumHeight}px`, ...(!maximized ? { ['--sheet-h' as string]: `${sheetH}dvh` } : {}) }}
       >
-        {!maximized && <DesktopPaneResizeHandle edge="end" width={desktopPaneWidth} onResize={onDesktopPaneResize} />}
-        <div className="panel-handle" role="slider" tabIndex={maximized ? -1 : 0}
+        {desktop && !maximized && <DesktopPaneResizeHandle edge="end" width={desktopPaneWidth} onResize={onDesktopPaneResize} />}
+        {!desktop && <div className="panel-handle" role="slider" tabIndex={maximized ? -1 : 0}
           aria-label={t("ui.703fe8d1bc")} aria-orientation="vertical" aria-valuemin={Math.ceil(minimumPercent)} aria-valuemax={88}
           aria-valuenow={Math.round(minimized ? minimumPercent : sheetH)} aria-valuetext={minimized ? t("ui.f7a50fd14e") : t("ui.d916f90539",{p0:(toFa(Math.round(sheetH)))})}
           onPointerDown={onHandleDown} onPointerMove={onHandleMove} onPointerUp={onHandleEnd}
@@ -316,7 +313,7 @@ function RootPanelContent({
             const height = minimized ? minimumPercent : sheetH
             const next = event.key === 'ArrowUp' ? height + 5 : event.key === 'ArrowDown' ? height - 5 : event.key === 'Home' ? minimumPercent : event.key === 'End' ? 88 : null
             if (next !== null && !maximized) { event.preventDefault(); setMinimized(false); setSheetH(clamp(next, minimumPercent, Math.max(88, minimumPercent))) }
-          }} />
+          }} />}
 
         <div className="panel-header" style={{ borderColor: 'var(--line)' }}>
           <div className="panel-selection">
@@ -329,9 +326,9 @@ function RootPanelContent({
             {surah?.n===20&&<StudyNoteLink surah={surah} a={sel.a} pos={sel.pos} tab={tab} contextId={selectedContext?.stableId??(selectedContext?`s20:${selectedContext.id}`:undefined)}/>}
             {surah?.n === sel.s && surah.v.find(v => v.n === sel.a) && <VerseActions wholeSurah={tab === 'surah'} key={`${sel.s}:${sel.a}`} surah={surah} verse={surah.v.find(v => v.n === sel.a)!} translator={translator} />}
             <AnalysisSettings tab={tab} />
-            <button className="icon-btn sm" onClick={minimize} aria-label={minimized ? t("ui.b9228a4d01") : t("ui.c516d98418")} title={minimized ? t("ui.f3429230a3") : t("ui.71cf3491e7")}>
+            {!desktop && <button className="icon-btn sm" onClick={minimize} aria-label={minimized ? t("ui.b9228a4d01") : t("ui.c516d98418")} title={minimized ? t("ui.f3429230a3") : t("ui.71cf3491e7")}>
               {minimized ? <IconRestore /> : <Minus size={18} />}
-            </button>
+            </button>}
             <button className="icon-btn sm" onClick={() => { setMinimized(false); onToggleMax() }} aria-label={maximized ? t("ui.9499dae92d") : t("ui.5c3a293ccf")}
               title={maximized ? t("ui.9499dae92d") : t("ui.5c3a293ccf")}>
               {maximized ? <IconRestore /> : <IconMaximize />}

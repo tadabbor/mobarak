@@ -32,3 +32,27 @@ Slider, settings buttons, pinch and Ctrl/wheel all update the active mode.
 Persistence happens after the edit, without a delayed write that could outlive
 a quick mode change. `reader-font-memory.spec.cjs` checks rendered pixel sizes,
 mode round trips, reload, and local horizontal overflow at large font sizes.
+
+## Responsive reader layout
+
+Use `useReaderDesktop` for behavior and the matching 1024 CSS pixel breakpoint
+for layout. A resized browser and the desktop shell follow the same rules.
+Keep the query, selected word, active range and history in their existing
+owners. A layout change alone must never add a history entry.
+
+- Put navigation and discovery tools in the right slot. Use `showSide` in
+  `page.tsx` to switch tools. The menu button always goes to the tools root.
+  Switching away from comparison keeps its range and highlights until dismissed.
+- Put analysis on the left. Keep the same `RootPanel` mounted when switching
+  right-hand tools. Its width and the navigation width have separate storage
+  keys. The reader reserves 380 pixels for text when both panes are open.
+  On narrow screens the drawer and bottom sheet take turns. Height and
+  minimization only apply to the sheet.
+- Keep the toolbar and reading surface interactive while a tool is docked.
+  Apply comparison changes live and show the gesture hint immediately.
+  Use a modal for tasks requiring an exclusive decision.
+- Show the quick field in the desktop toolbar. Activate its existing search
+  session on focus. Use the left pane for advanced filters and keep the result
+  list independently scrollable. Preserve the same filter state on resize.
+
+Exercise both sides of the breakpoint in `tests/e2e/desktop-workspace.spec.cjs`.

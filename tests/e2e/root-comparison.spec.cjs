@@ -30,15 +30,14 @@ async function openComparison(page, from='1', to='13', defaultSecond=false){
  return sheet;
 }
 
-/**
- * The range sheet covers the reader, and its open flag suppresses word taps.
- * Dismissing it leaves the comparison highlighting in place, which is the state
- * the reader actually interacts with.
- */
-async function dismissSheet(page){
- await page.getByRole('button',{name:'بازگشت به قرآن',exact:true}).click();
- await expect(page.locator('.surah-index-drawer')).toHaveCount(0);
- // The reader-side band confirms the comparison highlight is still live.
+async function enterReader(page){
+ if (page.viewportSize().width < 1024) {
+  await page.getByRole('button',{name:'بازگشت به قرآن',exact:true}).click();
+  await expect(page.locator('.surah-index-drawer')).toHaveCount(0);
+ } else {
+  await expect(page.locator('.surah-index-drawer')).toBeVisible();
+  await expect(page.locator('.surah-index-drawer').getByRole('button',{name:'بازگشت به قرآن',exact:true})).toHaveCount(0);
+ }
  await expect(page.locator('.comparison-range-band').first()).toBeVisible({timeout:20000});
 }
 
@@ -47,7 +46,7 @@ test('comparison highlights shared roots and tapping one mutes exactly that root
  await page.goto('/s/55',{waitUntil:'domcontentloaded'});
  await expect(page.locator('.reader-toolbar')).toBeVisible({timeout:20000});
  await openComparison(page);
- await dismissSheet(page);
+ await enterReader(page);
  const shared=page.locator('.quran-word.comparison-shared');
  await expect(shared.first()).toBeAttached({timeout:20000});
 
@@ -75,7 +74,7 @@ test('tapping a muted root restores it and leaves other muted roots alone',async
  await page.goto('/s/55',{waitUntil:'domcontentloaded'});
  await expect(page.locator('.reader-toolbar')).toBeVisible({timeout:20000});
  await openComparison(page);
- await dismissSheet(page);
+ await enterReader(page);
  const shared=page.locator('.quran-word.comparison-shared');
  await expect(shared.first()).toBeAttached({timeout:20000});
 
@@ -104,10 +103,9 @@ test('long-pressing a root solos it, muting every other root until it is cleared
  await page.goto('/s/55',{waitUntil:'domcontentloaded'});
  await expect(page.locator('.reader-toolbar')).toBeVisible({timeout:20000});
  await openComparison(page);
- await dismissSheet(page);
+ await enterReader(page);
 
- // Solo mode is entered by long-pressing a highlighted word (never a mouse
- // press, and never a plain tap).
+ // Touch and mouse holds both focus a root. Exercise touch here.
  const target=page.locator('.quran-word.comparison-shared').first();
  await expect(target).toBeAttached({timeout:20000});
  const soloName=(await target.getAttribute('data-comparison-root')).trim();
@@ -182,7 +180,7 @@ test('comparison checkboxes control the reader highlights and its existing statu
   if ((await box.getAttribute('aria-label')) !== 'ریشهٔ عذب') await box.uncheck();
  }
  await expect(sheet.locator('input[type="checkbox"]:checked')).toHaveCount(1);
- await dismissSheet(page);
+ await enterReader(page);
  const band=page.getByRole('button',{name:'نمایش همهٔ ریشه‌ها'});
  await expect(band).toContainText('ع ذ ب');
  const shown='.quran-word.comparison-shared:not(.comparison-muted)';
@@ -193,7 +191,7 @@ test('comparison checkboxes control the reader highlights and its existing statu
  await expect(chosen).toBeChecked();
  await expect(sheet.locator('input[type="checkbox"]:checked')).toHaveCount(1);
  await chosen.uncheck();
- await dismissSheet(page);
+ await enterReader(page);
  await expect(page.locator(shown)).toHaveCount(0);
  await page.getByRole('button',{name:'روشن کردن همهٔ ریشه‌ها'}).click();
  await expect(page.locator('.quran-word.comparison-muted')).toHaveCount(0);
@@ -204,7 +202,7 @@ test('closing the comparison clears every comparison highlight',async({page})=>{
  await page.goto('/s/55',{waitUntil:'domcontentloaded'});
  await expect(page.locator('.reader-toolbar')).toBeVisible({timeout:20000});
  await openComparison(page);
- await dismissSheet(page);
+ await enterReader(page);
  await expect(page.locator('.quran-word.comparison-shared').first()).toBeAttached({timeout:20000});
  await page.getByRole('button',{name:'پاک کردن هایلایت مقایسه'}).click();
  await expect(page.locator('.quran-word.comparison-shared')).toHaveCount(0);
@@ -254,7 +252,7 @@ test('comparison ranges fit the drawer, reset independently and share a reader c
  await expect(secondField).toHaveValue('');
  await expect(second.getByLabel('تا آیه',{exact:true})).toHaveValue('');
  await expect(firstField).toHaveValue('۱');
- await dismissSheet(page);
+ await enterReader(page);
  const band=page.getByText('بازهٔ مبدأ ۱–۱۵',{exact:true});
  const reopen=page.getByRole('button',{name:'بازگشت به مقایسه'});
  const [label, control]=await Promise.all([band.boundingBox(),reopen.boundingBox()]);
@@ -290,7 +288,7 @@ test('selects separate contexts on both sides and collapses the second controls'
  await toggle.click();
  await expect(secondary.locator('[aria-pressed=true]')).toHaveCount(2);
  await expect(second.getByLabel('از آیه',{exact:true})).toBeVisible();
- await dismissSheet(page);
+ await enterReader(page);
  await expect(page.getByText('بازهٔ مبدأ ۱–۱۵ / ۳۴–۴۷',{exact:true})).toBeVisible();
  await expect(page.locator('[data-verse="16"] [data-comparison-range=true]')).toHaveCount(0);
 });
@@ -308,13 +306,12 @@ test('the comparison defaults to the first and last contexts and gives each a co
  const sourceColor=await source.locator('[aria-pressed=true]').evaluate(el=>getComputedStyle(el).borderColor);
  const targetColor=await target.locator('[aria-pressed=true]').evaluate(el=>getComputedStyle(el).borderColor);
  expect(sourceColor).not.toBe(targetColor);
- const [apply, close, clear, collapse]=await Promise.all([
-   sheet.getByRole('button',{name:'بازگشت به قرآن',exact:true}).boundingBox(),
+ const [close, clear, collapse]=await Promise.all([
    sheet.getByRole('button',{name:'بستن مقایسه',exact:true}).boundingBox(),
    target.getByRole('button',{name:'پاک کردن انتخاب‌ها',exact:true}).boundingBox(),
    target.getByRole('button',{name:'بازهٔ مقصد',exact:true}).boundingBox(),
  ]);
- expect(apply.x).toBeLessThan(close.x);
+ expect(close.width).toBeGreaterThan(0);
  expect(collapse.x).toBeLessThan(clear.x);
  for (const [side,color] of [['source',sourceColor],['destination',targetColor]]) {
    const mark=page.locator(`[data-verse] > [data-comparison-side="${side}"]`).first();

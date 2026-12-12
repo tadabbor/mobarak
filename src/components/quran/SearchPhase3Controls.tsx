@@ -1,4 +1,5 @@
 'use client'
+import { useReaderDesktop } from './useReaderDesktop'
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ToggleEvent, type ReactNode } from 'react'
 import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Settings2, SpellCheck2, Sprout, Tags } from 'lucide-react'
@@ -214,7 +215,10 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-  const [moreOpen, setMoreOpen] = useState(() => readStored<unknown>(researchOpenKey, false) === true)
+  const desktop = useReaderDesktop()
+  const [desktopOpen, setDesktopOpen] = useState(true)
+  const [mobileOpen, setMobileOpen] = useState(() => readStored<unknown>(researchOpenKey, false) === true)
+  const moreOpen = desktop ? desktopOpen : mobileOpen
   const values = useMemo(() => {
     const catalog: Map<string, number>[][] = []
     for (const result of results) {
@@ -307,8 +311,11 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
           const openPopup = event.currentTarget.closest('.phase3-options')?.querySelector('details[open]')
           openPopup?.removeAttribute('open')
           const next = !moreOpen
-          writeStored(researchOpenKey, next)
-          setMoreOpen(next)
+          if (desktop) setDesktopOpen(next)
+          else {
+            writeStored(researchOpenKey, next)
+            setMobileOpen(next)
+          }
         }}>
         <Tags size={14} aria-hidden="true" />
         {t('searchP3.research')}{activeFilters > 0 && <> · {t('searchP3.activeFilters', { count: activeFilters })}</>}

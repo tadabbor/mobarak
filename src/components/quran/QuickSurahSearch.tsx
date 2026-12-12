@@ -180,7 +180,7 @@ export default function QuickSurahSearch({ desktop, optionsBar, active, onActiva
       </div>
     </div>}
   </>
-  return <div ref={surface} className="quick-surah-search reader-search-width" aria-label={t("ui.a1edc5936b")}>
+  return <div ref={surface} data-has-query={!!query || undefined} className="quick-surah-search reader-search-width" aria-label={t("ui.a1edc5936b")}>
     <form onSubmit={event => {
       event.preventDefault()
       const destination = selection.chosenDestination ?? (navigationOnly ? destinations[0]?.destination : undefined)

@@ -689,7 +689,7 @@ test('wide navigation leaves the reader and quick-search return usable beside it
   await toolbar.getByRole('searchbox').fill('یو');
   const back = page.locator('[data-quick-search-return]');
   await expect(back).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('[data-quick-search-dismiss]')).toBeVisible();
+  await expect(page.locator('[data-quick-search-dismiss]')).toBeHidden();
   const dock = await panel.boundingBox();
   expect(dock.y).toBeGreaterThanOrEqual((await toolbar.boundingBox()).height-1);
   const box=await back.boundingBox();

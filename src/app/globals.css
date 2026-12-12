@@ -2499,4 +2499,5 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   .search-filter-pane .search-facet-row { padding-block:10px; }
 }
 .reader-search-band .quick-band-close { flex:none; min-width:28px; width:28px; height:28px; color:var(--ink-soft); }
+.reader-app:has(.quick-surah-search[data-has-query]) .quick-band-close { display:none; }
 [data-theme='night'] .comparison-range-band.destination { color:#efbd94; }

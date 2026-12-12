@@ -336,10 +336,16 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
     else window.history.replaceState(window.history.state, '', `/s/${relation.s}`)
   }, [])
 
+  // A browser traversal changes location synchronously. An effect queued by
+  // the previous screen must not replace the new URL before React catches up.
+  const historyVersion = useRef(0)
+  const [renderedVersion, setRenderedVersion] = useState(0)
+
   // Restore whatever the current location describes: this runs once on mount
   // (a deep link or a refresh) and again for every back/forward navigation.
   useEffect(() => {
     const restore = (event?: PopStateEvent) => {
+      if (event) setRenderedVersion(++historyVersion.current)
       quickVisitRevision.current++
       const revision = ++searchAndGoRevision.current
       const current = window.location.href
@@ -451,14 +457,12 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
   // The URL is the canonical reading location: keep it in step with the route,
   // except while advanced search owns it.
   useEffect(() => {
-    // Back can restore the origin before the last result's effect runs.
-    // Leave that history entry intact until React has applied the return.
-    if (quickOrigin && window.history.state?.quickReadingOrigin?.href === window.location.href) return
+    if (renderedVersion !== historyVersion.current) return
     writeStored('mushaf.page', page)
     writeStored('mushaf.mode', mode)
     const url = readingLocation(window.location.href, mode, surah, page, NATIVE)
     if (url) window.history.replaceState(window.history.state, '', url.toString())
-  }, [page, mode, surah, quickOrigin])
+  }, [page, mode, surah, renderedVersion])
   useEffect(() => { writeStored('mushaf.surah', surah) }, [surah])
 
   return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, captureQuickOrigin, dismissQuick, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }

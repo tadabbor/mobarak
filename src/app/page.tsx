@@ -503,6 +503,12 @@ export default function Home() {
     return () => cancelAnimationFrame(frame)
   }, [searchTarget, search.quickOpen, loadingPage, mode, page, surah, flowSurah?.n, pageData, mushafContentRevision])
 
+  // Keep the relation URL and highlights when moving between its ranges.
+  const visitRange = (a: number) => {
+    if (!wideReader) comparison.closeSheet()
+    goVerse(curSurahN, a, 1, 'start', true, false, () => true)
+  }
+
   // panel jump: keep panel open, highlight target
   const panelJump = useCallback((s: number, a: number, pos: number, p: number) => {
     writeVerseAddress({ s, a, pos })
@@ -723,13 +729,14 @@ export default function Home() {
           {wideReader && search.quickOpen && <div dir="rtl" className="reader-quick-options" ref={setQuickOptions} />}
       {!search.advancedOpen && (route.quickOrigin || search.quickOpen) && (
         <div className="reader-search-band reader-search-width quick-search-return" dir="rtl">
-          {route.quickOrigin && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss
-            aria-label={t('ui.4d21d96f48')} onClick={() => { route.dismissQuick(); search.setQuickOpen(false) }}><X size={16} /></button>}
           {route.quickOrigin && <button type="button" className="chip" data-quick-search-return onClick={route.returnFromQuick}>
             <ArrowRight size={14} aria-hidden="true" />
             <span>{t('quickSearch.returnTo', { p0: meta.surahs[route.quickOrigin.address.s - 1].fa, p1: toFa(route.quickOrigin.address.a) })}</span>
           </button>}
           {search.quickOpen && <div className="quick-search-results-slot" ref={setQuickResultsBar} />}
+          {route.quickOrigin && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss
+            aria-label={t('ui.4d21d96f48')} onClick={() => { route.dismissQuick(); search.setQuickOpen(false) }}><X size={16} /></button>}
+
         </div>
       )}
 
@@ -740,10 +747,11 @@ export default function Home() {
             <div className="flex flex-wrap items-center gap-2">
               {!showComparison && <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" onClick={() => showSide('comparison')}
                 aria-label={t("ui.e5d9ee962d")} title={t("ui.e5d9ee962d")}><ChevronRight size={20} aria-hidden="true" /></button>}
-              <span className="comparison-range-band rounded px-2 py-1">{t("comparison.source")}{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</span>
-              {comparisonRange.against && comparisonRange.against !== 'same' && <span className="comparison-range-band destination rounded px-2 py-1">
+              <button type="button" onClick={() => visitRange(comparisonRange.from)} className="comparison-range-band comparison-source rounded px-2 py-1">{t("comparison.source")}{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</button>
+              {comparisonRange.against && comparisonRange.against !== 'same' && <button type="button" className="comparison-range-band comparison-destination rounded px-2 py-1"
+                onClick={() => { if (comparisonRange.against && comparisonRange.against !== 'same') visitRange(comparisonRange.against.from) }}>
                 {t('comparison.second')} {(comparisonRange.against.parts ?? [comparisonRange.against]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}
-              </span>}
+              </button>}
               {singleVisibleRoot ? <button className="chip" disabled={!canRevealComparisonRoots} aria-label={canRevealComparisonRoots ? t("ui.8ecef9ea93") : undefined}
                 onClick={comparison.revealAll}>{t("ui.52a86c5c98")}{' '}{singleVisibleRoot.split('').join(' ')}{canRevealComparisonRoots && ' ×'}</button>
                 : mutedComparisonRoots.size > 0 ? <button className="chip" aria-label={t("ui.e0b2c3ffe6")} onClick={comparison.revealAll}>{toFa(mutedComparisonRoots.size)}{' '}{t("ui.5277283f26")}</button> : <span>{t("ui.fbd767126d")}</span>}

@@ -1,7 +1,7 @@
 'use client'
 import {DictationInput} from './DictationInput'
 import {t} from '@/lib/i18n'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, ListOrdered, MousePointer2, ScanText, Search, Space, SpellCheck2 } from 'lucide-react'
 import { parseProfessionalQuery } from '@/lib/professional-query'
@@ -46,6 +46,7 @@ export default function QuickSurahSearch({ desktop, optionsBar, active, onActiva
   // The source surah belongs to this search, not to whichever hit is revealed.
   const [surah, setSurah] = useState(currentSurah)
   const [query, setQuery] = useState('')
+  const [hint, examples] = t('quickSearch.desktopHint').split(' · ')
   const [wasActive, setWasActive] = useState(active)
   if (wasActive !== active) {
     setWasActive(active)
@@ -60,6 +61,35 @@ export default function QuickSurahSearch({ desktop, optionsBar, active, onActiva
     ])) as typeof matchingDefaults
   })
   const surface = useRef<HTMLDivElement>(null)
+  // The flex slot bounds are the space left by the two toolbar groups.
+  // Intersect it with the live text column, including pane and scrollbar widths.
+  useLayoutEffect(() => {
+    const slot = surface.current
+    const main = slot?.closest('.reader-app')?.querySelector('.quran-main')
+    if (!desktop || !slot || !main) return
+    const align = () => {
+      const area = slot.getBoundingClientRect()
+      const column = main.querySelector('.surah-pull-content [data-quran-copy-surface], [data-continuous-mushaf] [data-quran-copy-surface]')
+      const rect = (column ?? main).getBoundingClientRect()
+      const inset = column ? 0 : Math.max(16, (rect.width - 688) / 2)
+      const left = Math.max(0, rect.left + inset - area.left)
+      const right = Math.max(0, area.right - rect.right + inset)
+      if (area.width - left - right < 180) {
+        slot.style.removeProperty('--field-left')
+        slot.style.removeProperty('--field-right')
+        return
+      }
+      slot.style.setProperty('--field-left', left + 'px')
+      slot.style.setProperty('--field-right', right + 'px')
+    }
+    const resize = new ResizeObserver(align)
+    resize.observe(main)
+    resize.observe(slot)
+    const changes = new MutationObserver(align)
+    changes.observe(main, { childList: true, subtree: true })
+    align()
+    return () => { resize.disconnect(); changes.disconnect() }
+  }, [desktop])
   useEffect(() => {
     if (surface.current) return watchSearchPopupOutside(surface.current)
   }, [])
@@ -188,14 +218,14 @@ export default function QuickSurahSearch({ desktop, optionsBar, active, onActiva
       else if (query.trim() && !navigationOnly && syntax !== 'invalid') setPendingEnter(criteria)
     }}>
       {active
-        ? <button type="button" className="icon-btn" aria-label={t("ui.8b070f0497")} onClick={onClose}><X size={20} /></button>
+        ? !query && <button type="button" className="icon-btn quick-empty-close" aria-label={t("ui.8b070f0497")} onClick={onClose}><X size={20} /></button>
         : <button type="button" className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={onActivate}><QuickSearchIcon /></button>}
       <DictationInput onFocus={() => { if (!active) onActivate() }} speechLocale="ar" ref={input} type="search" value={query} maxLength={160} leadingIcon={active && <Search size={18} aria-hidden="true" />}
         aria-controls={selection.inputProps['aria-controls']} aria-activedescendant={activeDestination >= 0 ? selection.inputProps['aria-activedescendant'] : undefined}
         enterKeyHint={navigationOnly ? 'go' : 'search'}
         onClear={() => { selection.reset(); setPendingEnter(''); setQuery('') }}
         onChange={event => { if (!active) onActivate(); selection.reset(); setPendingEnter(''); setQuery(event.target.value) }} aria-label={t('ui.26fa3c1923')}
-        placeholder={desktop ? t('quickSearch.desktopHint') : t('ui.a2897ec32a')} fitPlaceholder autoComplete="off" spellCheck={false} onKeyDown={event => { if (event.key === 'Escape') onClose(); else if (!event.nativeEvent.isComposing) selection.move(event) }}
+        placeholder={desktop ? hint : t('ui.a2897ec32a')} fitPlaceholder autoComplete="off" spellCheck={false} onKeyDown={event => { if (event.key === 'Escape') onClose(); else if (!event.nativeEvent.isComposing) selection.move(event) }}
         trailingControl={<SearchSettingsMenu quick>
             {settings.map(([key, label, icon]) => <SearchSettingToggle key={key} label={t(label)} icon={icon}
               checked={matching[key]} disabled={mode !== 'text' && (key === 'includePartial' || key === 'spellingSensitive')}
@@ -206,6 +236,10 @@ export default function QuickSurahSearch({ desktop, optionsBar, active, onActiva
                 writeStored(matchingKey, next)
               }} />)}
           </SearchSettingsMenu>} />
+      {desktop && !query && examples && <span className="quick-examples" aria-hidden="true">
+        <span>{hint}</span>
+        {examples.split('|').map(sample => <bdi key={sample}>{sample.trim()}</bdi>)}
+      </span>}
       {!desktop && <button type="button" className="quick-search-advanced" onClick={() => expand(scope === 'quran')}>
         <AdvancedSearchIcon size={18} />{t('ui.9617b95709')}
       </button>}

@@ -92,11 +92,17 @@ test('Enter steps through text hits and only follows a full surah name when ther
  await field.press('Enter');
  await expect(picker).toContainText('۲ از ۲۱');
  await expect(field).toHaveValue('یو');
+ const clear=page.getByRole('button',{name:'پاک کردن عبارت',exact:true});
+ await expect(page.locator('.quick-surah-search .lucide-x:visible')).toHaveCount(1);
+ expect(Math.abs((await clear.boundingBox()).x-(await field.boundingBox()).x)).toBeLessThan(3);
  await expect(page.locator('[data-quick-search-dismiss]')).toBeHidden();
  await expect(page.locator('[data-quick-search-return]')).toBeVisible();
 
- await field.fill('');
- await expect(page.locator('[data-quick-search-dismiss]')).toBeVisible();
+ await clear.click();
+ const dismiss=page.locator('[data-quick-search-dismiss]');
+ await expect(dismiss).toBeVisible();
+ await expect(page.locator('.quick-surah-search .lucide-x:visible')).toHaveCount(0);
+ expect((await dismiss.boundingBox()).x).toBeLessThan((await page.locator('[data-quick-search-return]').boundingBox()).x);
  const reading=page.url();
  await page.locator('[data-quick-search-dismiss]').click();
  await expect(page.locator('.quick-search-return')).toHaveCount(0);

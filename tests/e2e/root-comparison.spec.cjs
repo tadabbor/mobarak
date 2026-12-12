@@ -478,6 +478,8 @@ test('comparison occurrence rows show the verse and repeat count with range colo
  await expect(list.locator('[aria-current="true"], [data-highlight-state="selected"]')).toHaveCount(0);
  const color=node=>node.evaluate(el=>getComputedStyle(el).color);
  expect(await color(source.locator('.analysis-occurrence-reference'))).not.toBe(await color(destination.locator('.analysis-occurrence-reference')));
+ const highlight=row=>row.locator('[data-highlight-state=match]').first().evaluate(el=>getComputedStyle(el).backgroundColor);
+ expect(await highlight(source)).not.toBe(await highlight(destination));
  const close=await list.getByRole('button',{name:'بستن فهرست تکرارها'}).boundingBox();
  const shortcut=list.getByRole('button',{name:'این سوره',exact:true});
  const shortcutBox=await shortcut.boundingBox();

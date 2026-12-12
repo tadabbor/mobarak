@@ -171,11 +171,29 @@ export function SearchSettingsMenu({ children, quick = false }: { children: Reac
   </details>
 }
 
+function FilterGroup({ title, icon: Icon, summary, children, research = false }: {
+  title: string; icon: typeof Tags; summary?: string; children: ReactNode; research?: boolean
+}) {
+  const [expanded, setExpanded] = useState(true)
+  const id = useId()
+  return <section className="filter-group">
+    <h3 data-phase3-more={research || undefined}>
+      <button type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
+        <Icon size={17} aria-hidden="true" />{title}
+        {!expanded && summary && <small>{summary}</small>}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+    </h3>
+    <div id={id} hidden={!expanded}>{children}</div>
+  </section>
+}
+
 export function SearchWorkspaceSettings({ config, onConfig, partial, matching, actions, explicitLogic }: WorkspaceConfigProps & {
   explicitLogic?: boolean; partial: MatchingPreference; matching: (MatchingPreference & { icon: SearchSettingIcon })[]; actions: ReactNode
 }) {
   const cooccurrence = config.cooccurrence ?? 'verse'
-  return <SearchSettingsMenu>
+  const desktop = useReaderDesktop()
+  const fields = <>
     <section data-phase3-cooccurrence>
       <h3><Layers3 size={16} aria-hidden="true" />{t('searchP3.matchWithin')}</h3>
       <div className="reader-display-modes" role="group" aria-label={t('searchP3.matchWithin')}>
@@ -192,7 +210,15 @@ export function SearchWorkspaceSettings({ config, onConfig, partial, matching, a
       onChange={checked => onConfig({ ...config, orderedWords: checked || undefined })} />
     {matching.map(preference => <SearchSettingToggle key={preference.label} {...preference} />)}
     {actions}
-  </SearchSettingsMenu>
+  </>
+  if (!desktop) return <SearchSettingsMenu>{fields}</SearchSettingsMenu>
+  const enabled = [partial.checked, config.spellingSensitive, config.orderedWords, ...matching.map(item => item.checked)].filter(Boolean).length
+  const unit = matchUnits.find(([value]) => value === cooccurrence) ?? matchUnits[0]
+  return <div data-phase3-settings>
+    <FilterGroup title={t('searchP3.settings')} icon={Settings2} summary={[t(unit[1]), enabled && t('searchP3.activeFilters', { count: enabled })].filter(Boolean).join(' · ')}>
+      <div className="reader-display-controls">{fields}</div>
+    </FilterGroup>
+  </div>
 }
 
 export default function SearchPhase3Controls({ config, query, explicitLogic, results, identity, includeRoots, onConfig, onRoots }: {
@@ -294,12 +320,28 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
         })} />
     })}
   </section>
+  if (desktop) return <div className="phase3-controls" data-phase3-controls>
+    <div className="phase3-options">
+      <FilterGroup title={t('ui.702b74fe3e')} icon={Sprout} summary={t(includeRoots ? 'searchP3.rootsOn' : 'searchP3.rootsOff')}>
+        <button type="button" className="chip" data-phase3-roots aria-pressed={includeRoots} onClick={onRoots}>
+          {includeRoots && <Check size={15} />}{t('ui.099da0d424')}
+        </button>
+      </FilterGroup>
+      {multipleWords && <div data-phase3-relation>
+        <FilterGroup title={t('searchP3.relation')} icon={ListChecks} summary={t(`searchP3.relation.${config.relation}`)}>
+          {relationOptions}
+        </FilterGroup>
+      </div>}
+      <FilterGroup title={t('searchP3.research')} icon={Tags} research
+        summary={activeFilters ? t('searchP3.activeFilters', { count: activeFilters }) : undefined}>{research}</FilterGroup>
+    </div>
+  </div>
   return <div className="phase3-controls" data-phase3-controls onKeyDown={dismissPopup}>
     <div className="phase3-options" ref={toolbar} role="group" aria-label={t('searchP3.settings')}>
       <button className="chip" type="button" data-phase3-roots aria-pressed={includeRoots} onClick={onRoots}>
         <Sprout size={14} aria-hidden="true" />{t('ui.702b74fe3e')}
       </button>
-      {multipleWords && (desktop ? <section data-phase3-relation><h3>{t('searchP3.relation')}</h3>{relationOptions}</section> : <details name={searchPopupName} onToggle={positionFilterPopup} data-phase3-relation><summary className="chip">
+      {multipleWords && <details name={searchPopupName} onToggle={positionFilterPopup} data-phase3-relation><summary className="chip">
         <MatchIcon size={14} aria-hidden="true" />
         <span>{finding}</span>
         <ChevronDown size={12} aria-hidden="true" />
@@ -307,8 +349,8 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
         <div className="phase3-popup phase3-relation-popup">
           {relationOptions}
         </div>
-      </details>)}
-      {desktop ? <h3 data-phase3-more><Tags size={16} />{t('searchP3.research')}</h3> : <button className="chip" type="button" data-phase3-more aria-expanded={moreOpen} aria-controls={moreId}
+      </details>}
+      <button className="chip" type="button" data-phase3-more aria-expanded={moreOpen} aria-controls={moreId}
         data-changed={activeFilters > 0} onClick={event => {
           const openPopup = event.currentTarget.closest('.phase3-options')?.querySelector('details[open]')
           openPopup?.removeAttribute('open')
@@ -319,7 +361,7 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
         <Tags size={14} aria-hidden="true" />
         {t('searchP3.research')}{activeFilters > 0 && <> · {t('searchP3.activeFilters', { count: activeFilters })}</>}
         <ChevronDown size={12} aria-hidden="true" />
-      </button>}
+      </button>
     </div>
     {research}
   </div>

@@ -2471,9 +2471,14 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   }
 }
 
-.comparison-range-band.destination {
-  color:color-mix(in srgb, #914e27 68%, var(--ink));
-  background:color-mix(in srgb,#a46034 18%,var(--paper));
+button.comparison-range-band {
+  color:color-mix(in srgb,var(--comparison-side-color) 68%,var(--ink));
+  border:1px solid color-mix(in srgb,var(--comparison-side-color) 60%,var(--line));
+  background:color-mix(in srgb,var(--comparison-side-color) 15%,var(--paper));
+}
+button.comparison-range-band:hover,
+.analysis-position-option[data-comparison-side] .reader-highlight[data-highlight-state] {
+  background:color-mix(in srgb,var(--comparison-side-color) 26%,var(--paper));
 }
 .settings-guide { max-width: 680px; margin:auto; padding:16px; }
 .settings-guide > :is(section,details) { margin-top:12px; padding:14px; border:1px solid var(--line); background:var(--sheet); border-radius:14px; }
@@ -2483,21 +2488,72 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   .search-and-go[data-search-dock] { top:var(--dock-top); height:calc(100dvh - var(--dock-top)); }
   .reader-quick-options { width:min(100%,var(--reader-text-width,720px)); margin-inline:auto; padding:0 16px 6px; }
   .reader-quick-options .quick-search-actions { flex-wrap:wrap; }
-  .quick-surah-search form { position:relative; }
-  .quick-surah-search form > .icon-btn { position:absolute; inset-inline-start:0; z-index:1; color:var(--ink-soft); background:transparent; }
+
+  .quick-surah-search form > .reader-quick-search-trigger { position:absolute; inset-inline-start:0; z-index:1; color:var(--ink-soft); background:transparent; }
   .quick-surah-search form input { padding-inline-start:44px !important; }
   .quick-surah-search form input:focus { outline:2px solid var(--sage); outline-offset:1px; }
-  .quick-surah-search .dictation-leading-icon { display:none; }
-  .search-filter-pane .phase3-options { display:grid; grid-template-columns:minmax(0,1fr); justify-items:start; gap:16px; padding:0; margin:0; }
-  .search-filter-pane .phase3-options :is(section,h3) { width:100%; }
-  .search-filter-pane .phase3-options h3 { display:flex; align-items:center; gap:6px; padding-top:14px; border-top:1px solid var(--line); font-size:14px; font-weight:700; color:var(--ink); }
-  .search-filter-pane .phase3-relation-options { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; overflow:visible; }
-  .search-filter-pane .phase3-relation-option { display:flex; flex:1 0 auto; justify-content:center; gap:5px; padding:7px; border:1px solid var(--line); border-radius:9px; font-size:12px; min-height:38px; }
-  .search-filter-pane .phase3-relation-option:has(input:checked) { border-color:var(--sage); color:var(--sage); }
-  .search-filter-pane .phase3-radio-indicator:empty { display:none; }
+  .reader-toolbar .quick-surah-search { max-width:none; padding:0; }
+  .quick-surah-search form { position:relative; container-type:inline-size; margin-left:var(--field-left,0); margin-right:var(--field-right,0); }
+  .root-panel .analysis-navigation:not([data-unit-only]) {
+    grid-template-columns:minmax(0,1fr) fit-content(18%) max-content fit-content(18%) minmax(0,1fr);
+  }
+  .root-panel .analysis-repeat-button[aria-hidden=true] { display:none; }
+  .root-panel .analysis-unit-title { white-space:normal; overflow-wrap:anywhere; }
+  .search-and-go[data-search-dock] .search-and-go-shell { --search-workspace-inset:12px; }
+  .search-and-go[data-search-dock] .search-and-go-header { grid-template-columns:minmax(0,1fr); }
+  .search-and-go[data-search-dock] .search-and-go-shortcuts { grid-column:1; }
+  .search-and-go-shell:has(> .search-filter-pane) {
+    --filter-width:clamp(320px,30vw,440px);
+    padding-left:var(--filter-width); position:relative;
+  }
+  .search-and-go-shell > .search-filter-pane { padding:0 16px 18px; }
+  .search-filter-pane .phase3-options { display:block; padding:0; margin:0; }
+  .filter-group { border-bottom:1px solid var(--line); }
+  .filter-group > h3 button {
+    display:flex; align-items:center; gap:8px; width:100%; min-height:50px;
+    font-weight:650; font-size:14px; text-align:start;
+  }
+  .filter-group > h3 svg { color:var(--sage); flex:none; }
+  .filter-group > h3 small { font-weight:400; color:var(--ink-soft); }
+  .filter-group > h3 svg:last-child { margin-inline-start:auto; }
+  .filter-group > h3 [aria-expanded=true] svg:last-child { transform:rotate(180deg); }
+  .filter-group > div { padding-bottom:14px; }
+  .filter-group [data-phase3-roots] { white-space:normal; height:auto; min-height:32px; }
+  .filter-group .phase3-relation-options {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; padding:3px;
+    border:1px solid var(--line); background:var(--paper); border-radius:10px;
+  }
+  .filter-group .phase3-relation-option {
+    display:flex; justify-content:center; text-align:center; white-space:normal;
+    padding:5px 2px; border:none; border-radius:7px; font-size:12px; min-height:34px;
+  }
+  .filter-group .phase3-relation-option:has(input:checked) { background:var(--sage); color:var(--paper); }
+  .filter-group .phase3-relation-option :is(svg,.phase3-radio-indicator) { display:none; }
+  .filter-group .reader-display-controls { font-size:13px; }
   .search-filter-pane .phase3-research { border:none; background:none; padding:0; margin:0; }
   .search-filter-pane .search-facet-row { padding-block:10px; }
 }
 .reader-search-band .quick-band-close { flex:none; min-width:28px; width:28px; height:28px; color:var(--ink-soft); }
 .reader-app:has(.quick-surah-search[data-has-query]) .quick-band-close { display:none; }
-[data-theme='night'] .comparison-range-band.destination { color:#efbd94; }
+.quick-empty-close { order:2; }
+.reader-app:has([data-quick-search-return]) .quick-empty-close,
+.quick-search-return:has(.quick-search-status) .quick-band-close { display:none; }
+.quick-search-return .quick-band-close { margin-inline-start:auto; }
+
+@media (min-width:1024px) {
+  .quick-surah-search form .quick-empty-close { position:absolute; inset-inline-end:0; z-index:1; }
+  .reader-app:not(:has([data-quick-search-return])) form:has(.quick-empty-close) .quick-search-settings > summary { inset-inline-end:44px; }
+  .reader-app:not(:has([data-quick-search-return])) form:has(.quick-empty-close) .dictation-button { inset-inline-end:80px; }
+  .quick-examples {
+    position:absolute; inset-inline:44px 124px; pointer-events:none; display:flex;
+    align-items:center; gap:9px; white-space:nowrap; color:var(--ink-soft); font-size:14px;
+    flex-wrap:wrap; height:28px; line-height:28px; overflow:hidden;
+  }
+  .quick-examples bdi { background:var(--paper); border:1px solid var(--line); padding-inline:8px; border-radius:6px; font-size:12px; line-height:24px; }
+  @container (width >= 420px) {
+    .dictation-field:has(~ .quick-examples) input::placeholder { color:transparent; }
+  }
+  @container (width < 420px) { .quick-examples { display:none; } }
+}
+.quick-surah-search .dictation-input-shell > .dictation-button:has(.lucide-x) { inset-inline-end:0; }
+.quick-surah-search .dictation-input-shell:has(.dictation-button .lucide-x) .quick-search-settings > summary { inset-inline-end:44px; }

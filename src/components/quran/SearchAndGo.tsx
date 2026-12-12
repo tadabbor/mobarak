@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ArrowLeft, ArrowRight, MousePointer2, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, MousePointer2, Search } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { parseProfessionalQuery } from '@/lib/professional-query'
@@ -216,10 +216,13 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
         }
       }}>
       <div className="search-and-go-shell">
+        {wide && !compact && <aside className="search-filter-pane nice-scroll" aria-label={t('searchP3.settings')}>
+          <div className="filter-host" ref={setSettingsHost} />
+        </aside>}
         <DialogTitle className="sr-only">{searchLabel}</DialogTitle>
         <header className="search-and-go-header">
-          <button type="button" ref={back} className="icon-btn" aria-label={t('ui.685e0d6bc0')}
-            onClick={onClose}><BackIcon size={20} aria-hidden="true" /></button>
+          {!(wide && compact) && <button type="button" ref={back} title={t('ui.685e0d6bc0')} className="icon-btn" aria-label={t('ui.685e0d6bc0')}
+            onClick={onClose}>{wide ? <BookOpen size={20} /> : <BackIcon size={20} aria-hidden="true" />}</button>}
           <div className="search-page-input">
             <Search size={19} aria-hidden="true" onClick={() => field.current?.focus()} />
             <DictationInput inlineControls {...selection.inputProps}
@@ -252,7 +255,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
                   }
                 }
               }} />
-            {SEARCH_AND_GO_PHASE_3 && <div className="search-workspace-settings-host" ref={setSettingsHost} />}
+            {SEARCH_AND_GO_PHASE_3 && !wide && <div className="search-workspace-settings-host" ref={setSettingsHost} />}
           </div>
           {browse && <div className="search-and-go-shortcuts">
             <SurahShortcuts meta={meta} pinned={pinned} recent={recent} onTogglePin={onTogglePin}

@@ -44,7 +44,7 @@ async function compareContextOfFirstWord(page){
  * on every verse wrapper inside the compared range, so anchor on the band's own
  * label instead.
  */
-const readerBand = page => page.locator('span.comparison-range-band', {hasText:'بازهٔ مبدأ'});
+const readerBand = page => page.locator('button.comparison-range-band', {hasText:'بازهٔ مبدأ'});
 
 test('a context comparison shows its range band and highlights shared roots',async({page})=>{
  await setup(page);

@@ -450,8 +450,9 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         </div>
   )
   const filters = phase3 ? controls : <>{filterRow}{facetControls}</>
+  const sideFilters = desktop && phase3 && !!unified
   const content = <>
-      {dockFilters && filters
+      {sideFilters ? null : dockFilters && filters
         ? <aside className="search-filter-pane nice-scroll" aria-label={t('ui.d67a8d9786')}>{filters}</aside>
         : controls}
       {(!inline || unified?.controls) && <>
@@ -528,7 +529,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       </>}
   </>
   const settings = phase3 && unified?.settingsHost
-    ? createPortal(<SearchWorkspaceSettings explicitLogic={explicitLogic} config={config} onConfig={setConfig}
+    ? createPortal(<>{sideFilters && unified.run && controls}<SearchWorkspaceSettings explicitLogic={explicitLogic} config={config} onConfig={setConfig}
       partial={matchingPreferences[0]} matching={[
         { ...matchingPreferences[1], icon: SpellCheck },
         { icon: IconTranslate, label: t('ui.2d6258b160'), checked: showTranslation, onChange: setShowTranslation },
@@ -539,7 +540,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           {t('ui.8f0d9edc8e')}
         </button>
         <span role="status">{copyStatus}</span>
-      </section>} />, unified.settingsHost)
+      </section>} /></>, unified.settingsHost)
     : null
   if (unified && !unified.run && !unified.controls) return settings
   if (inline) return <>{settings}<div className={unified?.controls ? "search-and-go-settings" : "search-page-shell search-and-go-results"} data-phase3-results={phase3 || undefined}>{content}</div></>

@@ -86,3 +86,45 @@ test('advanced search filters remain beside results and return inline on mobile'
   await expect(filters).toHaveCount(0)
   await expect(search.getByRole('combobox').first()).toHaveValue('رحمة')
 })
+
+test('quick search follows both text edges with the menu open and closed', async ({page}) => {
+  await page.setViewportSize({width:1431,height:917})
+  await page.goto('/s/88/a/21')
+  const field = page.locator('.quick-surah-search input')
+  const text = page.locator('.surah-pull-content [data-quran-copy-surface]').first()
+  await expect(text).toBeVisible()
+  const aligned = () => expect.poll(async () => {
+    const [a,b] = await Promise.all([field.boundingBox(),text.boundingBox()])
+    return Math.max(Math.abs(a.x-b.x),Math.abs(a.x+a.width-b.x-b.width))
+  }).toBeLessThan(2)
+  await aligned()
+  await page.getByRole('button',{name:'منوی برنامه',exact:true}).click()
+  await expect(page.locator('.drawer')).toBeVisible()
+  await aligned()
+  await field.focus()
+  await aligned()
+})
+
+test('the adjacent lemmas fit when no repetition buttons are needed', async ({page}) => {
+  await page.setViewportSize({width:1431,height:917})
+  await page.goto('/s/88/a/2/w/3')
+  await page.locator('[data-surah="88"][data-ayah="2"][data-pos="3"]').first().click()
+  await page.getByRole('tab',{name:'بُن‌واژه'}).click()
+  const titles = page.locator('.analysis-unit-title')
+  await expect(titles).toHaveText(['يَوْمَئِذ','عَامِلَة'])
+  await expect.poll(() => titles.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth && node.clientWidth > 0))).toBe(true)
+})
+
+test('range labels jump in both directions while preserving the comparison', async ({page}) => {
+  await page.setViewportSize({width:1132,height:917})
+  await page.goto('/r/s/2?from=1-27&to=285-286')
+  const band = page.locator('.comparison-band')
+  await expect(band).toBeVisible()
+  const url = page.url()
+  for (const [side,ayah] of [['destination',285],['source',1]]) {
+    await band.locator('button.comparison-'+side).click()
+    await expect(page.locator('.surah-pull-content [data-ayah="'+ayah+'"][data-pos="1"]').first()).toBeInViewport()
+    await expect(page).toHaveURL(url)
+    await expect(band).toBeVisible()
+  }
+})

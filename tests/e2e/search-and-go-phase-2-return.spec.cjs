@@ -98,7 +98,7 @@ test('quick search and analysis transfer their criterion and scope into the shar
   await expect(panel.getByRole('combobox')).toHaveValue('رحمة');
   await expect(page).toHaveURL(/[?&]m=l&s=20\b/);
   await panel.getByRole('button', { name: 'بازگشت به قرآن' }).click();
-  await quick.getByRole('button', { name: 'بستن جست‌وجوی سریع' }).click();
+ await quick.getByRole('searchbox').press('Escape');
 
   const word = page.locator('[data-reading-scroll] [data-surah="20"][data-ayah="34"][data-pos="1"] [data-word-part="stem"]');
   await word.click();

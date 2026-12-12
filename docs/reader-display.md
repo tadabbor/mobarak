@@ -63,4 +63,13 @@ owners. A layout change alone must never add a history entry.
   Use the same values and callbacks for compact mobile popovers. Keep the
   mobile expansion preference separate. Put search examples in Settings.
 
+- Fit the toolbar field to the intersection of its free slot and the Quran
+  text column. Measure both edges again after resizing or docking a pane.
+  Reserve intrinsic width for repetition counts and give the rest to words.
+- On desktop keep advanced settings and filters in the full-height aside.
+  Use FilterGroup for titled sections with an icon and a collapsed summary.
+  Do not mount a second settings trigger in the field or the browse dock.
+- Use the comparison side color tokens for interval links and occurrence
+  highlights. Moving to a range must keep the relation URL intact.
+
 Exercise both sides of the breakpoint in `tests/e2e/desktop-workspace.spec.cjs`.

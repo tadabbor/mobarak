@@ -87,7 +87,7 @@ test('empty search stays active after blur and clear until Browse is chosen', as
   await empty.getByRole('button', { name: labels['searchP3.browse'] }).click();
   await expect(browse).toBeVisible();
   await expect.poll(() => page.evaluate(() => navigation.currentEntry.key)).toBe(entry);
-  await panel.getByRole('button', { name: labels['ui.685e0d6bc0'], exact: true }).click();
+  if(page.viewportSize().width>=1024) await page.locator('.reader-surah-link').click(); else await panel.getByRole('button', { name: labels['ui.685e0d6bc0'], exact: true }).click();
   await expect(page).toHaveURL(/\/s\/20\/a\/34$/);
 });
 
@@ -394,7 +394,7 @@ test('search docks the filters beside desktop results and restores inline contro
   const field = surface.getByRole('combobox');
   await expect(surface.locator('.search-workspace-research')).toHaveCount(0);
   await expect(surface.locator('[data-phase3-controls]')).toHaveCount(0);
-  await expect(surface.locator('.search-page-input [data-phase3-settings]')).toBeVisible();
+  await expect(surface.locator('.search-page-input [data-phase3-settings]')).toHaveCount(0);
   await expect.poll(async () => (await surface.boundingBox()).width).toBeLessThan(500);
   await field.fill('صبر');
   await expect.poll(async () => (await surface.boundingBox()).width).toBe(1280);
@@ -406,7 +406,12 @@ test('search docks the filters beside desktop results and restores inline contro
   await field.fill('صبر نصر');
   const relation = surface.locator('[data-phase3-relation]');
   await expect(relation.getByRole('radio',{checked:true})).toHaveCount(1);
-  await expect(relation.locator('xpath=preceding-sibling::*[1]')).toHaveAttribute('data-phase3-roots', 'true');
+  await expect(relation.locator('h3 svg').first()).toBeVisible();
+  const heading=relation.locator('h3 button');
+  await heading.click();
+  await expect(relation.getByRole('radiogroup')).toBeHidden();
+  await expect(heading.locator('small')).toHaveText(labels['searchP3.relation.all']);
+  await heading.click();
   await expect(tools).toBeVisible();
   const [inlineWide, results] = await Promise.all([tools.boundingBox(), surface.locator('.search-page-results').boundingBox()]);
   expect(results.x).toBeGreaterThanOrEqual(inlineWide.x + inlineWide.width - 1);
@@ -441,6 +446,13 @@ for (const width of [320, 390, 1024]) {
     await expect(page.locator('.startup-splash')).toHaveCount(0);
     const surface = page.locator('[data-search-workspace]');
     if (!await surface.isVisible()) await page.locator('.reader-surah-link').click();
+    if(width>=1024){
+      await expect(surface.locator('.phase3-settings-trigger')).toHaveCount(0);
+      await expect(surface.locator('.search-and-go-header > button')).toHaveCount(0);
+      await surface.getByRole('combobox').click();
+      await expect(surface.locator('.search-filter-pane [data-phase3-settings]')).toBeVisible();
+      return;
+    }
     await surface.locator('.phase3-settings-trigger').click();
     await expect.poll(() => surface.evaluate(element => {
       const panel = element.getBoundingClientRect();
@@ -454,9 +466,9 @@ test('search settings travel with the query while research visibility remains a 
   await page.goto(`/q?q=${encodeURIComponent('صبر نصر')}&h=0`);
   const surface = page.locator('[data-search-workspace]');
   const settings = surface.locator('[data-phase3-settings]');
-  await expect(surface.locator('.search-page-input').locator('[data-phase3-settings]')).toBeVisible();
+  await expect(surface.locator(page.viewportSize().width>=1024?'.search-filter-pane [data-phase3-settings]':'.search-page-input [data-phase3-settings]')).toBeVisible();
   await expect(surface.locator('.phase3-options [data-phase3-roots]')).toBeVisible();
-  await settings.locator('summary').click();
+  if(page.viewportSize().width<1024) await settings.locator('summary').click();
   const translation = settings.getByRole('switch', { name: labels['ui.2d6258b160'] });
   await expect(translation.locator('..').locator('svg')).toHaveAttribute('viewBox', '0 0 512 512');
   await expect(settings.getByRole('switch', { name: labels['ui.5105840a21'] })).toBeVisible();
@@ -468,10 +480,10 @@ test('search settings travel with the query while research visibility remains a 
     return [params.get('co'), params.get('sp')];
   }).toEqual(['surah', '1']);
   await page.reload();
-  await settings.locator('summary').click();
+  if(page.viewportSize().width<1024) await settings.locator('summary').click();
   await expect(settings.locator('[data-phase3-unit="surah"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(settings.locator('[data-phase3-spelling]')).toHaveAttribute('aria-checked', 'true');
-  await settings.locator('summary').click();
+  if(page.viewportSize().width<1024) await settings.locator('summary').click();
   await expandFilters(surface.locator('[data-phase3-more]'));
   await expect(surface.locator('[data-phase3-research]')).toBeVisible();
   await page.reload();
@@ -572,7 +584,7 @@ test('explicit roots match and the word order switch persists through search lin
   await field.fill('جحم برز');
   await expect(result).toBeVisible({ timeout: 20_000 });
   const settings = surface.locator('[data-phase3-settings]');
-  await settings.locator('summary').click();
+  if(page.viewportSize().width<1024) await settings.locator('summary').click();
   const firstSetting = settings.locator('.reader-display-controls > section').first();
   await expect(firstSetting.getByRole('heading')).toHaveText(labels['searchP3.matchWithin']);
   await expect(firstSetting.locator('h3 svg')).toBeVisible();
@@ -583,7 +595,7 @@ test('explicit roots match and the word order switch persists through search lin
   await expect.poll(() => new URL(page.url()).searchParams.get('wo')).toBe('1');
   await expect(result).toHaveCount(0);
   await page.reload();
-  await settings.locator('summary').click();
+  if(page.viewportSize().width<1024) await settings.locator('summary').click();
   await expect(order).toHaveAttribute('aria-checked', 'true');
   await field.fill('برز جحم');
   await expect(result).toBeVisible({ timeout: 20_000 });

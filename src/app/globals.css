@@ -2472,8 +2472,8 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 }
 
 .comparison-range-band.destination {
-  color:var(--comparison-destination);
-  background:color-mix(in srgb,var(--comparison-destination) 16%,var(--paper));
+  color:color-mix(in srgb, #914e27 68%, var(--ink));
+  background:color-mix(in srgb,#a46034 18%,var(--paper));
 }
 .settings-guide { max-width: 680px; margin:auto; padding:16px; }
 .settings-guide > :is(section,details) { margin-top:12px; padding:14px; border:1px solid var(--line); background:var(--sheet); border-radius:14px; }
@@ -2499,3 +2499,4 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   .search-filter-pane .search-facet-row { padding-block:10px; }
 }
 .reader-search-band .quick-band-close { flex:none; min-width:28px; width:28px; height:28px; color:var(--ink-soft); }
+[data-theme='night'] .comparison-range-band.destination { color:#efbd94; }

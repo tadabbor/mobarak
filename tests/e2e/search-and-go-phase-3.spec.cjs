@@ -409,7 +409,7 @@ test('search docks the filters beside desktop results and restores inline contro
   await expect(toggle).toHaveRole('heading');
   const tools = surface.locator('[data-phase3-research]');
   await expect(tools).toBeVisible();
-  await field.fill('صبر نصر');
+  await field.fill('لکم دینکم');
   const relation = surface.locator('[data-phase3-relation]');
   await expect(relation.getByRole('radio',{checked:true})).toHaveCount(1);
   await expect(relation.locator('h3 svg').first()).toBeVisible();

@@ -59,3 +59,5 @@ Quick and advanced search share the same settings, including the verse, context 
 Opening quick search records the addressed word if visible, otherwise the first visible word. Results stay in Quran order. The first reveal starts strictly after this address, falling back to the first result in scope. Next and Enter wrap after the final result. The original scroll anchor stays independent of this starting index.
 
 For unquoted, unmarked terms with no whole-word match, derived noun and participle patterns propose triliteral roots. The session checks these against its corpus, preferring attested verb forms. A local surah search uses only its own morphology. For example, enabling roots finds both occurrences of تواصوا in 103:3 for تواصی.
+
+For multiword and Boolean searches, a word feature filter qualifies the matching verse, context or surah. A participating stem must satisfy every selected category. Once qualified, the unit retains all positive query matches for highlighting and counting, including repeated words. A word outside the match cannot qualify the unit. Single-word filters still narrow individual occurrences.

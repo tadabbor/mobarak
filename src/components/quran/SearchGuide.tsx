@@ -2,11 +2,12 @@ import { ChevronDown, MousePointer2, Regex, Search } from 'lucide-react'
 import { t, uiDirection } from '@/lib/i18n'
 
 const navigationExamples = [
-  ['ui.a37a87553b', 'سوره ۲۰', 'قارعه'],
-  ['ui.b1b168c791', 'طه ۴۰', 'آیه ۱۰'],
-  ['ui.0572e8936c', 'صفحه ۴۲'],
-  ['ui.f74f9b04c7', 'جزء ۳۰'],
-  ['ui.16836d5471', 'سیاق طه:۳'],
+  ['ui.a37a87553b', 'سوره ۲۰', 'قارعه', 'س ۳'],
+  ['ui.b1b168c791', 'طه ۴۰', 'آیه ۱۰', 'آ ۱۰'],
+  ['ui.0572e8936c', 'صفحه ۴۲', 'ص ۴۲'],
+  ['ui.f74f9b04c7', 'جزء ۳۰', 'ج ۳۰'],
+  ['ui.16836d5471', 'سیاق طه:۳', 'ق ۴'],
+  ['ui.14fc761c35', '۱۰', 'آ اول', 'ق آخر'],
 ] as const
 
 const advancedExamples = [
@@ -35,11 +36,6 @@ export default function SearchGuide({ onExample }: { onExample: (query: string) 
                 <dd>{examples.map(example => <span key={example} className="chip"><bdi dir="rtl">{example}</bdi></span>)}</dd>
               </div>)}
             </dl>
-            <details className="search-guide-more">
-              <summary>{t('ui.14fc761c35')}<ChevronDown size={15} aria-hidden="true" /></summary>
-              <div className="search-guide-chips">{['۱۰', 'آ اول', 'ق آخر'].map(example =>
-                <span key={example} className="chip"><bdi dir="rtl">{example}</bdi></span>)}</div>
-            </details>
           </section>
           <details className="search-guide-section" open>
             <summary><h2><Search size={16} aria-hidden />{t('searchAndGo.guide.search')}</h2><ChevronDown size={16} aria-hidden="true" /></summary>

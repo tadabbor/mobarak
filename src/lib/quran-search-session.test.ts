@@ -255,7 +255,7 @@ test('unrecorded form keeps the seven prayer matches countable and filterable', 
   expect(forms).toEqual(Array(7).fill(null))
   const filtered = search('صابر صلاه', { includeRoots: true, phase3: { ...phase3, forms: [unrecordedSearchForm] } })
   expect(filtered.map(result => [result.s, result.a])).toEqual(hits.map(result => [result.s, result.a]))
-  expect(filtered.flatMap(result => result.positions.map(pos => result.morphology?.[pos - 1]?.[2]))).not.toContain('VIII')
+  expect(filtered.map(hit => hit.positions)).toEqual(hits.map(hit => hit.positions))
 })
 
 test('an attested typed root expands without a literal token spelling', () => {
@@ -369,4 +369,27 @@ test('derived nouns expand only through Quran roots, including local and multiwo
   const pronouns = search('لکم دینکم', { ...options, includePartial: true })
   expect(pronouns.some(hit => hit.s === 109 && hit.a === 6)).toBe(true)
   expect(pronouns.some(hit => hit.s === 14 && hit.a === 21)).toBe(false)
+})
+
+test('a lemma selects whole Boolean matches including every repeated peer', () => {
+  const query = '(صبر | نصر) الله'
+  const options = { includePartial: true, includeRoots: false, phase3 }
+  const expected = search(query, options).filter(hit =>
+    hit.positions.some(pos => hit.morphology?.[pos - 1]?.[1] === 'Sabara'))
+  const filtered = search(query, { ...options, phase3: { ...phase3, lemmas: ['Sabara'] } })
+  expect(filtered).toHaveLength(19)
+  expect(filtered[0]).toMatchObject({ s: 2, a: 61, positions: [5, 44, 50] })
+  expect(filtered).toEqual(expected)
+})
+
+test('filters qualify only participating stems and preserve matching verses across a search unit', () => {
+  const local = createSearchSession({
+    verses: [[1, 1, ['قال']], [1, 2, ['كتب']], [2, 1, ['قال', 'كتب', 'علم']]],
+    morphology: { '1:1': [['قول', 'say', 'I']], '1:2': [['كتب', 'write', 'I']],
+      '2:1': [['قول', 'other', 'I'], ['كتب', 'write', 'I'], ['علم', 'say', 'I']] },
+  })
+  for (const allowWordGaps of [undefined, true]) {
+    const options = { allowWordGaps, phase3: { ...phase3, cooccurrence: 'surah' as const, lemmas: ['say'] } }
+    expect(local('قال كتب', options).map(hit => [hit.s, hit.a, hit.positions])).toEqual([[1, 1, [1]], [1, 2, [1]]])
+  }
 })

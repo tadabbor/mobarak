@@ -283,32 +283,12 @@ export function createSearchSession(corpus: SearchCorpus) {
     })
     const groups = [phase.roots, phase.lemmas, phase.forms]
     const hasFacets = groups.some(group => group.length)
-    const peers = new Set<number>()
     const accepts = (id: string, result: QuranSearchResult, pos: number) =>
       (result.parts[pos] & 2) && groups.every((values, column) => {
         const stem = corpus.morphology[id]?.[pos - 1]
         const value = stem?.[column] ?? (column === 2 && stem && unrecordedSearchForm)
         return !values.length || !!value && values.includes(value)
       })
-    // Only constrain terms that can supply a selected stem. Run this before
-    // grouping so unrelated terms cannot qualify a verse on their own.
-    if (hasFacets && clauses.length > 1 && phase.relation === 'all') {
-      const owners = new Set<number>()
-      for (const [id, matches] of hits) for (const { result, clause } of matches) {
-        if (result.positions.some(pos => accepts(id, result, pos))) owners.add(clause)
-      }
-      // A shared form can match several terms. Preserve the existing OR
-      // semantics for that case instead of requiring it on every term.
-      if (owners.size === 1) {
-        for (const [id, matches] of hits) {
-          const kept = matches.filter(({ result, clause }) =>
-            !owners.has(clause) || result.positions.some(pos => accepts(id, result, pos)))
-          if (kept.length) hits.set(id, kept)
-          else hits.delete(id)
-        }
-      }
-      if (owners.size) clauses.forEach((_, index) => { if (!owners.has(index)) peers.add(index) })
-    }
     const broader = phase.relation === 'all' && clauses.length > 1 ? phase.cooccurrence : undefined
     const memberships = new Map<string, { descriptor: SearchCooccurrenceGroup; clauses: Set<number>; matches: ClauseMatch[] }>()
     const groupsByRange = new Map<string, { descriptor: SearchCooccurrenceGroup; clauses: Set<number>; matches: ClauseMatch[] }>()
@@ -339,6 +319,7 @@ export function createSearchSession(corpus: SearchCorpus) {
       corpusLength += words.length
     }
     const results: { result: QuranSearchResult; relevance: number }[] = []
+    const acceptedGroups = new Set<SearchCooccurrenceGroup>()
     for (const [id, matches] of hits) {
       const group = memberships.get(id)
       if (phase.relation !== 'any' && (group?.clauses.size ?? matches.length) !== clauses.length) continue
@@ -358,9 +339,9 @@ export function createSearchSession(corpus: SearchCorpus) {
         if (orderedHits && !orderedSpans?.length) continue
         const candidatePositions = orderedSpans ? [...new Set(orderedSpans.flat())] : result.positions
         if (result.score < strongest.score) strongest = result
-        const positions = hasFacets && !peers.has(clause)
+        const positions = hasFacets && facetCount === 1
           ? candidatePositions.filter(pos => accepts(id, result, pos)) : candidatePositions
-        if (!peers.has(clause) && positions.length) matchingFacet = true
+        if (hasFacets && positions.some(pos => accepts(id, result, pos))) matchingFacet = true
         const retained = new Set(positions)
         const clauseFacets = result.facetPositions ?? (clauses[clause].exact && !isText
           ? clauses[clause].text.split(' ').map((_, offset) => spansFor(result).map(span => span[offset]))
@@ -385,7 +366,8 @@ export function createSearchSession(corpus: SearchCorpus) {
           weights.set(term, Math.max(weights.get(term) ?? 0, weight))
         }
       }
-      if (!occurrences.size || (peers.size && !matchingFacet && !group)) continue
+      if (!occurrences.size || (hasFacets && !matchingFacet && !group)) continue
+      if (group && matchingFacet) acceptedGroups.add(group.descriptor)
       let relevance = 0
       if (useRelevance) {
         const positions = orderedHits
@@ -400,7 +382,10 @@ export function createSearchSession(corpus: SearchCorpus) {
       })
     }
     const mushafOrder = (a: QuranSearchResult, b: QuranSearchResult) => a.s - b.s || a.a - b.a
-    return results.sort((a, b) => {
+    const qualified = hasFacets && memberships.size
+      ? results.filter(({ result }) => !result.cooccurrenceGroup || acceptedGroups.has(result.cooccurrenceGroup))
+      : results
+    return qualified.sort((a, b) => {
       for (const [index, sort] of (phase.sorts.length ? phase.sorts : ['mushaf']).entries()) {
         const difference = sort === 'relevance' ? b.relevance - a.relevance : mushafOrder(a.result, b.result)
         if (difference) return index === 0 && phase.reverseSort ? -difference : difference

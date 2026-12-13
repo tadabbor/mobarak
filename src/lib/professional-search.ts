@@ -251,17 +251,29 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
 
     const selected = [phase.roots, phase.lemmas, phase.forms]
     const hasFilters = selected.some(group => group.length)
+    const accepts = (unit: Unit, hit: Hit) => {
+      for (let i = hit.first; i <= hit.last; i++) {
+        const token = unit.tokens[i]
+        if (token.part === 2 && selected.every((group, column) => !group.length ||
+          group.includes(token.morphology?.[column] ?? (column === 2 && token.morphology ? unrecordedSearchForm : '')))) return true
+      }
+      return false
+    }
     const rows: { result: QuranSearchResult; occurrences: number[] }[] = []
     const frequency = Array<number>(facets).fill(0)
     for (const unit of units) {
       if (scope.size && !scope.has(unit.rows[0][0])) continue
-      const evidence = evaluate(unit)
+      let evidence = evaluate(unit)
       if (!evidence) continue
+      // Only positive hits that survived the full expression can qualify a unit.
+      // Keep every participating hit together, including peers in other verses.
+      if (hasFilters) {
+        if (facets === 1) evidence = evidence.filter(hit => accepts(unit, hit))
+        else if (!evidence.some(hit => accepts(unit, hit))) continue
+      }
       const hits = new Map<SearchVerse, { parts: Record<number, number>; occurrences: Map<string, number[]>; facets: Set<number>[]; counts: number[] }>()
       for (const { first, last, slots, facet } of evidence) {
         const tokens = unit.tokens.slice(first, last + 1)
-        if (hasFilters && !tokens.some(token => token.part === 2 && selected.every((group, column) => !group.length ||
-          group.includes(token.morphology?.[column] ?? (column === 2 && token.morphology ? unrecordedSearchForm : ''))))) continue
         const byVerse = new Map<SearchVerse, { parts: Record<number, number>; slots: Map<number, Set<number>> }>()
         for (const [offset, token] of tokens.entries()) {
           let match = byVerse.get(token.row)

@@ -222,7 +222,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
         {wide && !compact && <aside className="search-filter-pane nice-scroll" aria-label={t('searchP3.settings')}>
           <div hidden={guideOpen} className="filter-host nice-scroll" ref={setSettingsHost} />
           <div hidden={guideOpen} className="search-pane-footer">
-            <button type="button" className="chip" onClick={() => setGuideOpen(true)}><BookOpen size={16} />{t('searchAndGo.help')}</button>
+            <button type="button" onClick={() => setGuideOpen(true)}><BookOpen size={17} />{t('searchAndGo.help')}</button>
             <div ref={setShareHost} />
           </div>
           {guideOpen && <div className="filter-guide nice-scroll">

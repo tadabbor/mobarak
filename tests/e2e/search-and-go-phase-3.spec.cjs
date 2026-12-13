@@ -747,6 +747,10 @@ test('desktop search offers the scope, roots and guide before entering text', as
   await expect.poll(() => page.evaluate(() => window.shared)).toContain('/q?')
   await pane.locator('.search-pane-footer > button').click()
   await expect(pane.locator('.search-guide-examples').first()).toBeVisible()
+  const navigation = pane.locator('.search-guide-examples').first()
+  for (const example of ['س ۳', 'آ ۱۰', 'ص ۴۲', 'ج ۳۰', 'ق ۴', '۱۰', 'آ اول', 'ق آخر']) {
+    await expect(navigation.getByText(example, {exact:true})).toBeVisible()
+  }
   await expect(page.locator('.search-and-go-header > button .lucide-arrow-right')).toBeVisible()
   await pane.locator('.filter-guide > button').click()
   await expect(rootControl(page)).toBeVisible()
@@ -830,3 +834,12 @@ test('fresh multiword searches find spending and provision when roots are enable
     .toBe('رزقنهم ينفقون');
   await expect(surface.locator('.search-results-summary [role=status]')).toContainText('۱۶ آیه');
 });
+
+test('a shared Boolean lemma filter keeps both Allah highlights in Baqarah 61', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('(صبر | نصر) الله') + '&at=2&h=0&scope=all&rel=all&sort=mushaf&fl=Sabara')
+  const marks = page.locator('[data-search-address="2:61"] [data-search-match]')
+  await expect(marks).toHaveCount(3)
+  expect((await marks.allTextContents()).map(word => word.replace(/[\p{M}ـ]/gu, '').replace(/ٱ/g, 'ا')))
+    .toEqual(['نصبر', 'الله', 'الله'])
+  await expect(page.locator('.search-results-summary [role=status]')).toHaveText('۱۹ آیه · ۴۷ واژه')
+})

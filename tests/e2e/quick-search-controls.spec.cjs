@@ -94,12 +94,16 @@ test('Enter steps through text hits and only follows a full surah name when ther
  await expect(field).toHaveValue('یو');
  const clear=page.getByRole('button',{name:'پاک کردن عبارت',exact:true});
  await expect(page.locator('.quick-surah-search .lucide-x:visible')).toHaveCount(1);
- expect(Math.abs((await clear.boundingBox()).x-(await field.boundingBox()).x)).toBeLessThan(3);
+ if(page.viewportSize().width>=1024) expect(Math.abs((await clear.boundingBox()).x-(await field.boundingBox()).x)).toBeLessThan(3);
  await expect(page.locator('[data-quick-search-dismiss]')).toBeHidden();
  await expect(page.locator('[data-quick-search-return]')).toBeVisible();
 
  await clear.click();
  const dismiss=page.locator('[data-quick-search-dismiss]');
+ if(page.viewportSize().width<1024){
+  await expect(dismiss).toBeHidden();
+  await page.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
+ }
  await expect(dismiss).toBeVisible();
  await expect(page.locator('.quick-surah-search .lucide-x:visible')).toHaveCount(0);
  expect((await dismiss.boundingBox()).x).toBeLessThan((await page.locator('[data-quick-search-return]').boundingBox()).x);
@@ -152,4 +156,40 @@ test('quick search allows intervening words only when the setting is enabled', a
  await page.locator('.reader-quick-search-trigger').click();
  await trigger.click();
  expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','false']);
+});
+
+for (const theme of ['paper','night']) test('mobile quick search swaps only the microphone for clear in '+theme, async ({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(theme=>{
+  localStorage.setItem('mushaf.theme',JSON.stringify(theme));
+  localStorage.setItem('mubarak.ui-language.v1','fa');
+  localStorage.setItem('mushaf.safavi-default.v1','true');
+  window.SpeechRecognition=class {abort(){}};
+ },theme);
+ await page.goto('/s/2/a/85');
+ await page.locator('.reader-quick-search-trigger').click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+ const quick=page.locator('.quick-surah-search');
+ const back=quick.getByRole('button',{name:'بستن جست‌وجوی سریع'});
+ const mic=quick.locator('.dictation-button:has(.lucide-mic)');
+ const field=quick.getByRole('searchbox');
+ const gear=quick.locator('.quick-search-settings summary');
+ await expect(back.locator('.lucide-arrow-right')).toBeVisible();
+ await expect(mic).toBeVisible();
+ await expect(quick.locator('.lucide-x')).toHaveCount(0);
+ const box=await field.boundingBox(), micBox=await mic.boundingBox(), gearBox=await gear.boundingBox();
+ expect((await back.boundingBox()).x).toBeGreaterThanOrEqual(box.x+box.width);
+ await field.fill('هدی');
+ await expect(page.locator('[data-quick-search-return]')).toBeVisible({timeout:20000});
+ const clear=quick.getByRole('button',{name:'پاک کردن عبارت'});
+ await expect(mic).toHaveCount(0);
+ expect(await clear.boundingBox()).toEqual(micBox);
+ expect(await gear.boundingBox()).toEqual(gearBox);
+ expect(await field.boundingBox()).toEqual(box);
+ await clear.click();
+ await expect(field).toHaveValue('');
+ await expect(mic).toBeVisible();
+ await expect(page.locator('.quick-search-return .lucide-x:visible, .quick-surah-search .lucide-x:visible')).toHaveCount(0);
+ await back.click();
+ await expect(page.locator('.reader-quick-search-trigger')).toBeVisible();
 });

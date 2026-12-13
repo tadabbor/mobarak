@@ -3,7 +3,7 @@ import {DictationInput} from './DictationInput'
 import {t} from '@/lib/i18n'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, ListOrdered, MousePointer2, ScanText, Search, Space, SpellCheck2 } from 'lucide-react'
+import { ArrowRight, X, ListOrdered, MousePointer2, ScanText, Search, Space, SpellCheck2 } from 'lucide-react'
 import { parseProfessionalQuery } from '@/lib/professional-query'
 import { destinationSuggestions, isExplicitDestinationQuery, isNavigationInput, normalizeSearch, type Destination } from '@/lib/navigation'
 import DestinationOptions, { useDestinationSelection } from './DestinationOptions'
@@ -217,8 +217,11 @@ export default function QuickSurahSearch({ desktop, optionsBar, active, onActiva
       if (destination) onNavigate(destination)
       else if (query.trim() && !navigationOnly && syntax !== 'invalid') setPendingEnter(criteria)
     }}>
+      {active && !desktop && <button type="button" className="icon-btn" aria-label={t("ui.8b070f0497")} onClick={onClose}>
+        <ArrowRight size={20} aria-hidden="true" />
+      </button>}
       {active
-        ? !query && <button type="button" className="icon-btn quick-empty-close" aria-label={t("ui.8b070f0497")} onClick={onClose}><X size={20} /></button>
+        ? desktop && !query && <button type="button" className="icon-btn quick-empty-close" aria-label={t("ui.8b070f0497")} onClick={onClose}><X size={20} /></button>
         : <button type="button" className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={onActivate}><QuickSearchIcon /></button>}
       <DictationInput onFocus={() => { if (!active) onActivate() }} speechLocale="ar" ref={input} type="search" value={query} maxLength={160} leadingIcon={active && <Search size={18} aria-hidden="true" />}
         aria-controls={selection.inputProps['aria-controls']} aria-activedescendant={activeDestination >= 0 ? selection.inputProps['aria-activedescendant'] : undefined}

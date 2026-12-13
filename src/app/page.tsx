@@ -734,7 +734,7 @@ export default function Home() {
             <span>{t('quickSearch.returnTo', { p0: meta.surahs[route.quickOrigin.address.s - 1].fa, p1: toFa(route.quickOrigin.address.a) })}</span>
           </button>}
           {search.quickOpen && <div className="quick-search-results-slot" ref={setQuickResultsBar} />}
-          {route.quickOrigin && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss
+          {route.quickOrigin && (wideReader || !search.quickOpen) && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss
             aria-label={t('ui.4d21d96f48')} onClick={() => { route.dismissQuick(); search.setQuickOpen(false) }}><X size={16} /></button>}
 
         </div>

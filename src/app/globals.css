@@ -2554,6 +2554,6 @@ button.comparison-range-band:hover,
     .dictation-field:has(~ .quick-examples) input::placeholder { color:transparent; }
   }
   @container (width < 420px) { .quick-examples { display:none; } }
+  .quick-surah-search .dictation-input-shell > .dictation-button:has(.lucide-x) { inset-inline-end:0; }
+  .quick-surah-search .dictation-input-shell:has(.dictation-button .lucide-x) .quick-search-settings > summary { inset-inline-end:44px; }
 }
-.quick-surah-search .dictation-input-shell > .dictation-button:has(.lucide-x) { inset-inline-end:0; }
-.quick-surah-search .dictation-input-shell:has(.dictation-button .lucide-x) .quick-search-settings > summary { inset-inline-end:44px; }

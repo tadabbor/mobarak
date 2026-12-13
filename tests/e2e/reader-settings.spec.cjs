@@ -146,3 +146,23 @@ test('a stale translator from a non-opted-in reader falls back to the default',a
  expect(state.safavi).toBe(true);
  expect(state.tr==='f').toBe(false);
 });
+
+test('quick display follows the system until a theme is selected', async ({page}) => {
+  await setup(page);
+  await page.emulateMedia({colorScheme:'dark'});
+  await page.goto('/s/1', {waitUntil:'domcontentloaded'});
+  const root = page.locator('html');
+  await page.getByRole('button', {name:'تنظیمات نمایش', exact:true}).click();
+  const themes = page.getByRole('group', {name:'پوسته', exact:true});
+  await expect(themes.getByText('همگام با سیستم')).toHaveAttribute('aria-pressed','true');
+  await expect(root).toHaveAttribute('data-theme','night');
+  await page.emulateMedia({colorScheme:'light'});
+  await expect(root).toHaveAttribute('data-theme','paper');
+  await themes.getByText('شب‌خوان').click();
+  await expect(root).toHaveAttribute('data-theme','night');
+  await page.keyboard.press('Escape');
+  const settings = await openSettings(page);
+  await expect(settings.getByRole('button',{name:'شب‌خوان'})).toHaveAttribute('aria-pressed','true');
+  await settings.getByText('همگام با سیستم').click();
+  await expect(root).toHaveAttribute('data-theme','paper');
+});

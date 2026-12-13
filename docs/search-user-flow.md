@@ -51,3 +51,11 @@ Advanced search lives in the three-line menu with a magnifier and text label; th
 The reported رحم → مكلبين bug was reproduced at 5:4: compact matching joined the end of الجوارح and the beginning of مكلبين. A no-space single-word query may now match within one word, or a sequence of complete adjacent words, but cannot match two partial word edges. Core tests cover both ordinary and root-expanded searches, retain inside-word matching and omitted-space phrases, and verify that every match for رحم with typo tolerance off belongs to root رحم. Fresh searches also reset typo tolerance; explicitly enabled tolerance is visible outside its settings menu.
 
 Browser checks cover menu search entry, absent toolbar star/extra metadata, numeric alternatives, 20:14 navigation, recent surahs, corrected رحم facets with and without root expansion, explicit/reset typo tolerance and 320/390 layouts.
+
+## Shared controls and quick navigation
+
+Quick search and advanced search use the same six matching preferences. With no saved choices, words may occur in either order with intervening words. The mobile root chip and the roots switch change the same value. Translation in the result summary toggles the same display state as the translation control. See [search links](search-links.md) for storage and URL behavior.
+
+Opening quick search records the addressed word if visible, otherwise the first visible word. Results stay in Quran order. The first reveal starts strictly after this address, falling back to the first result in scope. Next and Enter wrap after the final result. The original scroll anchor stays independent of this starting index.
+
+For unquoted, unmarked terms with no whole-word match, derived noun and participle patterns propose triliteral roots. The session checks these against its corpus, preferring attested verb forms. A local surah search uses only its own morphology. For example, enabling roots finds both occurrences of تواصوا in 103:3 for تواصی.

@@ -122,6 +122,9 @@ test('Enter steps through text hits and only follows a full surah name when ther
 
 test('quick search allows intervening words only when the setting is enabled', async ({page})=>{
  await page.addInitScript(()=>localStorage.setItem('mubarak.ui-language.v1','fa'));
+ // Restore the original quick-search preferences before exercising each toggle.
+ await page.addInitScript(()=>{if(!localStorage.getItem('mushaf.quick-search-matching.v1'))
+   localStorage.setItem('mushaf.quick-search-matching.v1',JSON.stringify({orderedWords:true,allowWordGaps:false,includePartial:true,spellingSensitive:false}))});
  await page.goto('/s/12');
  await page.locator('.reader-quick-search-trigger').click();
  const field=page.locator('.quick-surah-search input[type=search]');
@@ -134,8 +137,8 @@ test('quick search allows intervening words only when the setting is enabled', a
  expect(triggerBounds.y).toBeGreaterThan(fieldBounds.y);
  expect(triggerBounds.y+triggerBounds.height).toBeLessThan(fieldBounds.y+fieldBounds.height);
  const switches=settings.getByRole('switch');
- await expect(switches).toHaveCount(4);
- expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['true','true','false','false']);
+ await expect(switches).toHaveCount(6);
+ expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['true','true','false','false','false','false']);
  await trigger.press('Escape');
  await field.fill('دين إلا');
  await expect(page.locator('.quick-search-status')).toContainText('نتیجه‌ای');
@@ -152,7 +155,7 @@ test('quick search allows intervening words only when the setting is enabled', a
  await page.reload();
  await page.locator('.reader-quick-search-trigger').click();
  await trigger.click();
- expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','false']);
+ expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','false','false','false']);
 });
 
 for (const theme of ['paper','night']) test('quick search swaps only the microphone for clear in '+theme, async ({page})=>{

@@ -8,7 +8,7 @@ import {t,uiDirection} from '@/lib/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import {IconTranslate} from './Ornaments'
-import { Search, X, LoaderCircle, ArrowRight, Funnel, BookOpen, MoreVertical, Link, Check, SpellCheck } from 'lucide-react'
+import { Search, X, LoaderCircle, ArrowRight, Funnel, BookOpen, MoreVertical, Link, Check, SpellCheck, Sprout, Space } from 'lucide-react'
 import type { Meta, Translator, Translations } from '@/lib/quran'
 import { loadTrans, toFa, morphologyLabel } from '@/lib/quran'
 import { type AnalysisSelection } from '@/lib/analysis'
@@ -27,7 +27,8 @@ import type { VerseAddress } from '@/lib/verse-link'
 import { SEARCH_AND_GO_PHASE_2, SEARCH_AND_GO_PHASE_3, searchLink, type SearchScopeVariant, type SearchPhase3State, type SearchLinkState, type SearchResultPosition } from '@/lib/search-link'
 import { filterSearchFacets, searchFacetCounts } from '@/lib/search-facets'
 import SearchFilterRow from './SearchFilterRow'
-import { readStored, writeStored } from '@/lib/reader-storage'
+import { useSearchMatching } from './useSearchMatching'
+import { writeStored } from '@/lib/reader-storage'
 import SearchPhase3Controls, { SearchWorkspaceSettings, SearchWorkspaceSort } from './SearchPhase3Controls'
 import SearchWorkspaceScope from './SearchWorkspaceScope'
 import { readSearchScope, scopeSurahs, searchScopeStorage, type SearchScopeSelection } from '@/lib/search-scope'
@@ -97,7 +98,9 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
     return phase3 ? readSearchScope() : { variant: 'all', surahs: [] }
   })
   const [scopeVariant, setScopeVariant] = useState<SearchScopeVariant>(initialScope.variant)
-  const [config, setConfig] = useState<SearchPhase3State>(() => restored?.phase3 ?? {
+  const { matching, updateMatching, setMatching } = useSearchMatching(restored)
+  const { includePartial, includeNear, includeRoots, allowWordGaps, orderedWords, spellingSensitive } = matching
+  const [workspace, setConfig] = useState<SearchPhase3State>(() => restored?.phase3 ?? {
     ...defaultPhase3SearchOptions(), lemmas: restored?.lemmas ?? [], forms: restored?.forms ?? [],
   })
   const [copyStatus, setCopyStatus] = useState('')
@@ -109,13 +112,10 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const [completionIndex, setCompletionIndex] = useState(-1)
   const [lemmas, setLemmas] = useState<string[]>(restored?.lemmas ?? [])
   const [forms, setForms] = useState<string[]>(restored?.forms ?? [])
-  const [includePartial, setIncludePartial] = useState(restored?.includePartial ?? true)
-  const [includeNear, setIncludeNear] = useState(restored?.includeNear ?? false)
-  const [includeRoots, setIncludeRoots] = useState(() => phase3 && !restored?.query && !restored?.occurrence && !restored?.phase3 ? readStored('mushaf.search-roots.v1', false) : restored?.includeRoots ?? !unified)
+  const config = { ...workspace, orderedWords, spellingSensitive }
   const toggleRoots = () => {
-    const next = !includeRoots
-    setIncludeRoots(next)
-    if (phase3) writeStored('mushaf.search-roots.v1', next)
+    if (occurrenceFilter) setMatching({ ...matching, includeRoots: !includeRoots })
+    else updateMatching({ includeRoots: !includeRoots })
   }
   const [surahs, setSurahs] = useState<number[]>(() => {
     const initialSurahs = restored?.surahs ?? initialSearch?.surahs ?? []
@@ -185,7 +185,8 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       setConfig({ ...config, roots: [], lemmas: [], forms: [] })
     }
   }
-  const linkState: SearchLinkState = { query, mode, ...(isNavigationInput(query)?{contextSurah:restored?.contextSurah??currentSurah}:{}), surahs, lemmas, forms, includeRoots, includePartial, includeNear, showTranslation, translator, occurrence: occurrenceFilter ?? null, ...(phase3 ? { contextSurah: searchOrigin, scopeVariant, phase3: config } : {}) }
+  const sharedRules = phase3 || allowWordGaps !== undefined
+  const linkState: SearchLinkState = { query, mode, ...(isNavigationInput(query)?{contextSurah:restored?.contextSurah??currentSurah}:{}), surahs, lemmas, forms, includeRoots, includePartial, includeNear, allowWordGaps, showTranslation, translator, occurrence: occurrenceFilter ?? null, ...(phase3 ? { contextSurah: searchOrigin, scopeVariant } : {}), ...(sharedRules ? { phase3: config } : {}) }
   const linkStateKey = JSON.stringify(linkState)
   // The copy-link feedback is dropped whenever the search state changes while
   // the page is open — adjusted here during render instead of inside the
@@ -204,7 +205,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const explicitLogic = !occurrenceFilter && syntax.status === 'valid' && syntax.boolean
   const valid = !!occurrenceFilter || syntax.status === 'valid' ||
     (syntax.status === 'ordinary' && normalizeQuranSearch(query).replace(/\s/g, '').length >= 2)
-  const canExpandRoots = occurrenceFilter ? !!occurrenceFilter.root && occurrenceFilter.part !== 'prefix' : !normalizeQuranSearch(query).includes(' ')
+  const canExpandRoots = occurrenceFilter ? !!occurrenceFilter.root && occurrenceFilter.part !== 'prefix' : sharedRules || !normalizeQuranSearch(query).includes(' ')
 
   // A newly handed-over occurrence filter retunes the search options (it has
   // its own criterion, so near-matches are off, root-expansion follows the
@@ -213,7 +214,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   // state; `undefined` as the initial "seen" value makes a mount WITH a filter
   // act, exactly like the effect did, while a mount without one stays put.
   const searchOpen = open && (unified?.run ?? true)
-  const engineKey = JSON.stringify({ query, options: { mode, includePartial, includeNear, includeRoots: includeRoots && (phase3 || canExpandRoots), surahs, ...(phase3 ? { phase3: config } : {}) }, filter: occurrenceFilter, emptyScope: phase3 && scopeVariant === 'selected' && !surahs.length })
+  const engineKey = JSON.stringify({ query, options: { mode, includePartial, includeNear, allowWordGaps, includeRoots: includeRoots && (phase3 || canExpandRoots), surahs, ...(sharedRules ? { phase3: config } : {}) }, filter: occurrenceFilter, emptyScope: phase3 && scopeVariant === 'selected' && !surahs.length })
   const busy = !!unified && searchOpen && valid && answerKey !== engineKey || working
   const onDisplayed = unified?.onDisplayed
   const hasDisplayedResults = searchOpen && !busy && !error && valid && answerKey === engineKey && results.length > 0
@@ -221,7 +222,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
     if (hasDisplayedResults) onDisplayed?.(JSON.parse(linkStateKey))
   }, [hasDisplayedResults, linkStateKey, onDisplayed])
   const scopeCountKey = countsActive && valid ? JSON.stringify({
-    query, options: { mode, includePartial, includeNear, includeRoots, phase3: { ...config, sorts: ['mushaf'], reverseSort: false } },
+    query, options: { mode, includePartial, includeNear, includeRoots, allowWordGaps, phase3: { ...config, sorts: ['mushaf'], reverseSort: false } },
     filter: occurrenceFilter,
   }) : ''
   const activeScopeAnswer = scopeCountAnswer?.key === scopeCountKey ? scopeCountAnswer : null
@@ -252,7 +253,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const [seenOccurrence, setSeenOccurrence] = useState<AnalysisSelection | null | undefined>(occurrenceFilter === null ? null : undefined)
   if (seenOccurrence !== occurrenceFilter) {
     setSeenOccurrence(occurrenceFilter)
-    if (occurrenceFilter && !restored) { setIncludeNear(false); setIncludeRoots(occurrenceFilter.tab === 'root'); setQuery('') }
+    if (occurrenceFilter && !restored) { setMatching({ ...matching, includeNear: false, includeRoots: occurrenceFilter.tab === 'root' }); setQuery('') }
   }
   useEffect(() => () => worker.current?.terminate(), [])
   useEffect(() => {
@@ -424,17 +425,22 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           {(lemmas.length > 0 || forms.length > 0) && <div className="search-active-facets">{(['forms', 'lemmas'] as const).flatMap(kind => facets[kind].map(value => <button type="button" key={`${kind}:${value}`} aria-label={t("ui.96ba59563f",{p0:(kind === 'forms' ? formLabels.get(value)?.label ?? morphologyLabel(value) : lemmaDisplay(value))})} onClick={() => toggleFacet(kind, value)}>{kind === 'forms' ? formLabels.get(value)?.label ?? morphologyLabel(value) : lemmaDisplay(value)}<X size={12} /></button>))}<button type="button" onClick={() => { setLemmas([]); setForms([]) }}>{t("ui.1c36b0e132")}</button></div>}
         </div>
   const matchingPreferences = [
-    { label: t('ui.5105840a21'), checked: includePartial, disabled: !!occurrenceFilter || mode !== 'text', onChange: setIncludePartial },
-    { label: t('ui.8a8b5ac72e'), checked: includeNear && !(phase3 && config.spellingSensitive),
-      disabled: !!occurrenceFilter || mode !== 'text' || (phase3 && config.spellingSensitive), onChange: setIncludeNear },
+    { label: t('ui.5105840a21'), checked: includePartial, disabled: !!occurrenceFilter || mode !== 'text', onChange: (includePartial: boolean) => updateMatching({ includePartial }) },
+    { label: t('ui.8a8b5ac72e'), checked: includeNear && !spellingSensitive, help: t('search.typoHelp'),
+      disabled: !!occurrenceFilter || mode !== 'text' || spellingSensitive, onChange: (includeNear: boolean) => updateMatching({ includeNear }) },
   ]
-  const matchingOptions = matchingPreferences.map(({ label, checked, disabled, onChange }) =>
+  const gap = { icon: Space, label: t('quickSearch.allowWordGaps'), checked: allowWordGaps ?? true,
+    disabled: explicitLogic || config.relation !== 'all', onChange: (allowWordGaps: boolean) => updateMatching({ allowWordGaps }) }
+  const matchingOptions = [...matchingPreferences, gap,
+    { label: t('searchP3.orderedWords'), checked: orderedWords, disabled: explicitLogic, onChange: (orderedWords: boolean) => updateMatching({ orderedWords, allowWordGaps: allowWordGaps ?? true }) },
+    { label: t('searchP3.spellingSensitive'), checked: spellingSensitive, disabled: mode !== 'text', help: t('search.spellingHelp'), onChange: (spellingSensitive: boolean) => updateMatching({ spellingSensitive, allowWordGaps: allowWordGaps ?? true }) },
+  ].map(({ label, checked, disabled, onChange, ...extra }) =>
     <label className="choice-row" key={label}><input type="checkbox" checked={checked} disabled={disabled}
-      onChange={event => onChange(event.target.checked)} />{label}</label>)
+      onChange={event => onChange(event.target.checked)} /><span>{label}{'help' in extra && <small className="search-setting-help">{extra.help}</small>}</span></label>)
   const workspaceScope = <SearchWorkspaceScope meta={meta} currentSurah={currentSurah} selection={{ variant: scopeVariant, surahs }}
             onScope={changeWorkspaceScope} counts={scopeCounts} countsError={!!activeScopeAnswer?.error} onCountsActive={setCountsActive} />
   const controls = phase3 && (desktop || valid) && <SearchPhase3Controls
-        query={query} explicitLogic={explicitLogic} identity={JSON.stringify([query, surahs, mode, config.relation, config.cooccurrence, config.spellingSensitive, config.orderedWords, includeRoots, includePartial, includeNear])}
+        query={query} explicitLogic={explicitLogic} identity={JSON.stringify([query, surahs, mode, config.relation, config.cooccurrence, config.spellingSensitive, config.orderedWords, allowWordGaps, includeRoots, includePartial, includeNear])}
         config={config}
         results={answerKey === engineKey && !busy ? rawResults : emptyResults} includeRoots={includeRoots} onRoots={toggleRoots} onConfig={setConfig}
       />
@@ -489,7 +495,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         </div>
         </>}
         {!dockFilters && filterRow}
-        {includeNear && mode === 'text' && <button type="button" className="search-active-filter" aria-label={t("ui.74ae9ec1c4")} onClick={() => setIncludeNear(false)}>{t("ui.36ee5635ee")}{' '}<X size={12} /></button>}
+        {includeNear && !spellingSensitive && mode === 'text' && <button type="button" className="search-active-filter" aria-label={t("ui.74ae9ec1c4")} onClick={() => updateMatching({ includeNear: false })}>{t("ui.36ee5635ee")}{' '}<X size={12} /></button>}
         {occurrenceFilter && <div className="search-active-filter"><span>{includeRoots && canExpandRoots ? t("ui.0b6f9a295b",{p0:(occurrenceFilter.root ?? '')}) : occurrenceFilter.tab === 'form' ? t("ui.b87b342872",{p0:(occurrenceFilter.form),p1:(occurrenceFilter.root ?? '')}) : t("ui.108e40c64f",{p0:(occurrenceFilter.text)})}</span><button type="button" aria-label={t("ui.96ad94b293")} onClick={onClearOccurrenceFilter}><X size={14} /></button></div>}
       </div>
       {unified?.controls && !phase3 && facetControls}
@@ -501,6 +507,10 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           {!phase3 && <strong className="search-results-total">{t('search.totalResults', { total: results.length })}</strong>}
           <span className={phase3 ? "search-results-total" : "search-results-detail"}>{t(unified && !phase3 ? "search.occurrenceCount" : "ui.9ec9176e66", { p0: toFa(counts.verses), p1: toFa(unified && !phase3 ? counts.occurrences : counts.words) })}</span>
         </>}</div>
+        {valid && !busy && !error && results.length > 0 && <button type="button" className="chip search-summary-translation"
+          aria-pressed={showTranslation} onClick={() => setShowTranslation(value => !value)}>
+          <IconTranslate size={15} />{t('ui.37e2fdb79c')}
+        </button>}
         {!phase3 && !busy && !error && valid && results.length > 0 && <span className="search-results-position" data-current-result={Math.min(currentResult, results.length)} data-total-results={results.length} aria-live="off">{t('search.resultPosition', { current: Math.min(currentResult, results.length), total: results.length })}</span>}
         {phase3 && <div className="phase3-result-controls">
           {workspaceScope}
@@ -530,8 +540,10 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       </>}
   </>
   const settings = phase3 && unified?.settingsHost
-    ? createPortal(<>{sideFilters && controls}{sideFilters && !unified.run && <div className="empty-search-scope">{workspaceScope}</div>}<SearchWorkspaceSettings explicitLogic={explicitLogic} config={config} onConfig={setConfig}
+    ? createPortal(<>{sideFilters && controls}{sideFilters && !unified.run && <div className="empty-search-scope">{workspaceScope}</div>}<SearchWorkspaceSettings onMatching={updateMatching} explicitLogic={explicitLogic} config={config} onConfig={setConfig}
       partial={matchingPreferences[0]} matching={[
+        gap,
+        { icon: Sprout, label: t('ui.702b74fe3e'), checked: includeRoots, onChange: toggleRoots },
         { ...matchingPreferences[1], icon: SpellCheck },
         { icon: IconTranslate, label: t('ui.2d6258b160'), checked: showTranslation, onChange: setShowTranslation },
       ]}

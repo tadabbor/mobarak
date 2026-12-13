@@ -15,6 +15,7 @@ import type { ReadingJump, ReadingMode } from '@/lib/reading-route'
 import type { VerseAddress } from '@/lib/verse-link'
 import type { Destination } from '@/lib/navigation'
 import { textSearchOperation } from '@/lib/search-and-go-history'
+import { freshSearchState } from '@/lib/search-matching'
 import { initialSearchLinkState, SEARCH_AND_GO_PHASE_2, SEARCH_AND_GO_PHASE_3, type SearchLinkState, type SearchResultPosition, type SearchResultSnapshot } from '@/lib/search-link'
 import type { OccurrenceScope } from '@/lib/occurrence-scope'
 import { wordTarget } from '@/lib/word-parts'
@@ -439,7 +440,7 @@ export default function Home() {
   }
 
   const openAdvancedSearch = (start?: Omit<SearchStart, 'revision'>) => {
-    if (SEARCH_AND_GO_PHASE_2) openUnifiedSearch(initialSearchLinkState(translator, start))
+    if (SEARCH_AND_GO_PHASE_2) openUnifiedSearch(freshSearchState(translator, start))
     else if (start) search.advance(start)
     else search.openAdvanced()
   }
@@ -708,7 +709,7 @@ export default function Home() {
         </button>
 
         </>}
-        {search.quickOpen || wideReader ? <QuickSurahSearch active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} optionsBar={quickOptions} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
+        {search.quickOpen || wideReader ? <QuickSurahSearch origin={route.quickStart} active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} optionsBar={quickOptions} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
           scope={search.quickScope} onScopeChange={search.changeQuickScope}
           onHighlights={search.setQuickHighlights}
           onPick={(s, a, pos) => { if (!wideReader) setSel(null); goVerse(s, a, pos,undefined,false,true) }}

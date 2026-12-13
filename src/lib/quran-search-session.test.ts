@@ -346,3 +346,27 @@ test('quick matching combines word order, intervening words, partials and spelli
   expect(hits('هدي دين', true, false, false, true)).toEqual([])
   expect(hits('دين دين', false, false).map(r => r.a)).toEqual([7])
 })
+
+test('derived nouns expand only through Quran roots, including local and multiword searches', () => {
+  const options = { phase3, includePartial: false, includeRoots: true, allowWordGaps: true }
+  expect(search('تواصی', { ...options, includeRoots: false })).toEqual([])
+  for (const [noun, root] of [['تواصی', 'وصي'], ['انفاق', 'نفق'], ['استغفار', 'غفر']]) {
+    const hits = search(noun, options)
+    expect(hits.length).toBeGreaterThan(0)
+    expect(hits.every(hit => hit.positions.every(pos => hit.morphology?.[pos - 1]?.[0] === root))).toBe(true)
+  }
+  expect(search('تواصی', { ...options, surahs: [103] })[0].positions).toEqual([6, 8])
+  expect(search('انفاق رزق', { ...options, includePartial: true })).toHaveLength(16)
+  expect(search('نصر و فتح', { ...options, includeRoots: false, includePartial: true }).some(hit => hit.s === 110 && hit.a === 1)).toBe(true)
+  expect(search('انفاق رزق', options).find(hit => hit.s === 2 && hit.a === 3)?.positions).toEqual([7, 8])
+  expect(search('انفاق رزق', { ...options, phase3: { ...phase3, orderedWords: true } }).some(hit => hit.s === 2 && hit.a === 3)).toBe(false)
+  expect(search('«تواصی»', options)).toEqual([])
+  expect(search('تواصی | «موسى»', options).some(hit => hit.s === 103)).toBe(true)
+  expect(search('تواص?', options).some(hit => hit.s === 103)).toBe(false)
+  const marked = search('هدی لِ', { ...options, includePartial: true })
+  expect(marked.some(hit => hit.s === 2 && hit.a === 2)).toBe(true)
+  expect(marked.every(hit => hit.positions.some(pos => hit.words[pos - 1].normalize('NFC').includes('لِ')))).toBe(true)
+  const pronouns = search('لکم دینکم', { ...options, includePartial: true })
+  expect(pronouns.some(hit => hit.s === 109 && hit.a === 6)).toBe(true)
+  expect(pronouns.some(hit => hit.s === 14 && hit.a === 21)).toBe(false)
+})

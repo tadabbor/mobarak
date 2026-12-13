@@ -179,14 +179,23 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
     return () => revision === quickVisitRevision.current
   }, [])
 
+  const [quickStart, setQuickStart] = useState<VerseAddress>()
   const captureQuickOrigin = useCallback(() => {
-    if (window.history.state?.quickJourney) return
+    const address = readVerseAddress(window.location.search, window.location.pathname) ?? undefined
     const scroll = reader.current?.querySelector<HTMLElement>('[data-reading-scroll]')
-    const top = scroll?.getBoundingClientRect().top ?? 0
+    const bounds = scroll?.getBoundingClientRect()
+    const top = bounds?.top ?? 0
+    const target = address && scroll?.querySelector<HTMLElement>(
+      `[data-surah="${address.s}"][data-ayah="${address.a}"][data-pos="${address.pos}"]`,
+    )?.getBoundingClientRect()
+    // A wide reader can show the addressed verse well below the first line.
     const word = Array.from(scroll?.querySelectorAll<HTMLElement>('[data-pos]') ?? []).find(word => word.getBoundingClientRect().bottom > top + 2)
+    const visible = word ? { s: Number(word.dataset.surah), a: Number(word.dataset.ayah), pos: Number(word.dataset.pos) } : { s: surah, a: 1, pos: 1 }
+    setQuickStart(target && bounds && target.bottom > top + 2 && target.top < bounds.bottom ? address : visible)
+    if (window.history.state?.quickJourney) return
     capturedQuick.current = {
       href: window.location.href, mode, surah, page,
-      address: word ? { s: Number(word.dataset.surah), a: Number(word.dataset.ayah), pos: Number(word.dataset.pos) } : { s: surah, a: 1, pos: 1 },
+      address: visible,
       offset: word ? word.getBoundingClientRect().top - top : 0,
     }
   }, [reader, mode, surah, page])
@@ -465,5 +474,5 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
   }, [page, mode, surah, renderedVersion])
   useEffect(() => { writeStored('mushaf.surah', surah) }, [surah])
 
-  return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, captureQuickOrigin, dismissQuick, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }
+  return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, quickStart, captureQuickOrigin, dismissQuick, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }
 }

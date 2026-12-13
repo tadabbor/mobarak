@@ -26,6 +26,7 @@ async function showControls(page) {
 const addresses = panel => panel.locator('[data-search-address]').evaluateAll(cards => cards.map(card => card.dataset.searchAddress));
 
 test('quick and advanced search agree on the matches for a multiword query', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mushaf.quick-search-matching.v1', JSON.stringify({ orderedWords: true, allowWordGaps: false })));
   await page.goto('/s/20/a/34');
   await expect(page.locator('.reader-quick-search-trigger [data-reader-search-icon=quick]')).toBeVisible();
   await expect(page.locator('.reader-surah-link > [data-reader-search-icon=advanced]:first-child')).toBeVisible();
@@ -758,3 +759,53 @@ test('نحل ۳ offers both verse and context in quick and advanced navigation',
   await options.last().click()
   await expect(page).toHaveURL(/\/s\/16\/a\/33$/)
 })
+
+test('shared matching settings, root chip and summary translation follow the same state', async ({ page }) => {
+  await page.goto('/s/103');
+  await page.locator('.reader-quick-search-trigger').click();
+  const quick = page.locator('.quick-surah-search');
+  const menu = quick.locator('.quick-search-settings');
+  const roots = region => region.getByRole('switch', { name: labels['ui.702b74fe3e'], exact: true });
+  await menu.locator('summary').click();
+  await roots(menu).click();
+  await menu.locator('summary').click();
+  await quick.getByRole('searchbox').fill('تواصی');
+  await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await quick.locator('.quick-search-advanced').click();
+  const surface = page.locator('[data-search-workspace]');
+  const chip = surface.locator('.phase3-options > .chip[data-phase3-roots]');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(surface.locator('[data-search-address="103:3"]')).toBeVisible();
+  const shortcut = surface.locator('.search-results-summary').getByRole('button', { name: 'ترجمه', exact: true });
+  await shortcut.click();
+  await expect(surface.locator('.search-result-translation')).toBeVisible();
+  await chip.click();
+  const settings = surface.locator('[data-phase3-settings]');
+  await settings.locator('summary').click();
+  await expect(roots(settings)).toHaveAttribute('aria-checked', 'false');
+  await expect(settings.getByRole('switch', {name: labels['ui.2d6258b160']})).toHaveAttribute('aria-checked', 'true');
+  await roots(settings).click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await settings.locator('[data-phase3-spelling]').click();
+  await expect(settings.getByRole('switch', {name: labels['ui.8a8b5ac72e']})).toBeDisabled();
+  await page.goto('/s/103');
+  await page.locator('.reader-quick-search-trigger').click();
+  await menu.locator('summary').click();
+  await expect(roots(menu)).toHaveAttribute('aria-checked', 'true');
+  await expect(menu.getByRole('switch', { name: labels['searchP3.spellingSensitive'] })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('fresh multiword searches find spending and provision when roots are enabled', async ({page}) => {
+  await page.goto('/s/2/a/3');
+  await page.locator('.reader-surah-link').click();
+  const surface = page.locator('[data-search-workspace]');
+  await surface.getByRole('combobox').fill('انفاق رزق');
+  const roots = surface.locator('[data-phase3-roots]');
+  await expect(roots).toHaveAttribute('aria-pressed', 'false');
+  await roots.click();
+  const match = surface.locator('[data-search-address="2:3"] [data-search-match]');
+  await expect.poll(async () => (await match.allTextContents()).join(' ').replace(/[\p{M}ـ]/gu, ''), {timeout: 20000})
+    .toBe('رزقنهم ينفقون');
+  await expect(surface.locator('.search-results-summary [role=status]')).toContainText('۱۶ آیه');
+});

@@ -80,3 +80,11 @@ test('single and explicitly empty multi-surah scopes survive search links', () =
     expect(readSearchLink(searchLink('https://example.com', state).href)).toEqual(state)
   }
 })
+
+test('explicit word gaps round trip while old links keep their original interpretation', () => {
+  for (const allowWordGaps of [false, true]) {
+    const state = { ...base, allowWordGaps }
+    expect(readSearchLink(searchLink('https://example.org', state).href)).toEqual(state)
+  }
+  expect(readSearchLink('/q?q=علم')).toEqual({ ...base, mode: 'text' })
+})

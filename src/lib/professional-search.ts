@@ -162,11 +162,12 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
         ...options, exact, spellingSensitive: phase.spellingSensitive, requireInitial: conjunction || leadingWaw,
         ...(conjunction ? { mode: 'text' as const } : {}),
       }, spellings)
-      const roots = !exact && !explicit && options.includeRoots && !word.startsWith('و') && (!options.mode || options.mode === 'text')
+      const roots = !exact && !explicit && options.includeRoots && word.length > 1 && !word.startsWith('و') && (!options.mode || options.mode === 'text')
         ? new Map(lookup(word).map(hit => [`${hit.s}:${hit.a}`, hit.parts]))
         : null
-      const match: WordMatch = token => (!conjunction || token.part === 1 || textMode) && lexical(token.text, token.morphology) ||
-        !!((roots?.get(`${token.row[0]}:${token.row[1]}`)?.[token.pos] ?? 0) & token.part)
+      const match: WordMatch = token => roots
+        ? !!((roots.get(`${token.row[0]}:${token.row[1]}`)?.[token.pos] ?? 0) & token.part)
+        : (!conjunction || token.part === 1 || textMode) && lexical(token.text, token.morphology)
       compiled.set(key, match)
       return match
     }
@@ -237,7 +238,7 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
 
     const defaultAtoms = !boolean && node.kind === 'and' && node.children.every(child => child.kind === 'atom')
       ? node.children.map(child => (child as Extract<ProfessionalNode, { kind: 'atom' }>).atom) : null
-    const quickUnordered = options.allowWordGaps !== undefined && !phase.orderedWords && defaultAtoms?.every(atom =>
+    const quickUnordered = phase.relation === 'all' && options.allowWordGaps !== undefined && !phase.orderedWords && defaultAtoms?.every(atom =>
       atom.words.length === 1 || (atom.words.length === 2 && /^و\p{M}*$/u.test(atom.words[0])))
     const unorderedMatchers = quickUnordered ? defaultAtoms!.map(atom) : null
     const evaluate: Evaluate = unorderedMatchers

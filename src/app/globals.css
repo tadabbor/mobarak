@@ -2561,3 +2561,7 @@ button.comparison-range-band:hover,
   }
   @container (width < 420px) { .quick-examples { display:none; } }
 }
+
+.search-setting-help { display: block; margin-block-start: 2px; color: var(--ink-soft); font-size: 11px; font-weight: 400; line-height: 1.6; }
+.search-results-summary .search-summary-translation { gap: 4px; padding: 3px 7px; font-size: 12px; }
+.search-summary-translation[aria-pressed="true"] { background: var(--ink); color: var(--paper); }

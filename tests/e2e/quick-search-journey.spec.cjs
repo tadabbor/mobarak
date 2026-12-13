@@ -124,10 +124,14 @@ test('quick search puts the compact result picker beside the return chip', async
  await expect(next).toHaveText('۱ مورد');
  await next.click();
  await expect(picker).toContainText('جن ۲۷');
- await expect(next).toBeDisabled();
+ await expect(next).toHaveAccessibleDescription('توبه ۵');
+ await next.click();
+ await expect(picker).toContainText('توبه ۵');
+ await expect(picker).toContainText('۱ از ۳');
 });
 
 test('quick search finds both words without relying on the advanced interface flag', async ({ page }) => {
+ await page.addInitScript(()=>localStorage.setItem('mushaf.quick-search-matching.v1',JSON.stringify({orderedWords:true,allowWordGaps:false})));
  await setup(page);
  const quick = await open(page);
  await page.locator('.quick-search-actions').getByRole('button', { name: 'کل قرآن', exact: true }).click();
@@ -181,4 +185,17 @@ test('returning cancels a result reveal whose surah is still loading',async({pag
  await expect(page).toHaveURL(origin);
  await expect(page.locator('.quick-search-actions')).toHaveCount(0);
  await expect(quick).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);
+});
+
+test('quick search starts after the reading position and Enter wraps locally', async ({page}) => {
+ await page.addInitScript(()=>localStorage.setItem('mubarak.ui-language.v1','fa'));
+ await page.goto('/s/72/a/15');
+ await expect(page.locator('.startup-splash')).toHaveCount(0);
+ await expect(page.locator('[data-reading-scroll] [data-ayah="15"][data-pos="1"]').first()).toBeInViewport();
+ const quick=await open(page);
+ const field=quick.getByRole('searchbox');
+ await field.fill('رصد');
+ await expect(page).toHaveURL(/\/s\/72\/a\/27\/w\//);
+ await field.press('Enter');
+ await expect(page).toHaveURL(/\/s\/72\/a\/9\/w\//);
 });

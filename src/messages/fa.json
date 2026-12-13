@@ -1,4 +1,6 @@
 {
+  "search.spellingHelp": "حروف باید یکسان باشند. مثلاً «أمل» با «امل» فرق دارد.",
+  "search.typoHelp": "خطای کوچک را می‌پذیرد. مثلاً «رحمت» را با «رحتم» هم می‌یابد.",
   "quickSearch.desktopHint": "جستجوی سریع: واژه یا پیمایش · مبارک | غاشیه ۲۱ | ق ۴",
   "settings.training": "آموزش",
   "reader.experimental": "آزمایشی",

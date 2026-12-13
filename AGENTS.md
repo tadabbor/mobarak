@@ -469,9 +469,11 @@ local to the surface. The versioned storage keys, rollback and test commands
 are documented in [the phase-one delivery notes](docs/search-and-go-phase-1.md).
 
 Quick-search scope is owned by `useSearchNavigation` and persisted under the
-append-only `mushaf.quick-search-scope` key. Quick matching preferences use
-`mushaf.quick-search-matching.v1` and travel in the same search session options
-for local and worker searches. Ordinary multiword quick queries use the shared
+append-only `mushaf.quick-search-scope` key. `useSearchMatching` shares explicit edits between the two search surfaces.
+`src/lib/search-matching.ts` owns the defaults, the existing
+`mushaf.quick-search-matching.v1` and `mushaf.search-roots.v1` preferences,
+link overrides and the first result after the reading position. Both engines
+receive the same matching options. Ordinary multiword quick queries use the shared
 professional matcher with the selected order and word-gap settings. The
 reading-origin snapshot and single-entry result journey belong to `useReadingRoute`; do not add separate
 history writes for quick results. The captured visible word/offset restores

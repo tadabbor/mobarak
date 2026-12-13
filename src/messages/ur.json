@@ -1,4 +1,6 @@
 {
+  "search.spellingHelp": "حروف کا فرق ملحوظ رہتا ہے، جیسے «أمل» اور «امل»۔",
+  "search.typoHelp": "معمولی غلطی قبول ہے، جیسے «رحمت» کی جگہ «رحتم»۔",
   "quickSearch.desktopHint": "لفظ یا شارٹ کٹ · مبارک، ق ٤",
   "settings.training": "تربیت",
   "reader.experimental": "Beta",

@@ -18,7 +18,7 @@ export type SearchPhase3State = Phase3SearchOptions
 
 export type SearchLinkState = {
   query: string; mode: SearchMode; contextSurah?: number; surahs: number[]; lemmas: string[]; forms: string[]
-  includeRoots: boolean; includePartial: boolean; includeNear: boolean
+  includeRoots: boolean; includePartial: boolean; includeNear: boolean; allowWordGaps?: boolean
   showTranslation: boolean; translator: Translator; occurrence: AnalysisSelection | null
   scopeVariant?: SearchScopeVariant; phase3?: SearchPhase3State
 }
@@ -78,6 +78,7 @@ export function readSearchLink(href: string): SearchLinkState | null {
     query: (p.get('q') || '').slice(0, 160), mode: p.get('m') === 'r' ? 'root' : p.get('m') === 'l' ? 'lemma' : 'text',
     surahs: [...new Set((p.get('s') || '').split(',').map(value => bounded(value, 114)).filter(Boolean))].sort((a,b) => a-b),
     lemmas: values('l'), forms: values('b'), includeRoots: p.get('h') !== '0', includePartial: p.get('p') !== '0', includeNear: p.get('n') === '1',
+    ...(p.get('wg') === '0' || p.get('wg') === '1' ? { allowWordGaps: p.get('wg') === '1' } : {}),
     showTranslation: p.get('t') === '1', translator: isTranslator(p.get('tr')) ? p.get('tr') as Translator : 's', occurrence,
     ...(scopeVariant ? { scopeVariant } : {}),
     ...(phase3 ? { phase3 } : {}),
@@ -96,6 +97,7 @@ export function searchLink(current: string, state: SearchLinkState, native = fal
   for (const form of [...new Set(state.forms)].sort()) p.append('b', form)
   if (!state.includeRoots) p.set('h', '0')
   if (!state.includePartial) p.set('p', '0')
+  if (state.allowWordGaps !== undefined) p.set('wg', state.allowWordGaps ? '1' : '0')
   if (state.includeNear) p.set('n', '1')
   if (state.showTranslation) p.set('t', '1')
   if (state.translator !== 's') p.set('tr', state.translator)

@@ -74,6 +74,35 @@ function mergeSpellingHits(matches: QuranSearchResult[]) {
   return [...verses.values()]
 }
 
+// Each pattern captures the radicals of a derived verbal noun or participle.
+// Prefer a recorded verb form when two patterns could explain the spelling.
+const derivations: [RegExp, string][] = [
+  [/^است(.)(.)ا(.)$/u, 'X'], [/^ان(.)(.)ا(.)$/u, 'VII'], [/^ا(.)ت(.)ا(.)$/u, 'VIII'],
+  [/^ا(.)(.)ا(.)$/u, 'IV'], [/^ت(.)(.)ي(.)$/u, 'II'], [/^ت(.)ا(.)(.)$/u, 'VI'],
+  [/^م(.)ا(.)(.)ت$/u, 'III'], [/^م(.)(.)و(.)$/u, 'I'], [/^(.)ا(.)(.)$/u, 'I'],
+  [/^مست(.)(.)(.)$/u, 'X'], [/^مت(.)ا(.)(.)$/u, 'VI'], [/^م(.)ت(.)(.)$/u, 'VIII'],
+]
+
+function derivedRoots(key: string, attested: Map<string, Set<string>>, forms: Map<string, Set<string>>) {
+  const candidates = new Set<string>()
+  const confirmed = new Set<string>()
+  for (const [pattern, form] of derivations) {
+    const match = pattern.exec(key)
+    if (!match) continue
+    for (const root of attested.get(match.slice(1).join('')) ?? []) {
+      candidates.add(root)
+      if (forms.get(root)?.has(form)) confirmed.add(root)
+    }
+  }
+  // Hollow IV and X lose the middle radical and gain a feminine ending.
+  const hollow = /^(است|ا)(.)ا(.)ت$/u.exec(key)
+  if (hollow) for (const radical of ['و', 'ي']) {
+    const root = hollow[2] + radical + hollow[3]
+    if (forms.get(root)?.has(hollow[1] === 'است' ? 'X' : 'IV')) confirmed.add(root)
+  }
+  return confirmed.size ? confirmed : candidates.size === 1 ? candidates : []
+}
+
 export function createSearchSession(corpus: SearchCorpus) {
   const search = createQuranSearch(corpus.verses, corpus.waw)
   const exactSearch = createExactSearch(corpus.verses, corpus.waw)
@@ -81,11 +110,14 @@ export function createSearchSession(corpus: SearchCorpus) {
   const sensitiveExactSearch = createExactSearch(corpus.verses, corpus.waw, true)
   const verseMap = new Map(corpus.verses.map(([s, a, words]) => [`${s}:${a}`, words]))
   const attestedRoots = new Map<string, Set<string>>()
-  const hollowFormX = new Set<string>()
+  const forms = new Map<string, Set<string>>()
   const seenRoots = new Set<string>()
   for (const stems of Object.values(corpus.morphology)) for (const [root, , form] of stems) {
     if (!root) continue
-    if (form === 'X' && /^.[وي].$/u.test(root)) hollowFormX.add(root)
+    if (form) {
+      if (!forms.has(root)) forms.set(root, new Set())
+      forms.get(root)!.add(form)
+    }
     if (seenRoots.has(root)) continue
     seenRoots.add(root)
     const key = normalizeQuranSearch(root).replaceAll(' ', '')
@@ -163,20 +195,15 @@ export function createSearchSession(corpus: SearchCorpus) {
     const roots = new Set(directRoot)
     // Prefer literal matches; only use typo matches as seeds if no literal exists.
     const exact = literal.filter(r => r.kind !== 'near')
-    if (!directRoot && !exact.length) {
-      // The hollow form X verbal noun loses its middle radical.
-      const noun = key.match(sensitive ? /^است(.)ا(.)ة$/u : /^است(.)ا(.)ت$/u)
-      if (noun) for (const radical of ['و', 'ي']) {
-        const candidate = `${noun[1]}${radical}${noun[2]}`
-        if (hollowFormX.has(candidate)) roots.add(candidate)
-      }
-    }
     // Exact verse rankings also include highlighted substrings. Establish the
     // whole-word positions separately before using them as lexical evidence.
     const whole = literal.some(result => result.kind === 'exact')
       ? (options.includePartial === false ? literal : matcher(query, 0, { includePartial: false }))
         .filter(result => result.kind === 'exact')
       : []
+    if (!directRoot && !whole.length) {
+      for (const root of derivedRoots(normalizeQuranSearch(query), attestedRoots, forms)) roots.add(root)
+    }
     const seeds = roots.size ? [] : whole.length ? whole : exact.length ? exact : literal.filter(r => r.score === literal[0]?.score)
     const lemmas = new Set<string>()
     for (const result of seeds) {
@@ -391,15 +418,17 @@ export function createSearchSession(corpus: SearchCorpus) {
     const ordinaryQuery = parsed && parsed.status === 'ordinary' && (!options.mode || options.mode === 'text') &&
       !phase.spellingSensitive ? query.replace(/(^|\s)(صلوة|رحمان|الرحمان)(?=\s|$)/gu, (_, boundary: string, word: string) =>
         boundary + ({ صلوة: 'صلات', رحمان: 'رحمن', الرحمان: 'الرحمن' }[word] ?? word)) : query
-    const quickTerms: string[] = parsed && parsed.status === 'ordinary' && options.allowWordGaps !== undefined
+    const quickTerms: string[] = parsed && parsed.status === 'ordinary' && phase.relation === 'all' && options.allowWordGaps !== undefined
       ? ordinaryQuery.match(/[\p{L}\p{M}\u200c\u200d]+/gu) ?? [] : []
     const quickSequence: ProfessionalNode | null = quickTerms.length > 1
       ? { kind: 'and', children: quickTerms.map(word => ({ kind: 'atom' as const, atom: { words: [word], exact: false } })) }
       : null
+    // Facets constrain complete matches, never the individual terms used to seed them.
+    const lookup = (word: string) => executePhase3(word, options, { ...phase, relation: 'all', roots: [], lemmas: [], forms: [] })
     const results = parsed && parsed.status === 'invalid' ? []
-      : parsed && parsed.status === 'valid' ? professional.execute(parsed.node, parsed.boolean, options, word => executePhase3(word, options, phase))
-      : quickSequence ? professional.execute(quickSequence, false, options, () => [])
-      : attached ? professional.execute(terms.length === 1 ? terms[0] : { kind: 'and', children: terms }, false, options, word => executePhase3(word, options, phase))
+      : parsed && parsed.status === 'valid' ? professional.execute(parsed.node, parsed.boolean, options, lookup)
+      : quickSequence ? professional.execute(quickSequence, false, options, lookup)
+      : attached ? professional.execute(terms.length === 1 ? terms[0] : { kind: 'and', children: terms }, false, options, lookup)
       : options.phase3 ? executePhase3(ordinaryQuery, options, options.phase3, filter)
       : execute(ordinaryQuery, options, filter)
     return results.map(result => ({

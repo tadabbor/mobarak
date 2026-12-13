@@ -1,4 +1,6 @@
 {
+  "search.spellingHelp": "يميّز بين الحروف، مثل «أمل» و«امل».",
+  "search.typoHelp": "يقبل خطأً بسيطًا، مثل كتابة «رحتم» بدل «رحمت».",
   "quickSearch.desktopHint": "كلمة أو اختصار، مثل مبارک، الغاشية ٢١ أو ق ٤",
   "settings.training": "تعليم",
   "reader.experimental": "Beta",

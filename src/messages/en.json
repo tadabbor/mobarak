@@ -1,4 +1,6 @@
 {
+  "search.spellingHelp": "Distinguishes letters such as أ and ا in أمل and امل.",
+  "search.typoHelp": "Allows small mistakes, such as typing رحتم for رحمت.",
   "quickSearch.desktopHint": "Word or shortcut, e.g. مبارک, غاشیه ۲۱ or ق ۴",
   "settings.training": "Learn",
   "reader.experimental": "Experimental",

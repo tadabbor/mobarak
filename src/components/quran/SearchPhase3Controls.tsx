@@ -147,12 +147,13 @@ export function ResultSort<Sort extends string>({ value, options, reversed, nume
 }
 
 type SearchSettingIcon = ComponentType<{ size?: number; 'aria-hidden'?: boolean }>
-type MatchingPreference = { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }
+type MatchingPreference = { label: string; help?: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }
 
-export function SearchSettingToggle({ label, checked, disabled, onChange, icon: Icon, setting }: MatchingPreference & { icon: SearchSettingIcon; setting?: 'spelling' | 'order' }) {
+export function SearchSettingToggle({ label, help, checked, disabled, onChange, icon: Icon, setting }: MatchingPreference & { icon: SearchSettingIcon; setting?: 'spelling' | 'order' }) {
+  const helpId = useId()
   return <section className="reader-display-translation">
-    <span><Icon size={16} aria-hidden={true} />{label}</span>
-    <button className="reader-display-switch" type="button" role="switch" aria-label={label}
+    <span><Icon size={16} aria-hidden={true} /><span>{label}{help && <small className="search-setting-help" id={helpId}>{help}</small>}</span></span>
+    <button className="reader-display-switch" type="button" role="switch" aria-label={label} aria-describedby={help ? helpId : undefined}
       data-phase3-spelling={setting === 'spelling' || undefined} data-phase3-word-order={setting === 'order' || undefined}
       aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}><span /></button>
   </section>
@@ -188,7 +189,8 @@ function FilterGroup({ title, icon: Icon, summary, children, research = false }:
   </section>
 }
 
-export function SearchWorkspaceSettings({ config, onConfig, partial, matching, actions, explicitLogic }: WorkspaceConfigProps & {
+export function SearchWorkspaceSettings({ config, onConfig, onMatching, partial, matching, actions, explicitLogic }: WorkspaceConfigProps & {
+  onMatching: (change: { orderedWords?: boolean; spellingSensitive?: boolean }) => void
   explicitLogic?: boolean; partial: MatchingPreference; matching: (MatchingPreference & { icon: SearchSettingIcon })[]; actions: ReactNode
 }) {
   const cooccurrence = config.cooccurrence ?? 'verse'
@@ -204,10 +206,10 @@ export function SearchWorkspaceSettings({ config, onConfig, partial, matching, a
       </div>
     </section>
     <SearchSettingToggle {...partial} icon={ScanText} />
-    <SearchSettingToggle setting="spelling" icon={SpellCheck2} label={t('searchP3.spellingSensitive')} checked={!!config.spellingSensitive}
-      onChange={checked => onConfig({ ...config, spellingSensitive: checked })} />
+    <SearchSettingToggle setting="spelling" help={t('search.spellingHelp')} icon={SpellCheck2} label={t('searchP3.spellingSensitive')} checked={!!config.spellingSensitive}
+      onChange={checked => onMatching({ spellingSensitive: checked })} />
     <SearchSettingToggle setting="order" icon={ListOrdered} label={t('searchP3.orderedWords')} checked={!!config.orderedWords} disabled={explicitLogic || config.relation !== 'all'}
-      onChange={checked => onConfig({ ...config, orderedWords: checked || undefined })} />
+      onChange={checked => onMatching({ orderedWords: checked })} />
     {matching.map(preference => <SearchSettingToggle key={preference.label} {...preference} />)}
     {actions}
   </>

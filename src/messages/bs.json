@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Istog korijena",
+  "search.shareLink": "Link pretrage",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Riječ ili prečica · مبارک، ق ٤",
   "settings.training": "Upute",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Izraz",
   "searchP3.matchWithin": "Podudaranje svih riječi unutar",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Traži tačan pravopis",
+  "searchP3.spellingSensitive": "Prihvati različite oblike slova",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "같은 어근",
+  "search.shareLink": "검색 링크",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "단어 또는 바로가기 · مبارک، ق ٤",
   "settings.training": "사용법",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "구문",
   "searchP3.matchWithin": "모든 단어가 일치할 범위",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "철자 정확히 일치",
+  "searchP3.spellingSensitive": "글자 변형 허용",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

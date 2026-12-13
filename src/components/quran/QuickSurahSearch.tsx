@@ -4,7 +4,7 @@ import {t} from '@/lib/i18n'
 import { useReaderColumnAlignment } from './useReaderDesktop'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, ListOrdered, MousePointer2, ScanText, Search, Space, SpellCheck, SpellCheck2, Sprout } from 'lucide-react'
+import { ArrowRight, MousePointer2, Search } from 'lucide-react'
 import { parseProfessionalQuery } from '@/lib/professional-query'
 import { destinationSuggestions, isExplicitDestinationQuery, isNavigationInput, normalizeSearch, type Destination } from '@/lib/navigation'
 import DestinationOptions, { useDestinationSelection } from './DestinationOptions'
@@ -23,17 +23,8 @@ import { AdvancedSearchIcon, QuickSearchIcon } from './ReaderSearchIcon'
 import type { VerseAddress } from '@/lib/verse-link'
 import { firstQuickResult } from '@/lib/search-matching'
 import { useSearchMatching } from './useSearchMatching'
-import { SearchSettingsMenu, SearchSettingToggle } from './SearchPhase3Controls'
+import { SearchWorkspaceSettings } from './SearchPhase3Controls'
 import { watchSearchPopupOutside } from './search-popup'
-
-const settings = [
-  ['includePartial', 'ui.5105840a21', ScanText],
-  ['orderedWords', 'searchP3.orderedWords', ListOrdered],
-  ['allowWordGaps', 'quickSearch.allowWordGaps', Space],
-  ['spellingSensitive', 'searchP3.spellingSensitive', SpellCheck2],
-  ['includeNear', 'ui.8a8b5ac72e', SpellCheck],
-  ['includeRoots', 'ui.702b74fe3e', Sprout],
-] as const
 
 export default function QuickSurahSearch({ origin, optionsBar, active, onActivate, surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onAdvanced, onHighlights, resultsBar }: {
   origin?: VerseAddress
@@ -57,7 +48,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
     else setQuery('')
   }
   const [mode, setMode] = useState<SearchMode>('text')
-  const { matching, updateMatching } = useSearchMatching()
+  const { matching, updateMatching } = useSearchMatching(undefined, true)
   const surface = useRef<HTMLDivElement>(null)
   useReaderColumnAlignment(surface)
   useEffect(() => {
@@ -145,7 +136,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
         const options: SearchSessionOptions = {
           mode, includeRoots: matching.includeRoots, includeNear: matching.includeNear, includePartial: matching.includePartial, allowWordGaps: matching.allowWordGaps, surahs: scope === 'surah' ? [surah.n] : [],
           // Quick search uses the shared query rules even when the advanced UI is off.
-          phase3: { ...defaultPhase3SearchOptions(), orderedWords: matching.orderedWords, spellingSensitive: matching.spellingSensitive },
+          phase3: { ...defaultPhase3SearchOptions(), cooccurrence: matching.cooccurrence, orderedWords: matching.orderedWords, spellingSensitive: matching.spellingSensitive },
         }
         if (scope === 'quran' && worker.current) {
           worker.current.onmessage = (event: MessageEvent<{id:number;results?:QuranSearchResult[];error?:boolean}>) => {
@@ -202,17 +193,8 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
         onClear={() => { selection.reset(); setPendingEnter(''); setQuery('') }}
         onChange={event => { if (!active) onActivate(); selection.reset(); setPendingEnter(''); setQuery(event.target.value) }} aria-label={t('ui.26fa3c1923')}
         placeholder={t('ui.a2897ec32a')} fitPlaceholder autoComplete="off" spellCheck={false} onKeyDown={event => { if (event.key === 'Escape') onClose(); else if (!event.nativeEvent.isComposing) selection.move(event) }}
-        trailingControl={<SearchSettingsMenu quick>
-            {settings.map(([key, label, icon]) => <SearchSettingToggle key={key} label={t(label)} icon={icon}
-              help={key === 'spellingSensitive' ? t('search.spellingHelp') : key === 'includeNear' ? t('search.typoHelp') : undefined}
-              checked={!!matching[key] && !(key === 'includeNear' && matching.spellingSensitive)}
-              disabled={mode !== 'text' && key !== 'orderedWords' && key !== 'allowWordGaps' ||
-                key === 'includeNear' && matching.spellingSensitive}
-              onChange={checked => {
-                setPendingEnter('')
-                updateMatching({ [key]: checked })
-              }} />)}
-          </SearchSettingsMenu>} />
+        trailingControl={<SearchWorkspaceSettings quick matching={matching} textMode={mode === 'text'}
+          onMatching={change => { setPendingEnter(''); updateMatching(change) }} />} />
       {!query && examples && <span className="quick-examples" aria-hidden="true">
         <span>{hint}</span>
         {examples.split('|').map(sample => <bdi key={sample}>{sample.trim()}</bdi>)}

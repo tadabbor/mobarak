@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Masu tushe ɗaya",
+  "search.shareLink": "Hanyar bincike",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Kalma ko gajeriyar hanya · مبارک، ق ٤",
   "settings.training": "Koyo",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Jumla",
   "searchP3.matchWithin": "Dacewar duk kalmomi a cikin",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Daidaita rubutun kalma",
+  "searchP3.spellingSensitive": "Karɓi nau’ikan haruffa",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

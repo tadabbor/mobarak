@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "รากศัพท์เดียวกัน",
+  "search.shareLink": "ลิงก์ค้นหา",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "คำหรือทางลัด · مبارک، ق ٤",
   "settings.training": "วิธีใช้",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "วลี",
   "searchP3.matchWithin": "ให้ทุกคำตรงกันภายใน",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "จับคู่การสะกดตรงตัว",
+  "searchP3.spellingSensitive": "ยอมรับรูปแบบตัวอักษรที่ต่างกัน",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

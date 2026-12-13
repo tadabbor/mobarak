@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "هم-بنياد",
+  "search.shareLink": "ڳولا جي لنڪ",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "لفظ يا شارٽ ڪٽ · مبارک، ق ٤",
   "settings.training": "سکيا",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "عبارت",
   "searchP3.matchWithin": "سڀ لفظ هن حد اندر ملن",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "هجي جي عين مطابقت",
+  "searchP3.spellingSensitive": "اکرن جون مختلف صورتون قبول ڪريو",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

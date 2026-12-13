@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Mismas raíces",
+  "search.shareLink": "Enlace de búsqueda",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Palabra o atajo · مبارک، ق ٤",
   "settings.training": "Guías",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Frase",
   "searchP3.matchWithin": "Buscar todas las palabras dentro de",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Coincidir con la ortografía exacta",
+  "searchP3.spellingSensitive": "Admitir variantes de letras",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

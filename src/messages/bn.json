@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "একই মূলের শব্দ",
+  "search.shareLink": "অনুসন্ধানের লিংক",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "শব্দ বা শর্টকাট · مبارک، ق ٤",
   "settings.training": "শেখা",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "বাক্যাংশ",
   "searchP3.matchWithin": "সব শব্দ যেখানে মিলতে হবে",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "হুবহু বানান মেলান",
+  "searchP3.spellingSensitive": "অক্ষরের ভিন্ন রূপ গ্রহণ করুন",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

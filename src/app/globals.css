@@ -2528,8 +2528,6 @@ button.comparison-range-band:hover,
   }
   .filter-group .phase3-relation-option + .phase3-relation-option { border-inline-start:1px solid var(--line); }
   .filter-group .phase3-relation-option:has(input:checked) { background:var(--word-root); color:var(--ink); font-weight:700; }
-  .filter-guide > summary { display:flex; align-items:center; gap:8px; min-height:46px; cursor:pointer; font-size:14px; font-weight:650; }
-  .filter-guide > summary svg { color:var(--sage); }
   .filter-guide .settings-guide { padding:0; }
   .filter-guide .settings-guide > h2 { display:none; }
   .filter-guide .settings-guide > :is(section,details) { margin-top:6px; padding:10px; }
@@ -2565,3 +2563,18 @@ button.comparison-range-band:hover,
 .search-setting-help { display: block; margin-block-start: 2px; color: var(--ink-soft); font-size: 11px; font-weight: 400; line-height: 1.6; }
 .search-results-summary .search-summary-translation { gap: 4px; padding: 3px 7px; font-size: 12px; }
 .search-summary-translation[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.search-and-go-shell > .search-filter-pane { display:flex; flex-direction:column; padding-bottom:0; overflow:hidden; }
+.filter-host, .filter-guide { min-height:0; flex:1; overflow-y:auto; }
+.search-pane-footer:not([hidden]), .search-pane-footer button, .filter-guide > button { display:flex; align-items:center; gap:8px; }
+.search-pane-footer { flex:none; justify-content:space-between; border-top:1px solid var(--line); padding-block:10px; }
+.search-pane-footer button, .filter-guide > button { font-weight:650; font-size:14px; }
+.filter-guide > button { position:sticky; top:0; background:var(--paper-2); width:100%; min-height:48px; z-index:1; }
+.search-pane-footer svg, .filter-guide > button svg { color:var(--sage); }
+.search-results-summary { container-type:inline-size; }
+@container (max-width: 355px) {
+  .search-results-summary .search-summary-translation span { display:none; }
+}
+@media (max-width:380px) {
+  [data-phase3-results] .search-results-summary { column-gap:4px; padding-inline:6px; }
+  .search-results-summary .phase3-result-controls { gap:3px; }
+}

@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Ҳамрешаҳо",
+  "search.shareLink": "Пайванди ҷустуҷӯ",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Калима ё миёнбур · مبارک، ق ٤",
   "settings.training": "Омӯзиш",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Ибора",
   "searchP3.matchWithin": "Мувофиқати ҳамаи калимаҳо дар доираи",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Мувофиқати дақиқи имло",
+  "searchP3.spellingSensitive": "Қабули шаклҳои гуногуни ҳарфҳо",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

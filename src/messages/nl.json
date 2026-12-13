@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Verwante wortels",
+  "search.shareLink": "Zoeklink",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Woord of snelkoppeling · مبارک، ق ٤",
   "settings.training": "Uitleg",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Woordgroep",
   "searchP3.matchWithin": "Alle woorden zoeken binnen",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Exacte spelling vereisen",
+  "searchP3.spellingSensitive": "Lettervarianten toestaan",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

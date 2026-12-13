@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "އެއް އަޞްލަކުން އައިސްފައިވާ ބަސްތައް",
+  "search.shareLink": "ހޯދުމުގެ ލިންކް",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "ބަހެއް ނުވަތަ ކުރުމަގެއް · مبارک، ق ٤",
   "settings.training": "ދަސްކުރުން",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "ބަސްބުރަ",
   "searchP3.matchWithin": "ހުރިހާ ބަސްތައް ގުޅުވާ ދާއިރާ",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "ލިޔުން ދިމާކުރަން",
+  "searchP3.spellingSensitive": "އަކުރުގެ ތަފާތު ޝަކްލުތައް",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

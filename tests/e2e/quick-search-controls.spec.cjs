@@ -138,7 +138,7 @@ test('quick search allows intervening words only when the setting is enabled', a
  expect(triggerBounds.y+triggerBounds.height).toBeLessThan(fieldBounds.y+fieldBounds.height);
  const switches=settings.getByRole('switch');
  await expect(switches).toHaveCount(6);
- expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['true','true','false','false','false','false']);
+ expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['true','false','true','true','false','false']);
  await trigger.press('Escape');
  await field.fill('دين إلا');
  await expect(page.locator('.quick-search-status')).toContainText('نتیجه‌ای');
@@ -155,7 +155,7 @@ test('quick search allows intervening words only when the setting is enabled', a
  await page.reload();
  await page.locator('.reader-quick-search-trigger').click();
  await trigger.click();
- expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','false','false','false']);
+ expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','false','true','false']);
 });
 
 for (const theme of ['paper','night']) test('quick search swaps only the microphone for clear in '+theme, async ({page})=>{

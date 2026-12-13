@@ -10,6 +10,6 @@ Typing and filter changes replace the search entry; entering search creates an e
 
 ## Shared matching preferences
 
-Fresh searches read partial matching, word order, intervening words, exact spelling and typo tolerance from `mushaf.quick-search-matching.v1`. Root expansion retains its separate `mushaf.search-roots.v1` boolean. Only explicit changes update defaults. Opening a link or replaying a history entry applies its values to that search.
+Fresh searches read the matching unit, partial matching, word order, intervening words, exact spelling and typo tolerance from `mushaf.quick-search-matching.v1`. Root expansion retains its separate `mushaf.search-roots.v1` boolean. Only explicit changes update defaults. Opening a link or replaying a history entry applies its values to that search.
 
 The optional `wg=0` requires adjacent words and `wg=1` allows intervening words. Links without `wg` retain the legacy matching path. The existing `wo=1` and `sp=1` select ordered words and spelling sensitivity. Spelling sensitivity suppresses typo tolerance while active. Exact phrases and explicit operators keep their own constraints.

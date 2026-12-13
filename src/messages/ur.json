@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "حروف کا فرق ملحوظ رہتا ہے، جیسے «أمل» اور «امل»۔",
+  "search.acceptRoots": "ہم جڑ الفاظ",
+  "search.shareLink": "تلاش کا لنک",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "معمولی غلطی قبول ہے، جیسے «رحمت» کی جگہ «رحتم»۔",
   "quickSearch.desktopHint": "لفظ یا شارٹ کٹ · مبارک، ق ٤",
   "settings.training": "تربیت",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "عبارت",
   "searchP3.matchWithin": "تمام الفاظ اس اکائی میں ملیں",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "املا کی عین مطابقت",
+  "searchP3.spellingSensitive": "حروف کی مختلف شکلیں قبول کریں",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

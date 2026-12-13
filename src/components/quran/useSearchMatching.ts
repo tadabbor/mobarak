@@ -7,8 +7,8 @@ import type { SearchLinkState } from '@/lib/search-link'
 // user edits so opening a shared URL never changes the reader's defaults.
 const listeners = new Set<(change: Partial<SearchMatching>) => void>()
 
-export function useSearchMatching(restored?: SearchLinkState) {
-  const [matching, setMatching] = useState(() => restored ? matchingFromLink(restored) : readMatching())
+export function useSearchMatching(restored?: SearchLinkState, quick = false) {
+  const [matching, setMatching] = useState(() => restored ? matchingFromLink(restored) : readMatching(quick))
   useEffect(() => {
     const apply = (change: Partial<SearchMatching>) => setMatching(current => ({ ...current, ...change }))
     listeners.add(apply)

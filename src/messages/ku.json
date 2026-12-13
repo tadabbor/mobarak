@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "هاوریشەکان",
+  "search.shareLink": "بەستەری گەڕان",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "وشە یان کورتەڕێ · مبارک، ق ٤",
   "settings.training": "فێرکاری",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "دەستەواژە",
   "searchP3.matchWithin": "سنووری هاوتابوونی هەموو وشەکان",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "هاوتابوونی ڕێنووسی ورد",
+  "searchP3.spellingSensitive": "شێوە جیاوازەکانی پیتەکان",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

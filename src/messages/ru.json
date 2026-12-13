@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Однокоренные",
+  "search.shareLink": "Ссылка на поиск",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Слово или быстрый переход · مبارک، ق ٤",
   "settings.training": "Обучение",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Фраза",
   "searchP3.matchWithin": "Совпадение всех слов в пределах",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Точное совпадение написания",
+  "searchP3.spellingSensitive": "Учитывать варианты букв",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

@@ -8,7 +8,7 @@ import {t,uiDirection} from '@/lib/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import {IconTranslate} from './Ornaments'
-import { Search, X, LoaderCircle, ArrowRight, Funnel, BookOpen, MoreVertical, Link, Check, SpellCheck, Sprout, Space } from 'lucide-react'
+import { Search, X, LoaderCircle, ArrowRight, Funnel, BookOpen, MoreVertical, Link, Check, Share2, Space } from 'lucide-react'
 import type { Meta, Translator, Translations } from '@/lib/quran'
 import { loadTrans, toFa, morphologyLabel } from '@/lib/quran'
 import { type AnalysisSelection } from '@/lib/analysis'
@@ -53,6 +53,7 @@ interface Props {
       run: boolean
       controls: boolean
       input: RefObject<HTMLInputElement | null>
+      shareHost: HTMLDivElement | null
       settingsHost: HTMLDivElement | null
       selected?: VerseAddress
       onSuggestions: (suggestions: string[]) => void
@@ -112,7 +113,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const [completionIndex, setCompletionIndex] = useState(-1)
   const [lemmas, setLemmas] = useState<string[]>(restored?.lemmas ?? [])
   const [forms, setForms] = useState<string[]>(restored?.forms ?? [])
-  const config = { ...workspace, orderedWords, spellingSensitive }
+  const config = { ...workspace, cooccurrence: matching.cooccurrence, orderedWords, spellingSensitive }
   const toggleRoots = () => {
     if (occurrenceFilter) setMatching({ ...matching, includeRoots: !includeRoots })
     else updateMatching({ includeRoots: !includeRoots })
@@ -408,6 +409,18 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       setCopyStatus(t("ui.dc5c67b8a3"))
     } catch { setCopyStatus(t("ui.7087c79136")) }
   }
+  const shareLink = async () => {
+    if (!navigator.share) return copyLink()
+    try {
+      await navigator.share({ url: searchLink(window.location.href, linkState).href })
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError')) await copyLink()
+    }
+  }
+  const shareAction = <section className="phase3-settings-actions">
+    <button type="button" className="chip" onClick={shareLink}><Share2 size={16} />{t('search.shareLink')}</button>
+    <span role="status">{copyStatus}</span>
+  </section>
   const commonActions = <>
     <button type="button" className="icon-btn" aria-label={copyStatus || t("ui.8f0d9edc8e")} title={copyStatus || t("ui.8f0d9edc8e")} onClick={copyLink}>{copyStatus === t("ui.dc5c67b8a3") ? <Check size={18} /> : <Link size={18} />}</button>
     <button type="button" className="icon-btn search-translation-toggle" aria-label={t("ui.37e2fdb79c")} title={t("ui.a35032af94")} aria-pressed={showTranslation} onClick={() => setShowTranslation(value => !value)}><IconTranslate size={20} /></button>
@@ -433,7 +446,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
     disabled: explicitLogic || config.relation !== 'all', onChange: (allowWordGaps: boolean) => updateMatching({ allowWordGaps }) }
   const matchingOptions = [...matchingPreferences, gap,
     { label: t('searchP3.orderedWords'), checked: orderedWords, disabled: explicitLogic, onChange: (orderedWords: boolean) => updateMatching({ orderedWords, allowWordGaps: allowWordGaps ?? true }) },
-    { label: t('searchP3.spellingSensitive'), checked: spellingSensitive, disabled: mode !== 'text', help: t('search.spellingHelp'), onChange: (spellingSensitive: boolean) => updateMatching({ spellingSensitive, allowWordGaps: allowWordGaps ?? true }) },
+    { label: t('searchP3.spellingSensitive'), checked: !spellingSensitive, disabled: mode !== 'text', help: t('search.spellingHelp'), onChange: (accept: boolean) => updateMatching({ spellingSensitive: !accept, allowWordGaps: allowWordGaps ?? true }) },
   ].map(({ label, checked, disabled, onChange, ...extra }) =>
     <label className="choice-row" key={label}><input type="checkbox" checked={checked} disabled={disabled}
       onChange={event => onChange(event.target.checked)} /><span>{label}{'help' in extra && <small className="search-setting-help">{extra.help}</small>}</span></label>)
@@ -507,9 +520,9 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           {!phase3 && <strong className="search-results-total">{t('search.totalResults', { total: results.length })}</strong>}
           <span className={phase3 ? "search-results-total" : "search-results-detail"}>{t(unified && !phase3 ? "search.occurrenceCount" : "ui.9ec9176e66", { p0: toFa(counts.verses), p1: toFa(unified && !phase3 ? counts.occurrences : counts.words) })}</span>
         </>}</div>
-        {valid && !busy && !error && results.length > 0 && <button type="button" className="chip search-summary-translation"
+        {valid && !busy && !error && results.length > 0 && <button type="button" className="chip search-summary-translation" aria-label={t('ui.37e2fdb79c')} title={t('ui.37e2fdb79c')}
           aria-pressed={showTranslation} onClick={() => setShowTranslation(value => !value)}>
-          <IconTranslate size={15} />{t('ui.37e2fdb79c')}
+          <IconTranslate size={15} /><span>{t('ui.37e2fdb79c')}</span>
         </button>}
         {!phase3 && !busy && !error && valid && results.length > 0 && <span className="search-results-position" data-current-result={Math.min(currentResult, results.length)} data-total-results={results.length} aria-live="off">{t('search.resultPosition', { current: Math.min(currentResult, results.length), total: results.length })}</span>}
         {phase3 && <div className="phase3-result-controls">
@@ -540,20 +553,11 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       </>}
   </>
   const settings = phase3 && unified?.settingsHost
-    ? createPortal(<>{sideFilters && controls}{sideFilters && !unified.run && <div className="empty-search-scope">{workspaceScope}</div>}<SearchWorkspaceSettings onMatching={updateMatching} explicitLogic={explicitLogic} config={config} onConfig={setConfig}
-      partial={matchingPreferences[0]} matching={[
-        gap,
-        { icon: Sprout, label: t('ui.702b74fe3e'), checked: includeRoots, onChange: toggleRoots },
-        { ...matchingPreferences[1], icon: SpellCheck },
-        { icon: IconTranslate, label: t('ui.2d6258b160'), checked: showTranslation, onChange: setShowTranslation },
-      ]}
-      actions={<section className="phase3-settings-actions">
-        <button type="button" className="chip" onClick={copyLink}>
-          {copyStatus === t('ui.dc5c67b8a3') ? <Check size={16} aria-hidden="true" /> : <Link size={16} aria-hidden="true" />}
-          {t('ui.8f0d9edc8e')}
-        </button>
-        <span role="status">{copyStatus}</span>
-      </section>} /></>, unified.settingsHost)
+    ? createPortal(<>{sideFilters && controls}{sideFilters && !unified.run && <div className="empty-search-scope">{workspaceScope}</div>}<SearchWorkspaceSettings
+        matching={matching} onMatching={updateMatching} textMode={mode === 'text' && !occurrenceFilter}
+        disableOrder={explicitLogic || config.relation !== 'all'} actions={!desktop && shareAction} />
+      {desktop && unified.shareHost && createPortal(shareAction, unified.shareHost)}
+    </>, unified.settingsHost)
     : null
   if (unified && !unified.run && !unified.controls) return settings
   if (inline) return <>{settings}<div className={unified?.controls ? "search-and-go-settings" : "search-page-shell search-and-go-results"} data-phase3-results={phase3 || undefined}>{content}</div></>

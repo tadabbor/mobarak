@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Yenye mzizi mmoja",
+  "search.shareLink": "Kiungo cha utafutaji",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Neno au njia ya mkato · مبارک، ق ٤",
   "settings.training": "Mafunzo",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Kirai",
   "searchP3.matchWithin": "Linganisha maneno yote ndani ya",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Linganisha tahajia kamili",
+  "searchP3.spellingSensitive": "Kubali maumbo tofauti ya herufi",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

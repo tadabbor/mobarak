@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Сродни корени",
+  "search.shareLink": "Връзка към търсенето",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Дума или пряк път · مبارک، ق ٤",
   "settings.training": "Обучение",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Фраза",
   "searchP3.matchWithin": "Съвпадение на всички думи в",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Точно съвпадение на правописа",
+  "searchP3.spellingSensitive": "Допускай варианти на буквите",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

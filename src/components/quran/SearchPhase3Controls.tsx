@@ -2,7 +2,8 @@
 import { useReaderDesktop } from './useReaderDesktop'
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ToggleEvent, type ReactNode } from 'react'
-import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Settings2, SpellCheck2, Sprout, Tags } from 'lucide-react'
+import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Space, SpellCheck, Settings2, SpellCheck2, Sprout, Tags } from 'lucide-react'
+import type { SearchMatching } from '@/lib/search-matching'
 import SearchFilterRow from './SearchFilterRow'
 import { t } from '@/lib/i18n'
 import { morphologyLabel } from '@/lib/quran'
@@ -189,32 +190,45 @@ function FilterGroup({ title, icon: Icon, summary, children, research = false }:
   </section>
 }
 
-export function SearchWorkspaceSettings({ config, onConfig, onMatching, partial, matching, actions, explicitLogic }: WorkspaceConfigProps & {
-  onMatching: (change: { orderedWords?: boolean; spellingSensitive?: boolean }) => void
-  explicitLogic?: boolean; partial: MatchingPreference; matching: (MatchingPreference & { icon: SearchSettingIcon })[]; actions: ReactNode
+export function SearchWorkspaceSettings({ matching, onMatching, quick = false, textMode, disableOrder, actions }: {
+  matching: SearchMatching
+  onMatching: (change: Partial<SearchMatching>) => void
+  quick?: boolean
+  textMode: boolean
+  disableOrder?: boolean
+  actions?: ReactNode
 }) {
-  const cooccurrence = config.cooccurrence ?? 'verse'
   const desktop = useReaderDesktop()
+  const cooccurrence = matching.cooccurrence ?? 'verse'
+  const switches = [
+    { icon: ScanText, label: t('ui.5105840a21'), checked: matching.includePartial, disabled: !textMode,
+      onChange: (includePartial: boolean) => onMatching({ includePartial }) },
+    { icon: Sprout, label: t('search.acceptRoots'), checked: matching.includeRoots, disabled: !textMode,
+      onChange: (includeRoots: boolean) => onMatching({ includeRoots }) },
+    { icon: SpellCheck2, setting: 'spelling' as const, label: t('searchP3.spellingSensitive'), help: t('search.spellingHelp'),
+      checked: !matching.spellingSensitive, disabled: !textMode, onChange: (accept: boolean) => onMatching({ spellingSensitive: !accept }) },
+    { icon: ListOrdered, setting: 'order' as const, label: t('searchP3.orderedWords'), checked: matching.orderedWords, disabled: disableOrder,
+      onChange: (orderedWords: boolean) => onMatching({ orderedWords }) },
+    { icon: Space, label: t('quickSearch.allowWordGaps'), checked: matching.allowWordGaps ?? true, disabled: disableOrder,
+      onChange: (allowWordGaps: boolean) => onMatching({ allowWordGaps }) },
+    { icon: SpellCheck, label: t('ui.8a8b5ac72e'), help: t('search.typoHelp'), checked: matching.includeNear && !matching.spellingSensitive,
+      disabled: !textMode || matching.spellingSensitive, onChange: (includeNear: boolean) => onMatching({ includeNear }) },
+  ]
   const fields = <>
     <section data-phase3-cooccurrence>
       <h3><Layers3 size={16} aria-hidden="true" />{t('searchP3.matchWithin')}</h3>
       <div className="reader-display-modes" role="group" aria-label={t('searchP3.matchWithin')}>
         {matchUnits.map(([unit, key]) => <button type="button" key={unit} data-phase3-unit={unit}
-          aria-pressed={cooccurrence === unit} onClick={() => onConfig({ ...config, cooccurrence: unit })}>
+          aria-pressed={cooccurrence === unit} onClick={() => onMatching({ cooccurrence: unit })}>
           {t(key)}
         </button>)}
       </div>
     </section>
-    <SearchSettingToggle {...partial} icon={ScanText} />
-    <SearchSettingToggle setting="spelling" help={t('search.spellingHelp')} icon={SpellCheck2} label={t('searchP3.spellingSensitive')} checked={!!config.spellingSensitive}
-      onChange={checked => onMatching({ spellingSensitive: checked })} />
-    <SearchSettingToggle setting="order" icon={ListOrdered} label={t('searchP3.orderedWords')} checked={!!config.orderedWords} disabled={explicitLogic || config.relation !== 'all'}
-      onChange={checked => onMatching({ orderedWords: checked })} />
-    {matching.map(preference => <SearchSettingToggle key={preference.label} {...preference} />)}
+    {switches.map(item => <SearchSettingToggle key={item.label} {...item} />)}
     {actions}
   </>
-  if (!desktop) return <SearchSettingsMenu>{fields}</SearchSettingsMenu>
-  const enabled = [partial.checked, config.spellingSensitive, config.orderedWords, ...matching.map(item => item.checked)].filter(Boolean).length
+  if (quick || !desktop) return <SearchSettingsMenu quick={quick}>{fields}</SearchSettingsMenu>
+  const enabled = switches.filter(item => item.checked).length
   const unit = matchUnits.find(([value]) => value === cooccurrence) ?? matchUnits[0]
   return <div data-phase3-settings>
     <FilterGroup title={t('searchP3.settings')} icon={Settings2} summary={[t(unit[1]), enabled && t('searchP3.activeFilters', { count: enabled })].filter(Boolean).join(' · ')}>
@@ -324,11 +338,6 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
   </section>
   if (desktop) return <div className="phase3-controls" data-phase3-controls>
     <div className="phase3-options">
-      <FilterGroup title={t('ui.702b74fe3e')} icon={Sprout} summary={t(includeRoots ? 'searchP3.rootsOn' : 'searchP3.rootsOff')}>
-        <button type="button" className="chip" data-phase3-roots aria-pressed={includeRoots} onClick={onRoots}>
-          {includeRoots && <Check size={15} />}{t('ui.099da0d424')}
-        </button>
-      </FilterGroup>
       {multipleWords && <div data-phase3-relation>
         <FilterGroup title={t('searchP3.relation')} icon={ListChecks} summary={t(`searchP3.relation.${config.relation}`)}>
           {relationOptions}

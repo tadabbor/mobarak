@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "ئوخشاش تومۇرلۇقلار",
+  "search.shareLink": "ئىزدەش ئۇلانمىسى",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "سۆز ياكى تېزلەتمە · مبارک، ق ٤",
   "settings.training": "ئۆگىنىش",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "ئىبارە",
   "searchP3.matchWithin": "بارلىق سۆزلەر ماس كېلىدىغان دائىرە",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "ئىملاسى دەل ماس كەلسۇن",
+  "searchP3.spellingSensitive": "ھەرپلەرنىڭ ئوخشىمىغان شەكىللىرى",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

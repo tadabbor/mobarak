@@ -1,5 +1,9 @@
 const { expect, test } = require('@playwright/test');
 const labels = require('../../src/messages/fa.json');
+const rootControl = page => page.viewportSize().width >= 1024
+  ? page.locator('[data-phase3-settings]').getByRole('switch', {name: labels['search.acceptRoots']})
+  : page.locator('[data-phase3-roots]');
+const rootAttribute = page => page.viewportSize().width >= 1024 ? 'aria-checked' : 'aria-pressed';
 
 test.skip(process.env.SEARCH_AND_GO_PHASE_3_E2E !== '1', 'Run against the Search and Go Phase 3 preview.');
 
@@ -93,6 +97,7 @@ test('empty search stays active after blur and clear until Browse is chosen', as
 });
 
 test('live history saves viewed searches on clear and browser Back, and Enter confirms immediately', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mushaf.quick-search-matching.v1', JSON.stringify({allowWordGaps:true})));
   await page.goto('/s/48');
   const trigger = page.locator('.reader-surah-link');
   await trigger.click();
@@ -290,7 +295,7 @@ test('a shared search restores its scoped results and preserves sort changes aft
   await expect(controls.locator('[data-phase3-relation]')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get('rel')).toBe('any');
   await expandFilters(controls.locator('[data-phase3-more]'));
-  await expect(controls.locator('[data-phase3-roots]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(rootControl(page)).toHaveAttribute(rootAttribute(page), 'false');
 
   const sort = panel.locator('.search-results-summary [data-phase3-sort]');
   const sortChip = sort.locator('summary');
@@ -365,9 +370,9 @@ test('return restores the original current-surah scope and same-root setting aft
   await scope.getByRole('tab', { name: labels['searchP3.scopeTab.single'], exact: true }).click();
   await scope.locator('summary').click();
   await expandFilters(controls.locator('[data-phase3-more]'));
-  const roots = controls.locator('[data-phase3-roots]');
+  const roots = rootControl(page);
   await roots.click();
-  await expect(roots).toHaveAttribute('aria-pressed', 'true');
+  await expect(roots).toHaveAttribute(rootAttribute(page), 'true');
 
   const selected = panel.locator('[data-search-address="20:114"]').getByRole('button');
   await selected.click({ timeout: 20_000 });
@@ -384,7 +389,7 @@ test('return restores the original current-surah scope and same-root setting aft
   expect(params.get('scope')).toBe('single');
   await expect(selected).toHaveAttribute('aria-current', 'true', { timeout: 20_000 });
   expect((await addresses(panel)).every(address => address.startsWith('20:'))).toBe(true);
-  await expect((await showControls(page)).locator('[data-phase3-roots]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(rootControl(page)).toHaveAttribute(rootAttribute(page), 'true');
 });
 
 test('search docks the filters beside desktop results and restores inline controls on mobile', async ({ page }) => {
@@ -435,8 +440,8 @@ test('a named context jumps to its reading range and استجابت finds the re
   await expect(page).toHaveURL(/\/s\/20\/a\/24$/);
   await readerSearch.click();
   await field.fill('استجابت');
-  const roots = surface.locator('[data-phase3-roots]');
-  if (await roots.getAttribute('aria-pressed') === 'false') await roots.click();
+  const roots = rootControl(page);
+  if (await roots.getAttribute(rootAttribute(page)) === 'false') await roots.click();
   await expect(surface.locator('[data-search-address="2:186"]')).toBeVisible();
 });
 
@@ -468,10 +473,10 @@ test('search settings travel with the query while research visibility remains a 
   const surface = page.locator('[data-search-workspace]');
   const settings = surface.locator('[data-phase3-settings]');
   await expect(surface.locator(page.viewportSize().width>=1024?'.search-filter-pane [data-phase3-settings]':'.search-page-input [data-phase3-settings]')).toBeVisible();
-  await expect(surface.locator('.phase3-options [data-phase3-roots]')).toBeVisible();
+  await expect(rootControl(page)).toBeVisible();
   if(page.viewportSize().width<1024) await settings.locator('summary').click();
   const translation = settings.getByRole('switch', { name: labels['ui.2d6258b160'] });
-  await expect(translation.locator('..').locator('svg')).toHaveAttribute('viewBox', '0 0 512 512');
+  await expect(translation).toHaveCount(0);
   await expect(settings.getByRole('switch', { name: labels['ui.5105840a21'] })).toBeVisible();
   await expect(settings.getByRole('switch', { name: labels['ui.8a8b5ac72e'] })).toBeVisible();
   await settings.locator('[data-phase3-unit="surah"]').click();
@@ -483,7 +488,7 @@ test('search settings travel with the query while research visibility remains a 
   await page.reload();
   if(page.viewportSize().width<1024) await settings.locator('summary').click();
   await expect(settings.locator('[data-phase3-unit="surah"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(settings.locator('[data-phase3-spelling]')).toHaveAttribute('aria-checked', 'true');
+  await expect(settings.locator('[data-phase3-spelling]')).toHaveAttribute('aria-checked', 'false');
   if(page.viewportSize().width<1024) await settings.locator('summary').click();
   await expandFilters(surface.locator('[data-phase3-more]'));
   await expect(surface.locator('[data-phase3-research]')).toBeVisible();
@@ -510,7 +515,7 @@ test('search aligns its rows and cards and keeps features only when the query is
     await expect(async () => {
       const [a, b, features, card, roots, sort] = await Promise.all([
         header.first().boundingBox(), surface.locator('.search-page-input').boundingBox(), research.boundingBox(), firstCard.boundingBox(),
-        surface.locator('[data-phase3-roots]').boundingBox(), surface.locator('[data-phase3-sort] summary').boundingBox(),
+        rootControl(page).boundingBox(), surface.locator('[data-phase3-sort] summary').boundingBox(),
       ]);
       const left = Math.min(a.x, b.x);
       const right = Math.max(a.x + a.width, b.x + b.width);
@@ -732,13 +737,19 @@ test('desktop search offers the scope, roots and guide before entering text', as
   await page.setViewportSize({width:1357,height:917})
   await page.goto('/q?at=2&scope=all&rel=all&sort=mushaf')
   const pane = page.locator('.search-filter-pane')
-  await expect(pane.locator('[data-phase3-roots]')).toBeVisible()
+  await expect(rootControl(page)).toBeVisible()
   await pane.locator('[data-phase3-scope] summary').click()
   await expect(pane.locator('.phase3-scope-tabs')).toBeVisible()
   await pane.locator('[data-phase3-scope] summary').click()
-  await pane.locator('.filter-guide > summary').click()
+  await expect(pane.locator('[data-phase3-roots]')).toHaveCount(0)
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', {value: async data => { window.shared = data.url }}))
+  await pane.getByRole('button', {name: labels['search.shareLink']}).click()
+  await expect.poll(() => page.evaluate(() => window.shared)).toContain('/q?')
+  await pane.locator('.search-pane-footer > button').click()
   await expect(pane.locator('.search-guide-examples').first()).toBeVisible()
   await expect(page.locator('.search-and-go-header > button .lucide-arrow-right')).toBeVisible()
+  await pane.locator('.filter-guide > button').click()
+  await expect(rootControl(page)).toBeVisible()
 })
 
 test('نحل ۳ offers both verse and context in quick and advanced navigation', async ({page}) => {
@@ -765,8 +776,12 @@ test('shared matching settings, root chip and summary translation follow the sam
   await page.locator('.reader-quick-search-trigger').click();
   const quick = page.locator('.quick-surah-search');
   const menu = quick.locator('.quick-search-settings');
-  const roots = region => region.getByRole('switch', { name: labels['ui.702b74fe3e'], exact: true });
+  const roots = region => region.getByRole('switch', { name: labels['search.acceptRoots'], exact: true });
   await menu.locator('summary').click();
+  await expect(menu.locator('[data-phase3-unit]')).toHaveCount(3);
+  await expect(menu.getByRole('switch').nth(1)).toHaveAccessibleName(labels['search.acceptRoots']);
+  await expect(menu.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'true');
+  await expect(menu.getByRole('switch', {name:labels['quickSearch.allowWordGaps']})).toHaveAttribute('aria-checked','true');
   await roots(menu).click();
   await menu.locator('summary').click();
   await quick.getByRole('searchbox').fill('تواصی');
@@ -784,7 +799,7 @@ test('shared matching settings, root chip and summary translation follow the sam
   const settings = surface.locator('[data-phase3-settings]');
   await settings.locator('summary').click();
   await expect(roots(settings)).toHaveAttribute('aria-checked', 'false');
-  await expect(settings.getByRole('switch', {name: labels['ui.2d6258b160']})).toHaveAttribute('aria-checked', 'true');
+  await expect(settings.getByRole('switch', {name: labels['ui.2d6258b160']})).toHaveCount(0);
   await roots(settings).click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await settings.locator('[data-phase3-spelling]').click();
@@ -793,7 +808,7 @@ test('shared matching settings, root chip and summary translation follow the sam
   await page.locator('.reader-quick-search-trigger').click();
   await menu.locator('summary').click();
   await expect(roots(menu)).toHaveAttribute('aria-checked', 'true');
-  await expect(menu.getByRole('switch', { name: labels['searchP3.spellingSensitive'] })).toHaveAttribute('aria-checked', 'true');
+  await expect(menu.getByRole('switch', { name: labels['searchP3.spellingSensitive'] })).toHaveAttribute('aria-checked', 'false');
 });
 
 test('fresh multiword searches find spending and provision when roots are enabled', async ({page}) => {
@@ -801,9 +816,15 @@ test('fresh multiword searches find spending and provision when roots are enable
   await page.locator('.reader-surah-link').click();
   const surface = page.locator('[data-search-workspace]');
   await surface.getByRole('combobox').fill('انفاق رزق');
-  const roots = surface.locator('[data-phase3-roots]');
-  await expect(roots).toHaveAttribute('aria-pressed', 'false');
+  const roots = rootControl(page);
+  await expect(roots).toHaveAttribute(rootAttribute(page), 'false');
   await roots.click();
+  const settings = surface.locator('[data-phase3-settings]');
+  if (page.viewportSize().width < 1024) await settings.locator('summary').click();
+  const gaps = settings.getByRole('switch', { name: labels['quickSearch.allowWordGaps'] });
+  await expect(gaps).toHaveAttribute('aria-checked', 'false');
+  await expect(settings.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'false');
+  await gaps.click();
   const match = surface.locator('[data-search-address="2:3"] [data-search-match]');
   await expect.poll(async () => (await match.allTextContents()).join(' ').replace(/[\p{M}ـ]/gu, ''), {timeout: 20000})
     .toBe('رزقنهم ينفقون');

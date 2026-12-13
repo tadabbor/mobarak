@@ -1,5 +1,7 @@
 {
-  "search.spellingHelp": "أمل ≠ امل",
+  "search.acceptRoots": "Xidid-wadaag",
+  "search.shareLink": "Xiriirka raadinta",
+  "search.spellingHelp": "ا أ إ آ · ي ی · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Erey ama marin gaaban · مبارک، ق ٤",
   "settings.training": "Waxbarasho",
@@ -830,7 +832,7 @@
   "searchP3.relationShort.phrase": "Weedh",
   "searchP3.matchWithin": "Isku aaddi dhammaan erayada gudaha",
   "searchP3.orderedWords": "Respect word order",
-  "searchP3.spellingSensitive": "Isku aaddi higgaadda saxda ah",
+  "searchP3.spellingSensitive": "Aqbal qaababka kala duwan ee xarfaha",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",
   "searchP3.lowToHigh": "Low to high",

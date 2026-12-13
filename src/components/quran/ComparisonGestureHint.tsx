@@ -1,4 +1,6 @@
-import { createLucideIcon, type IconNode } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
+import { Info, createLucideIcon, type IconNode } from 'lucide-react'
 import { t } from '@/lib/i18n'
 
 const hand: IconNode = [
@@ -17,10 +19,30 @@ const Hold = createLucideIcon('Hold', [
 
 export default function ComparisonGestureHint() {
   const [tap, hold] = t('ui.a8b5fe8641').split(' · ')
-  return (
-    <p className="flex flex-wrap gap-x-3 gap-y-1 text-[var(--ink-soft)]">
+  const [open, setOpen] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const leave = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setOpen(false), 180)
+  }
+  return <Popover open={open} onOpenChange={next => { clearTimeout(timer.current); setOpen(next) }}>
+    <PopoverTrigger className="icon-btn comparison-info" aria-label={t('ui.a8b5fe8641')}
+      onPointerEnter={event => {
+        if (event.pointerType !== 'mouse') return
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setOpen(true), 350)
+      }}
+      onPointerLeave={event => { if (event.pointerType === 'mouse') leave() }}
+      onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setOpen(true) }}
+      onBlur={() => setOpen(false)}>
+      <Info size={16} aria-hidden="true" />
+    </PopoverTrigger>
+    <PopoverContent role="tooltip" className="grid gap-2 w-fit max-w-[85vw] p-3 text-xs bg-[var(--sheet)] text-[var(--ink)] border-[var(--line)]"
+      onOpenAutoFocus={event => event.preventDefault()} onCloseAutoFocus={event => event.preventDefault()}
+      onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={leave}>
       <span className="inline-flex items-center gap-1"><Tap size={15} aria-hidden="true" />{tap}</span>
       <span className="inline-flex items-center gap-1"><Hold size={15} aria-hidden="true" />{hold}</span>
-    </p>
-  )
+    </PopoverContent>
+  </Popover>
 }

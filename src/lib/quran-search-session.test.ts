@@ -165,7 +165,7 @@ test('morphology groups must share one matched stem and values within a group ar
     morphology: { '1:1': [['قول', 'say', 'I'], ['كتب', 'write', 'II']], '1:2': [['قول', 'say', 'II'], ['كتب', 'write', 'I']] },
   })
   const options = { phase3: { ...phase3, roots: ['قول', 'علم'], lemmas: ['say'], forms: ['II'] } }
-  expect(local('قال كتب', options).map(r => [r.a, r.positions, r.occurrences])).toEqual([[2, [1], [[1]]]])
+  expect(local('قال كتب', options).map(r => [r.a, r.positions, r.occurrences])).toEqual([[2, [1, 2], [[1], [2]]]])
   expect(local('"قال كتب"', options).map(r => [r.a, r.occurrences])).toEqual([[2, [[1, 2]]]])
 })
 
@@ -225,6 +225,21 @@ test('prayer spelling variants do not seed the unrelated فصل root, and facets
     expect(results.some(result => result.s === 2 && result.a === 249)).toBe(false)
     const verse = results.find(result => result.s === 2 && result.a === 153)!
     expect(verse.facetPositions?.map(group => [...new Set(group.map(pos => verse.morphology?.[pos - 1]?.[0]))])).toEqual([['صبر'], ['صلو']])
+  }
+})
+
+test('a lemma filter preserves the other query term and excludes nonmatching verses', () => {
+  const options = { includeRoots: true, includePartial: true, phase3 }
+  const hits = search('صبر صلاه', options)
+  const verse = hits.find(hit => hit.s === 2 && hit.a === 153)!
+  const lemma = verse.morphology![verse.facetPositions![0].at(-1)! - 1][1]!
+  const filtered = search('صبر صلاه', { ...options, phase3: { ...phase3, lemmas: [lemma] } })
+  expect(filtered.length).toBeLessThan(hits.length)
+  expect(filtered.length).toBeGreaterThan(0)
+  for (const hit of filtered) {
+    expect(hit.facetPositions![0].map(pos => hit.morphology![pos - 1][1])).toContain(lemma)
+    expect(hit.facetPositions![1].map(pos => hit.morphology![pos - 1][0])).toContain('صلو')
+    expect(hit.positions).toEqual(expect.arrayContaining(hit.facetPositions!.flat()))
   }
 })
 

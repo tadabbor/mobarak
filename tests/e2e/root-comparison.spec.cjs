@@ -515,3 +515,20 @@ test('comparison sort and filter menus cover the results timeline', async ({page
   await panel.locator('summary').click();
  }
 });
+
+test('comparison gesture help appears on demand and closes on Escape or outside click',async({page})=>{
+ await setup(page,'night');
+ await page.goto('/r/s/20?from=1-8&to=127-135');
+ const info=page.locator('.comparison-info');
+ const hint=page.getByRole('tooltip');
+ await expect(info).toBeVisible();
+ await expect(hint).toBeHidden();
+ await info.hover();
+ await expect(hint.locator('span')).toHaveCount(2);
+ await page.keyboard.press('Escape');
+ await expect(hint).toBeHidden();
+ await info.click();
+ await expect(hint).toBeVisible();
+ await page.mouse.click(10,10);
+ await expect(hint).toBeHidden();
+});

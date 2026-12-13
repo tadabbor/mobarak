@@ -325,6 +325,24 @@ export default function Home() {
     return () => el.removeEventListener('wheel', h)
   }, [meta, setScale])
 
+  useEffect(() => {
+    const find = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+          !(event.ctrlKey || event.metaKey) || (event.code !== 'KeyF' && event.key.toLowerCase() !== 'f')) return
+      if (document.querySelector('[role="dialog"]:not([hidden])')) return
+      const toolbar = document.querySelector('.reader-toolbar:not([inert])')
+      const trigger = toolbar?.querySelector<HTMLButtonElement>('.reader-quick-search-trigger')
+      const field = toolbar?.querySelector<HTMLInputElement>('.quick-surah-search input[type="search"]')
+      if (!trigger && !field) return
+      event.preventDefault()
+      trigger?.click()
+      field?.focus()
+      field?.select()
+    }
+    window.addEventListener('keydown', find)
+    return () => window.removeEventListener('keydown', find)
+  }, [])
+
   const goPage = useCallback((p: number, commit?: CommitReadingJump) => {
     const destination = clamp(p, 1, 604)
     if (mode === 'flow') {
@@ -755,12 +773,12 @@ export default function Home() {
               {singleVisibleRoot ? <button className="chip" disabled={!canRevealComparisonRoots} aria-label={canRevealComparisonRoots ? t("ui.8ecef9ea93") : undefined}
                 onClick={comparison.revealAll}>{t("ui.52a86c5c98")}{' '}{singleVisibleRoot.split('').join(' ')}{canRevealComparisonRoots && ' ×'}</button>
                 : mutedComparisonRoots.size > 0 ? <button className="chip" aria-label={t("ui.e0b2c3ffe6")} onClick={comparison.revealAll}>{toFa(mutedComparisonRoots.size)}{' '}{t("ui.5277283f26")}</button> : <span>{t("ui.fbd767126d")}</span>}
+              <ComparisonGestureHint />
             </div>
             <div className="mr-auto flex items-center gap-3" dir="ltr">
               <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" aria-label={t("ui.36fdc8888e")} onClick={() => { comparison.closeSheet(); comparison.dismiss(); route.leaveRelation(); if (!wideReader) setSel(null) }}><X size={22} aria-hidden="true" /></button>
             </div>
           </div>
-          <ComparisonGestureHint />
         </div>
       )}
           <QuranClipboard root={mainRef} meta={meta} />

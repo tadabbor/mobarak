@@ -254,6 +254,34 @@ export function createSearchSession(corpus: SearchCorpus) {
       }
       return matches.length
     })
+    const groups = [phase.roots, phase.lemmas, phase.forms]
+    const hasFacets = groups.some(group => group.length)
+    const peers = new Set<number>()
+    const accepts = (id: string, result: QuranSearchResult, pos: number) =>
+      (result.parts[pos] & 2) && groups.every((values, column) => {
+        const stem = corpus.morphology[id]?.[pos - 1]
+        const value = stem?.[column] ?? (column === 2 && stem && unrecordedSearchForm)
+        return !values.length || !!value && values.includes(value)
+      })
+    // Only constrain terms that can supply a selected stem. Run this before
+    // grouping so unrelated terms cannot qualify a verse on their own.
+    if (hasFacets && clauses.length > 1 && phase.relation === 'all') {
+      const owners = new Set<number>()
+      for (const [id, matches] of hits) for (const { result, clause } of matches) {
+        if (result.positions.some(pos => accepts(id, result, pos))) owners.add(clause)
+      }
+      // A shared form can match several terms. Preserve the existing OR
+      // semantics for that case instead of requiring it on every term.
+      if (owners.size === 1) {
+        for (const [id, matches] of hits) {
+          const kept = matches.filter(({ result, clause }) =>
+            !owners.has(clause) || result.positions.some(pos => accepts(id, result, pos)))
+          if (kept.length) hits.set(id, kept)
+          else hits.delete(id)
+        }
+      }
+      if (owners.size) clauses.forEach((_, index) => { if (!owners.has(index)) peers.add(index) })
+    }
     const broader = phase.relation === 'all' && clauses.length > 1 ? phase.cooccurrence : undefined
     const memberships = new Map<string, { descriptor: SearchCooccurrenceGroup; clauses: Set<number>; matches: ClauseMatch[] }>()
     const groupsByRange = new Map<string, { descriptor: SearchCooccurrenceGroup; clauses: Set<number>; matches: ClauseMatch[] }>()
@@ -275,8 +303,6 @@ export function createSearchSession(corpus: SearchCorpus) {
     const orderApplies = ordered && clauses.length > 1
     const orderedGroups = orderApplies ? new Map([...groupsByRange.values()].map(group =>
       [group, orderedOccurrences(group.matches, clauses.length, verseStride)])) : undefined
-    const groups = [phase.roots, phase.lemmas, phase.forms]
-    const hasFacets = groups.some(group => group.length)
     let documents = 0
     let corpusLength = 0
     const useRelevance = phase.sorts[0] === 'relevance'
@@ -294,6 +320,7 @@ export function createSearchSession(corpus: SearchCorpus) {
         : orderedOccurrences(matches, clauses.length, verseStride)
       let strongest = orderedHits ? matches.find(match => orderedHits.has(match))?.result : matches[0].result
       if (!strongest) continue
+      let matchingFacet = false
       const parts: Record<number, number> = {}
       const occurrences = new Map<string, number[]>()
       const facets = Array.from({ length: facetCount }, () => new Set<number>())
@@ -304,12 +331,9 @@ export function createSearchSession(corpus: SearchCorpus) {
         if (orderedHits && !orderedSpans?.length) continue
         const candidatePositions = orderedSpans ? [...new Set(orderedSpans.flat())] : result.positions
         if (result.score < strongest.score) strongest = result
-        const metadata = corpus.morphology[id]
-        const positions = hasFacets ? candidatePositions.filter(pos => (result.parts[pos] & 2) && groups.every((values, column) => {
-          const stem = metadata?.[pos - 1]
-          const value = stem?.[column] ?? (column === 2 && stem && unrecordedSearchForm)
-          return !values.length || !!value && values.includes(value)
-        })) : candidatePositions
+        const positions = hasFacets && !peers.has(clause)
+          ? candidatePositions.filter(pos => accepts(id, result, pos)) : candidatePositions
+        if (!peers.has(clause) && positions.length) matchingFacet = true
         const retained = new Set(positions)
         const clauseFacets = result.facetPositions ?? (clauses[clause].exact && !isText
           ? clauses[clause].text.split(' ').map((_, offset) => spansFor(result).map(span => span[offset]))
@@ -334,7 +358,7 @@ export function createSearchSession(corpus: SearchCorpus) {
           weights.set(term, Math.max(weights.get(term) ?? 0, weight))
         }
       }
-      if (!occurrences.size) continue
+      if (!occurrences.size || (peers.size && !matchingFacet && !group)) continue
       let relevance = 0
       if (useRelevance) {
         const positions = orderedHits

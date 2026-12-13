@@ -191,3 +191,15 @@ for (const theme of ['paper','night']) test('quick search swaps only the microph
  await back.click();
  await expect(page.locator('.reader-quick-search-trigger')).toBeVisible();
 });
+
+test('Ctrl+F opens quick search and selects the current query on repeat',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('mubarak.ui-language.v1','fa'));
+ await page.goto('/s/20/a/1');
+ await expect(page.locator('.reader-quick-search-trigger')).toBeVisible();
+ await page.keyboard.press('Control+f');
+ const input=page.locator('.quick-surah-search input[type=search]');
+ await expect(input).toBeFocused();
+ await input.fill('مبارک');
+ await page.keyboard.press('Control+f');
+ expect(await input.evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd))).toBe('مبارک');
+});

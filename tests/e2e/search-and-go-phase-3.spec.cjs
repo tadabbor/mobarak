@@ -716,3 +716,26 @@ test('wide navigation leaves the reader and quick-search return usable beside it
   await expect.poll(async () => (await panel.boundingBox()).width).toBeGreaterThan(1190);
   expect(await input.evaluate(element => element === document.activeElement)).toBe(true);
 });
+
+test('filtering صابر keeps prayer highlighted in the same verse', async ({page}) => {
+  await page.goto('/q?q=صبر++صلاه&at=2&h=0&scope=all&rel=all&sort=mushaf&fl=SaAbir')
+  const verse = page.locator('[data-search-address="2:153"]')
+  await expect(verse).toBeVisible({timeout:20000})
+  const matches = await verse.locator('[data-search-match]').allTextContents()
+  const stems = matches.map(text => text.replace(/\p{M}|ـ/gu, ''))
+  expect(stems.some(text => /صا?بر/.test(text))).toBe(true)
+  expect(stems.some(text => text.includes('صل'))).toBe(true)
+})
+
+test('desktop search offers the scope, roots and guide before entering text', async ({page}) => {
+  await page.setViewportSize({width:1357,height:917})
+  await page.goto('/q?at=2&scope=all&rel=all&sort=mushaf')
+  const pane = page.locator('.search-filter-pane')
+  await expect(pane.locator('[data-phase3-roots]')).toBeVisible()
+  await pane.locator('[data-phase3-scope] summary').click()
+  await expect(pane.locator('.phase3-scope-tabs')).toBeVisible()
+  await pane.locator('[data-phase3-scope] summary').click()
+  await pane.locator('.filter-guide > summary').click()
+  await expect(pane.locator('.search-guide-examples').first()).toBeVisible()
+  await expect(page.locator('.search-and-go-header > button .lucide-arrow-right')).toBeVisible()
+})

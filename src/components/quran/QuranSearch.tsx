@@ -431,7 +431,9 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const matchingOptions = matchingPreferences.map(({ label, checked, disabled, onChange }) =>
     <label className="choice-row" key={label}><input type="checkbox" checked={checked} disabled={disabled}
       onChange={event => onChange(event.target.checked)} />{label}</label>)
-  const controls = phase3 && valid && <SearchPhase3Controls
+  const workspaceScope = <SearchWorkspaceScope meta={meta} currentSurah={currentSurah} selection={{ variant: scopeVariant, surahs }}
+            onScope={changeWorkspaceScope} counts={scopeCounts} countsError={!!activeScopeAnswer?.error} onCountsActive={setCountsActive} />
+  const controls = phase3 && (desktop || valid) && <SearchPhase3Controls
         query={query} explicitLogic={explicitLogic} identity={JSON.stringify([query, surahs, mode, config.relation, config.cooccurrence, config.spellingSensitive, config.orderedWords, includeRoots, includePartial, includeNear])}
         config={config}
         results={answerKey === engineKey && !busy ? rawResults : emptyResults} includeRoots={includeRoots} onRoots={toggleRoots} onConfig={setConfig}
@@ -501,8 +503,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         </>}</div>
         {!phase3 && !busy && !error && valid && results.length > 0 && <span className="search-results-position" data-current-result={Math.min(currentResult, results.length)} data-total-results={results.length} aria-live="off">{t('search.resultPosition', { current: Math.min(currentResult, results.length), total: results.length })}</span>}
         {phase3 && <div className="phase3-result-controls">
-          <SearchWorkspaceScope meta={meta} currentSurah={currentSurah} selection={{ variant: scopeVariant, surahs }}
-            onScope={changeWorkspaceScope} counts={scopeCounts} countsError={!!activeScopeAnswer?.error} onCountsActive={setCountsActive} />
+          {workspaceScope}
           <SearchWorkspaceSort config={config} onConfig={setConfig} />
         </div>}
       </div>
@@ -529,7 +530,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       </>}
   </>
   const settings = phase3 && unified?.settingsHost
-    ? createPortal(<>{sideFilters && unified.run && controls}<SearchWorkspaceSettings explicitLogic={explicitLogic} config={config} onConfig={setConfig}
+    ? createPortal(<>{sideFilters && controls}{sideFilters && !unified.run && <div className="empty-search-scope">{workspaceScope}</div>}<SearchWorkspaceSettings explicitLogic={explicitLogic} config={config} onConfig={setConfig}
       partial={matchingPreferences[0]} matching={[
         { ...matchingPreferences[1], icon: SpellCheck },
         { icon: IconTranslate, label: t('ui.2d6258b160'), checked: showTranslation, onChange: setShowTranslation },

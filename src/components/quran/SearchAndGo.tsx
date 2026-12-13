@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, MousePointer2, Search } from 'lucide-react'
+import SearchGuide from './SearchGuide'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { parseProfessionalQuery } from '@/lib/professional-query'
@@ -218,11 +219,15 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
       <div className="search-and-go-shell">
         {wide && !compact && <aside className="search-filter-pane nice-scroll" aria-label={t('searchP3.settings')}>
           <div className="filter-host" ref={setSettingsHost} />
+          <details className="filter-guide">
+            <summary><BookOpen size={17} aria-hidden="true" />{t('searchAndGo.help')}</summary>
+            <SearchGuide onExample={complete} />
+          </details>
         </aside>}
         <DialogTitle className="sr-only">{searchLabel}</DialogTitle>
         <header className="search-and-go-header">
           {!(wide && compact) && <button type="button" ref={back} title={t('ui.685e0d6bc0')} className="icon-btn" aria-label={t('ui.685e0d6bc0')}
-            onClick={onClose}>{wide ? <BookOpen size={20} /> : <BackIcon size={20} aria-hidden="true" />}</button>}
+            onClick={onClose}>{<BackIcon size={20} aria-hidden="true" />}</button>}
           <div className="search-page-input">
             <Search size={19} aria-hidden="true" onClick={() => field.current?.focus()} />
             <DictationInput inlineControls {...selection.inputProps}

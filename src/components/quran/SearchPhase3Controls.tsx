@@ -332,8 +332,8 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
           {relationOptions}
         </FilterGroup>
       </div>}
-      <FilterGroup title={t('searchP3.research')} icon={Tags} research
-        summary={activeFilters ? t('searchP3.activeFilters', { count: activeFilters }) : undefined}>{research}</FilterGroup>
+      {query.trim() && <FilterGroup title={t('searchP3.research')} icon={Tags} research
+        summary={activeFilters ? t('searchP3.activeFilters', { count: activeFilters }) : undefined}>{research}</FilterGroup>}
     </div>
   </div>
   return <div className="phase3-controls" data-phase3-controls onKeyDown={dismissPopup}>

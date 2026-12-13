@@ -149,3 +149,18 @@ test('phase 2 reserves only clear command syntax for destinations', () => {
   expect(isExplicitDestinationQuery('جزاء', [])).toBe(false)
   expect(isExplicitDestinationQuery('سوره: عبارت', [])).toBe(false)
 })
+
+test('named numbers offer the matching context alongside the default verse in both search layouts', () => {
+  const verse = { kind: 'verse', s: 16, a: 3 }
+  const context = { kind: 'context', s: 16, index: 3, from: 33, to: 40 }
+  for (const compact of [false, true]) {
+    const suggest = (input: string) => destinationSuggestions(meta, input, 20, { compact })
+    const options = suggest('نحل ۳')
+    expect(options.map(item => item.destination)).toEqual([verse, context])
+    expect(activeDestinationIndex(options)).toBe(0)
+    expect(activeDestinationIndex(options, 1)).toBe(1)
+    expect(suggest('نحل سیاق ۳').map(item => item.destination)).toEqual([context])
+    expect(suggest('نحل:۳').map(item => item.destination)).toEqual([verse])
+    expect(suggest('نحل ۱۲۸').map(item => item.destination.kind)).toEqual(['verse'])
+  }
+})

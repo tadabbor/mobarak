@@ -32,7 +32,7 @@ function findSurah(meta: Meta, query: string) {
 }
 /** A named surah plus an ayah number, in either order. Exact names/aliases
  * avoid turning arbitrary text ending in a number into a reading command. */
-function namedAyah(meta:Meta,input:string):Destination|null {
+function namedAyah(meta:Meta,input:string):Extract<Destination, { kind: 'verse' }>|null {
   const value=commandText(input)
   const forward=value.match(/^([^\d،,]+?)\s*[،,]?\s*(\d+)$/)
   const reverse=value.match(/^(\d+)\s*[،,]?\s*([^\d،,]+)$/)
@@ -115,7 +115,8 @@ export type DestinationSuggestion = { destination: Destination; label: string; e
 /** Return only the option that is visibly active and can be confirmed. */
 export function activeDestinationIndex(options: readonly DestinationSuggestion[], selected?: number) {
   if (selected !== undefined) return Number.isInteger(selected) && options[selected] ? selected : -1
-  return options.length === 1 && options[0].exact ? 0 : -1
+  // A named verse stays the default when its context is offered as an alternative.
+  return options[0]?.exact && (options.length === 1 || options[0].destination.kind === 'verse') ? 0 : -1
 }
 
 export function stepDestinationIndex(current: number, count: number, direction: 1 | -1) {
@@ -140,7 +141,12 @@ export function destinationSuggestions(meta: Meta, input: string, currentSurah: 
   const command=jumpCommand(value)
   if(!command){
     const named=namedAyah(meta,value)
-    if(named)return [{destination:named,label:label(named),exact:true}]
+    if (named) {
+      const options: DestinationSuggestion[] = [{ destination: named, label: label(named), exact: true }]
+      const context = resolveDestination(meta, 'context', String(named.a), named.s)
+      if (context) options.push({ destination: context, label: label(context) })
+      return options
+    }
   }
   if (command || /[:：/]/.test(value)) {
     const destination = resolveDestination(meta, /[:：/]/.test(value) ? 'verse' : 'surah', value, currentSurah)

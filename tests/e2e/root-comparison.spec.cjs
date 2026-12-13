@@ -258,6 +258,8 @@ test('comparison ranges fit the drawer, reset independently and share a reader c
  const [label, control]=await Promise.all([band.boundingBox(),reopen.boundingBox()]);
  expect(control.x).toBeGreaterThan(label.x+label.width);
  await expect(reopen.locator('.lucide-chevron-right')).toBeVisible();
+ await expect(page.locator('.lucide-tap')).toBeHidden();
+ await page.locator('.comparison-info').click();
  await expect(page.locator('.lucide-tap')).toBeVisible();
  await expect(page.locator('.lucide-hold')).toBeVisible();
  expect(Math.abs(label.y+label.height/2-control.y-control.height/2)).toBeLessThan(3);

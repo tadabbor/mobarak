@@ -70,7 +70,7 @@ export default function Home() {
   // Presentation preferences (theme, translation, scale, bookmarks, pins) and
   // their mushaf.* persistence live in useReaderPresentation.
   const presentation = useReaderPresentation()
-  const { showTrans, setShowTrans, theme, setTheme, translator, setTranslator, bookmarks, setBookmarks, pinnedSurahs, setPinnedSurahs } = presentation
+  const { showTrans, setShowTrans, theme, translator, setTranslator, bookmarks, setBookmarks, pinnedSurahs, setPinnedSurahs } = presentation
   const [recentSurahs, setRecentSurahs] = useState<number[]>(() => readStored('mushaf.recent-surahs', []))
   const [drawerView, setDrawerView] = useState<'navigation' | 'tools' | null>(null)
   // Browsing beside the reader does not add a search entry to reading history.
@@ -875,7 +875,6 @@ export default function Home() {
           onOpenSettings={() => { setDrawerView(null); setSettingsOpen(true) }}
           onOpenKeywords={() => showSide('keywords')}
           onOpenComparison={() => { if (!wideReader) setSel(null); showSide('comparison', curSurahN) }}
-          theme={theme}
           translator={translator}
           scale={scale}
           currentSurah={curSurahN}
@@ -884,7 +883,6 @@ export default function Home() {
           onGoSurah={n=>{setDesktopSurah(n);goSurah(n);writeVerseAddress({s:n,a:1,pos:1})}}
           onGoVerse={(s, a) => goVerse(s, a, 1, 'start')}
           onRemoveBookmark={p => setBookmarks(b => removeBookmark(b, p))}
-          onTheme={setTheme}
           onTranslator={setTranslator}
           onScale={setScale}
         />
@@ -893,7 +891,7 @@ export default function Home() {
         setSettingsOpen(false)
         setDrawerView(null)
         openAdvancedSearch({query, mode:'text', surahs:[]})
-      }} meta={meta} theme={theme} onTheme={setTheme} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
+      }} meta={meta} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
 
       {showComparison && (
         <RangeComparison key={`${comparisonSurah}:${comparison.entryRevision}`} surahN={comparisonSurah} meta={meta}

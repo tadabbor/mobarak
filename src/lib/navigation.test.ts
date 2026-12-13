@@ -151,8 +151,8 @@ test('phase 2 reserves only clear command syntax for destinations', () => {
 })
 
 test('named numbers offer the matching context alongside the default verse in both search layouts', () => {
-  const verse = { kind: 'verse', s: 16, a: 3 }
-  const context = { kind: 'context', s: 16, index: 3, from: 33, to: 40 }
+  const verse = { kind: 'verse', s: 16, a: 3 } as const
+  const context = { kind: 'context', s: 16, index: 3, from: 33, to: 40 } as const
   for (const compact of [false, true]) {
     const suggest = (input: string) => destinationSuggestions(meta, input, 20, { compact })
     const options = suggest('نحل ۳')

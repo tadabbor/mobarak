@@ -11,7 +11,6 @@ import CopyFormatSettings from './CopyFormatSettings'
 import ReadingScreenSettings from './ReadingScreen'
 import OfflineSettings from './OfflineSettings'
 import DownloadsManager from './DownloadsManager'
-import { IconMoon, IconSun } from './Ornaments'
 import ReaderDisplayControls from './ReaderDisplayControls'
 import type { ReadingMode } from '@/lib/reading-route'
 
@@ -21,8 +20,6 @@ type Tab = 'guide' | 'appearance' | 'language' | 'downloads'
 
 interface Props {
   meta: Meta
-  theme: 'paper' | 'night'
-  onTheme: (theme: 'paper' | 'night') => void
   /** The reader's current view. Owned by useReadingRoute, not by this screen. */
   mode: ReadingMode
   /**
@@ -39,7 +36,7 @@ interface Props {
   onClose: () => void
 }
 
-export default function SettingsScreen({ onExample, meta, theme, onTheme, mode, onMode, translator, onTranslator, scale, onScale, onClose }: Props) {
+export default function SettingsScreen({ onExample, meta, mode, onMode, translator, onTranslator, scale, onScale, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('appearance')
   const tabs: { id: Tab; label: string }[] = [
     { id: 'appearance', label: t('appearance.title') },
@@ -57,9 +54,6 @@ export default function SettingsScreen({ onExample, meta, theme, onTheme, mode, 
     </nav>
     <div className="settings-screen-content nice-scroll">
       {tab === 'appearance' && <div className="settings-stack">
-        <section><h3><>{theme === 'night' ? <IconMoon /> : <IconSun />}</>{t('ui.90ec529f45')}</h3><div className="settings-theme-choices">
-          {(['paper', 'night'] as const).map(item => <button key={item} type="button" aria-pressed={theme === item} onClick={() => onTheme(item)}>{item === 'paper' ? t('ui.a97a005a42') : t('ui.95b1ddc4a1')}</button>)}
-        </div></section>
         <AppearanceColors />
         <ReaderDisplayControls mode={mode} onMode={onMode} scale={scale} onScale={onScale} />
         <ReadingScreenSettings />

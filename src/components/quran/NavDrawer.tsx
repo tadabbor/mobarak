@@ -10,7 +10,7 @@ import CalendarSettings from './CalendarSettings'
 import {TRANSLATION_IDS} from '@/lib/translations'
 import ResourcePicker from './ResourcePicker'
 import {RESOURCES} from '@/lib/resources'
-import { AppearanceColors } from './Appearance'
+import { AppearanceColors, ThemeSelector } from './Appearance'
 import CopyFormatSettings from './CopyFormatSettings'
 import ReadingScreenSettings from './ReadingScreen'
 import UpdateFooter from './UpdateSettings'
@@ -26,7 +26,7 @@ import { APP_NAME } from '@/lib/branding'
 import type { Meta, Translator } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
 import { destinationSuggestions, NAVIGATION_HELP, type Destination } from '@/lib/navigation'
-import { IconClose, IconStar, IconMoon, IconSun, IconBook, IconTranslate, IconSortIndex } from './Ornaments'
+import { IconClose, IconStar, IconBook, IconTranslate, IconSortIndex } from './Ornaments'
 import { ArrowLeft, ArrowRight, ChevronLeft, GitCompareArrows, Info, Settings } from 'lucide-react'
 import { AdvancedSearchIcon } from './ReaderSearchIcon'
 
@@ -43,7 +43,6 @@ interface Props {
   onAdvancedSearch: () => void
   onOpenKeywords: () => void
   onOpenComparison: () => void
-  theme: 'paper' | 'night'
   translator: Translator
   scale: number
   /** current surah number — used to auto-scroll the surah list to the
@@ -56,7 +55,6 @@ interface Props {
   onGoSurah: (n: number) => void   // NEW — fixes flow-mode surah navigation
   onGoVerse: (s: number, a: number) => void
   onRemoveBookmark: (p: number) => void
-  onTheme: (t: 'paper' | 'night') => void
   onTranslator: (t: Translator) => void
   onScale: (s: number) => void
 }
@@ -277,24 +275,7 @@ export default function NavDrawer(props: Props) {
 
           {tab === 'downloads' && <DownloadsManager meta={meta}/>}
           {tab === 'appearance' && <div className="p-4 flex flex-col gap-6">
-              <section>
-                <h3 className="text-sm font-bold mb-3 flex items-center gap-2" style={{ color: 'var(--ink)' }}>
-                  {props.theme === 'night' ? <IconMoon /> : <IconSun />}{t("ui.90ec529f45")}</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['paper', 'night'] as const).map(theme => (
-                    <button key={theme}
-                      className="rounded-xl border py-3 text-sm font-medium transition-all"
-                      style={{
-                        borderColor: props.theme === theme ? 'var(--sage)' : 'var(--line)',
-                        background: props.theme === theme ? 'var(--word-root)' : 'transparent',
-                        color: 'var(--ink)',
-                      }}
-                      onClick={() => props.onTheme(theme)}>
-                      {theme === 'paper' ? t("ui.a97a005a42") : t("ui.95b1ddc4a1")}
-                    </button>
-                  ))}
-                </div>
-              </section>
+              <ThemeSelector />
 
               <AppearanceColors />
               <section>

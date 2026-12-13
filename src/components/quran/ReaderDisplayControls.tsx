@@ -5,6 +5,7 @@ import { t } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import { clampScale, MIN_SCALE, MAX_SCALE } from '@/lib/reader-settings'
 import type { ReadingMode } from '@/lib/reading-route'
+import { ThemeSelector } from './Appearance'
 import { IconTranslate } from './Ornaments'
 
 export interface ReaderDisplayProps {
@@ -29,6 +30,7 @@ export default function ReaderDisplayControls({ mode, onMode, scale, onScale, tr
         </button>)}
       </div>
     </section>
+    <ThemeSelector />
     {translation && <section className="reader-display-translation">
       <span><IconTranslate size={22} />{t('ui.2d6258b160')}</span>
       <button type="button" className="reader-display-switch" role="switch" aria-label={t('ui.2d6258b160')} aria-checked={translation.visible} onClick={() => translation.onChange(!translation.visible)}><span /></button>

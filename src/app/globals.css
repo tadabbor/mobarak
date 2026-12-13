@@ -1256,6 +1256,8 @@ input[type='range'].page-slider::-moz-range-thumb {
 .reader-display-controls h3, .reader-display-translation > span { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 0 0 8px; }
 .reader-display-modes, .filter-group .phase3-relation-options { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .reader-display-modes button { flex: 1; min-height: 32px; border-radius: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; font-size: var(--reader-control-font-size); font-weight: 500; line-height: 1.5; }
+.reader-display-modes.theme-options button { min-width: 0; padding: 4px; overflow-wrap: anywhere; }
+.reader-display-modes.theme-options button:first-child { flex: 1.35; }
 .reader-display-modes button svg { flex-shrink: 0; }
 .reader-display-modes button[aria-pressed="true"] { background: var(--word-root); color: var(--ink); }
 .reader-display-modes button + button { border-inline-start: 1px solid var(--line); }
@@ -1621,9 +1623,6 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .settings-screen-content{flex:1;overflow:auto;padding:1rem;}
 .settings-stack{width:min(100%,46rem);margin-inline:auto;display:flex;flex-direction:column;gap:1.5rem;}
 .settings-stack section>h3,.settings-stack>section>h3{display:flex;align-items:center;gap:.45rem;margin-bottom:.75rem;font-weight:700;font-size:.9375rem;}
-.settings-theme-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;}
-.settings-theme-choices button{min-height:3rem;border:1px solid var(--line);border-radius:.8rem;color:var(--ink);}
-.settings-theme-choices button[aria-pressed="true"]{border-color:var(--sage);background:var(--word-root);color:var(--sage);font-weight:700;}
 .settings-scale{display:flex;align-items:center;justify-content:center;gap:1rem;}
 .settings-scale output{min-width:4rem;text-align:center;}
 /* The hamburger menu has quiet, predictable rows: category first, then one

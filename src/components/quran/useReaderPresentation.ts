@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type SetStateAction } from 'react'
 import { readStored, writeStored } from '@/lib/reader-storage'
 import { clampScale, initialReaderScales, resolveInitialTranslator } from '@/lib/reader-settings'
 import type { ReadingMode } from '@/lib/verse-link'
-import { syncNativeAppearance } from '@/lib/native-appearance'
+import { useReaderTheme } from './Appearance'
 import type { Translator } from '@/lib/quran'
 
 /**
@@ -24,7 +24,7 @@ import type { Translator } from '@/lib/quran'
  */
 export function useReaderPresentation() {
   const [showTrans, setShowTrans] = useState(() => readStored('mushaf.showTrans', false))
-  const [theme, setTheme] = useState<'paper' | 'night'>(() => readStored('mushaf.theme', 'paper'))
+  const theme = useReaderTheme()
   const [translator, setTranslator] = useState<Translator>(() => resolveInitialTranslator(readStored('mushaf.tr', 's'), readStored('mushaf.safavi-default.v1', false)))
   const [scaleState, setScaleState] = useState(() => ({
     values: initialReaderScales(readStored('mushaf.scale', 1), readStored('mushaf.scales.v1', null)),
@@ -40,12 +40,6 @@ export function useReaderPresentation() {
   const [bookmarks, setBookmarks] = useState<number[]>(() => readStored('mushaf.marks', []))
   const [pinnedSurahs, setPinnedSurahs] = useState<number[]>(() => readStored('mushaf.pinned-surahs', []))
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light'
-    void syncNativeAppearance(theme)
-    writeStored('mushaf.theme', theme)
-  }, [theme])
   useEffect(() => { writeStored('mushaf.showTrans', showTrans) }, [showTrans])
   useEffect(() => { writeStored('mushaf.tr', translator); writeStored('mushaf.safavi-default.v1', true) }, [translator])
   useEffect(() => {
@@ -57,7 +51,7 @@ export function useReaderPresentation() {
 
   return {
     showTrans, setShowTrans,
-    theme, setTheme,
+    theme,
     translator, setTranslator,
     scaleFor, setScaleFor,
     bookmarks, setBookmarks,

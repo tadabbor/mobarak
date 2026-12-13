@@ -4,7 +4,16 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { t } from '@/lib/i18n'
 import { APPEARANCE_KEY, COLOR_FIELDS, DEFAULT_PALETTES, appearanceCss, parseAppearance, type Appearance, type ColorField, type ReaderTheme } from '@/lib/appearance'
 
+import { readStored, writeStored } from '@/lib/reader-storage'
+import { syncNativeAppearance } from '@/lib/native-appearance'
+import { Moon, Sun, Monitor } from 'lucide-react'
+
+type Preference = ReaderTheme | 'system'
+
 const AppearanceContext = createContext({
+  preference: 'system' as Preference,
+  theme: 'paper' as ReaderTheme,
+  choose: (_value: Preference) => {},
   colors: { paper: {}, night: {} } as Appearance,
   update: (_theme: ReaderTheme, _field: ColorField, _color: string) => {},
   reset: (_theme: ReaderTheme) => {},
@@ -12,17 +21,27 @@ const AppearanceContext = createContext({
 
 /** Root-scoped tokens also cover portals, search, and the separate study route. */
 export function AppearanceProvider({ children }: { children: ReactNode }) {
+  const [preference, setPreference] = useState<Preference>('system')
+  const [dark, setDark] = useState(false)
+  const theme = preference === 'system' ? (dark ? 'night' : 'paper') : preference
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => setDark(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light'
+    void syncNativeAppearance(theme)
+  }, [theme])
   const [colors, setColors] = useState<Appearance>({ paper: {}, night: {} })
   useEffect(() => {
     const restore = () => {
       try { setColors(parseAppearance(JSON.parse(localStorage.getItem(APPEARANCE_KEY) || '{}'))) } catch { setColors({ paper: {}, night: {} }) }
-      try {
-        const theme = JSON.parse(localStorage.getItem('mushaf.theme') || '"paper"')
-        if (theme === 'paper' || theme === 'night') {
-          document.documentElement.dataset.theme = theme
-          document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light'
-        }
-      } catch {}
+      const stored = readStored<unknown>('mushaf.theme', null)
+      setPreference(stored === 'night' || stored === 'paper' ? stored : 'system')
     }
     restore()
     const storage = (event: StorageEvent) => { if (!event.key || event.key === APPEARANCE_KEY || event.key === 'mushaf.theme') restore() }
@@ -44,10 +63,34 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     setColors(next)
     try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next)) } catch {}
   }
-  return <AppearanceContext.Provider value={{ colors,
+  return <AppearanceContext.Provider value={{ colors, theme, preference,
+    choose: value => {
+      setPreference(value)
+      writeStored('mushaf.theme', value)
+    },
     update: (theme, field, color) => { if (/^#[\da-f]{6}$/i.test(color)) save({ ...colors, [theme]: { ...colors[theme], [field]: color } }) },
     reset: theme => save({ ...colors, [theme]: {} }),
   }}><style>{appearanceCss(colors)}</style>{children}</AppearanceContext.Provider>
+}
+
+export function useReaderTheme() {
+  return useContext(AppearanceContext).theme
+}
+
+export function ThemeSelector() {
+  const { preference, choose } = useContext(AppearanceContext)
+  const Icon = preference === 'system' ? Monitor : preference === 'night' ? Moon : Sun
+  const labels = { system: 'appearance.system', paper: 'ui.a97a005a42', night: 'ui.95b1ddc4a1' } as const
+  return <section>
+    <h3 className="text-sm font-bold mb-2 flex items-center gap-2"><Icon size={20} aria-hidden="true" />{t('ui.90ec529f45')}</h3>
+    <div className="reader-display-modes theme-options" role="group" aria-label={t('ui.90ec529f45')}>
+      {(['system', 'paper', 'night'] as const).map(item =>
+        <button key={item} type="button" aria-pressed={preference === item} onClick={() => choose(item)}>
+          {t(labels[item])}
+        </button>
+      )}
+    </div>
+  </section>
 }
 
 export function AppearanceColors() {

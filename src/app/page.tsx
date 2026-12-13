@@ -748,9 +748,12 @@ export default function Home() {
           {wideReader && <div dir="rtl" className="reader-quick-options" ref={setQuickOptions} />}
       {!search.advancedOpen && (route.quickOrigin || search.quickOpen) && (
         <div className="reader-search-band reader-search-width quick-search-return" dir="rtl">
-          {route.quickOrigin && <button type="button" className="chip" data-quick-search-return onClick={route.returnFromQuick}>
+          {route.quickOrigin && <button type="button" className="chip" data-quick-search-return
+            aria-label={t('quickSearch.returnTo', { p0: meta.surahs[route.quickOrigin.address.s - 1].fa, p1: toFa(route.quickOrigin.address.a) })}
+            onClick={route.returnFromQuick}>
             <ArrowRight size={14} aria-hidden="true" />
-            <span>{t('quickSearch.returnTo', { p0: meta.surahs[route.quickOrigin.address.s - 1].fa, p1: toFa(route.quickOrigin.address.a) })}</span>
+            <span className="quick-origin-short">{meta.surahs[route.quickOrigin.address.s - 1].fa} {toFa(route.quickOrigin.address.a)}</span>
+            <span className="quick-origin-full">{t('quickSearch.returnTo', { p0: meta.surahs[route.quickOrigin.address.s - 1].fa, p1: toFa(route.quickOrigin.address.a) })}</span>
           </button>}
           {search.quickOpen && <div className="quick-search-results-slot" ref={setQuickResultsBar} />}
           {route.quickOrigin && !search.quickOpen && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss

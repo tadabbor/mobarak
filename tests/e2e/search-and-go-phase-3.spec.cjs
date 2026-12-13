@@ -682,7 +682,7 @@ test('navigation starts in a side panel and expands the same search field on foc
   await page.getByRole('button',{name:'آموزش',exact:true}).click();
   const guide=page.locator('.settings-guide');
   await expect(guide.getByText('صفحه ۴۲')).toBeVisible();
-  await guide.locator('summary').getByText('جستجوی پیشرفته', { exact: true }).click();
+  await expect(guide.locator('.search-guide-section[open]')).toHaveCount(2);
   await expect(guide.getByText('اسما الحسنی')).toBeVisible();
 
 });
@@ -781,7 +781,7 @@ test('shared matching settings, root chip and summary translation follow the sam
   await expect(menu.locator('[data-phase3-unit]')).toHaveCount(3);
   await expect(menu.getByRole('switch').nth(1)).toHaveAccessibleName(labels['search.acceptRoots']);
   await expect(menu.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'true');
-  await expect(menu.getByRole('switch', {name:labels['quickSearch.allowWordGaps']})).toHaveAttribute('aria-checked','true');
+  await expect(menu.getByRole('switch', {name:labels['quickSearch.allowWordGaps']})).toHaveAttribute('aria-checked','false');
   await roots(menu).click();
   await menu.locator('summary').click();
   await quick.getByRole('searchbox').fill('تواصی');
@@ -792,7 +792,8 @@ test('shared matching settings, root chip and summary translation follow the sam
   const chip = surface.locator('.phase3-options > .chip[data-phase3-roots]');
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(surface.locator('[data-search-address="103:3"]')).toBeVisible();
-  const shortcut = surface.locator('.search-results-summary').getByRole('button', { name: 'ترجمه', exact: true });
+  const shortcut = surface.locator('.search-results-summary').getByRole('button', { name: 'نمایش ترجمه', exact: true });
+  await expect(shortcut.locator("span")).toBeHidden();
   await shortcut.click();
   await expect(surface.locator('.search-result-translation')).toBeVisible();
   await chip.click();
@@ -822,9 +823,8 @@ test('fresh multiword searches find spending and provision when roots are enable
   const settings = surface.locator('[data-phase3-settings]');
   if (page.viewportSize().width < 1024) await settings.locator('summary').click();
   const gaps = settings.getByRole('switch', { name: labels['quickSearch.allowWordGaps'] });
-  await expect(gaps).toHaveAttribute('aria-checked', 'false');
+  await expect(gaps).toHaveAttribute('aria-checked', 'true');
   await expect(settings.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'false');
-  await gaps.click();
   const match = surface.locator('[data-search-address="2:3"] [data-search-match]');
   await expect.poll(async () => (await match.allTextContents()).join(' ').replace(/[\p{M}ـ]/gu, ''), {timeout: 20000})
     .toBe('رزقنهم ينفقون');

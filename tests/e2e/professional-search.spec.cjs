@@ -18,9 +18,10 @@ test('professional help examples insert and preserve raw syntax', async ({ page 
   await page.locator('.drawer-version-footer').getByRole('button',{name:'تنظیمات',exact:true}).click();
   await page.getByRole('button',{name:'آموزش',exact:true}).click();
   const panel=page.locator('.settings-guide');
-  await panel.locator('summary').getByText('جست‌وجوی حرفه‌ای', { exact: true }).click();
-  const guide = panel.getByRole('region', { name: 'جست‌وجوی حرفه‌ای' });
+  const guide = panel.getByRole('region', { name: 'جستجوی تخصصی' });
   await expect(guide).toBeVisible();
+  await expect(guide.getByRole("button").nth(0)).toHaveText('"ذكر الله"');
+  await expect(guide.getByRole("button").nth(1)).toHaveText("ذِكر");
   const query = 'قال ...{2,5} موسى';
   await guide.getByRole('button', { name: query, exact: true }).click();
   await expect(page.getByRole('combobox')).toHaveValue(query);

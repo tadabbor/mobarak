@@ -27,6 +27,6 @@ test('old root and quick settings survive individual changes and invalid fields'
 })
 
 test('fresh quick and advanced defaults differ until explicitly changed', () => {
-  expect(readMatching(true)).toMatchObject({ orderedWords: true, allowWordGaps: true, includeRoots: false })
-  expect(readMatching()).toMatchObject({ orderedWords: false, allowWordGaps: false, includeRoots: false })
+  expect(readMatching(true)).toMatchObject({ orderedWords: true, allowWordGaps: false, includeRoots: false })
+  expect(readMatching()).toMatchObject({ orderedWords: false, allowWordGaps: true, includeRoots: false })
 })

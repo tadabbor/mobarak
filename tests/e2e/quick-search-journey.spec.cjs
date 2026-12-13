@@ -105,6 +105,8 @@ test('quick search puts the compact result picker beside the return chip', async
   await page.setViewportSize({ width, height: 740 });
   const controls = await stepper.boundingBox();
   const back = await band.locator('[data-quick-search-return]').boundingBox();
+  await expect(band.locator(".quick-origin-short")).toBeVisible({ visible: width === 320 });
+  await expect(band.locator(".quick-origin-full")).toBeVisible({ visible: width !== 320 });
   expect(controls.height).toBeLessThanOrEqual(36);
   expect(controls.width).toBeLessThan(240);
   expect(controls.x + controls.width).toBeLessThanOrEqual(back.x);

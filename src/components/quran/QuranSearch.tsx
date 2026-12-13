@@ -472,6 +472,10 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   )
   const filters = phase3 ? controls : <>{filterRow}{facetControls}</>
   const sideFilters = desktop && phase3 && !!unified
+  const translationShortcut = valid && !busy && !error && results.length > 0 && <button type="button" className="chip search-summary-translation" aria-label={t('ui.2d6258b160')} title={t('ui.2d6258b160')}
+      aria-pressed={showTranslation} onClick={() => setShowTranslation(value => !value)}>
+      <IconTranslate size={15} /><span>{t('ui.2d6258b160')}</span>
+    </button>
   const content = <>
       {sideFilters ? null : dockFilters && filters
         ? <aside className="search-filter-pane nice-scroll" aria-label={t('ui.d67a8d9786')}>{filters}</aside>
@@ -520,12 +524,10 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           {!phase3 && <strong className="search-results-total">{t('search.totalResults', { total: results.length })}</strong>}
           <span className={phase3 ? "search-results-total" : "search-results-detail"}>{t(unified && !phase3 ? "search.occurrenceCount" : "ui.9ec9176e66", { p0: toFa(counts.verses), p1: toFa(unified && !phase3 ? counts.occurrences : counts.words) })}</span>
         </>}</div>
-        {valid && !busy && !error && results.length > 0 && <button type="button" className="chip search-summary-translation" aria-label={t('ui.37e2fdb79c')} title={t('ui.37e2fdb79c')}
-          aria-pressed={showTranslation} onClick={() => setShowTranslation(value => !value)}>
-          <IconTranslate size={15} /><span>{t('ui.37e2fdb79c')}</span>
-        </button>}
+        {!phase3 && translationShortcut}
         {!phase3 && !busy && !error && valid && results.length > 0 && <span className="search-results-position" data-current-result={Math.min(currentResult, results.length)} data-total-results={results.length} aria-live="off">{t('search.resultPosition', { current: Math.min(currentResult, results.length), total: results.length })}</span>}
         {phase3 && <div className="phase3-result-controls">
+          {translationShortcut}
           {workspaceScope}
           <SearchWorkspaceSort config={config} onConfig={setConfig} />
         </div>}

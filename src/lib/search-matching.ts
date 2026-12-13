@@ -12,7 +12,7 @@ export type SearchMatching = Omit<typeof defaults, 'allowWordGaps'> & { includeR
 
 export function readMatching(quick = false): SearchMatching {
   const saved = readStored<Partial<SearchMatching> | null>(key, null)
-  const matching = { ...defaults, orderedWords: quick, allowWordGaps: quick, includeRoots: readStored<unknown>(rootKey, false) === true }
+  const matching = { ...defaults, orderedWords: quick, allowWordGaps: !quick, includeRoots: readStored<unknown>(rootKey, false) === true }
   for (const field of Object.keys(defaults) as (keyof typeof defaults)[]) {
     const value = saved?.[field]
     if (typeof value === 'boolean') matching[field] = value

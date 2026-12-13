@@ -54,7 +54,7 @@ Browser checks cover menu search entry, absent toolbar star/extra metadata, nume
 
 ## Shared controls and quick navigation
 
-Quick and advanced search share the same settings, including the verse, context or surah unit. Quick search defaults to ordered words with gaps allowed. Advanced search defaults to either order without gaps. Roots are off by default. Explicit choices override these defaults in both views. The mobile root chip mirrors the roots switch. Toggle translation in the result summary. The desktop sidebar footer opens the guide or shares the search link through the system share sheet, falling back to copying when unavailable. See [search links](search-links.md) for storage and URL behavior.
+Quick and advanced search share the same settings, including the verse, context or surah unit. Quick search defaults to ordered words without gaps. Advanced search defaults to either order with gaps allowed. Roots are off by default. Explicit choices override these defaults in both views. The mobile root chip mirrors the roots switch. Toggle translation in the result summary. The desktop sidebar footer opens the guide or shares the search link through the system share sheet, falling back to copying when unavailable. See [search links](search-links.md) for storage and URL behavior.
 
 Opening quick search records the addressed word if visible, otherwise the first visible word. Results stay in Quran order. The first reveal starts strictly after this address, falling back to the first result in scope. Next and Enter wrap after the final result. The original scroll anchor stays independent of this starting index.
 

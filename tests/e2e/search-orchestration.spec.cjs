@@ -61,8 +61,7 @@ test('a quick-bar hit moves the reader but leaves the bar open so results can be
  // The bar deliberately stays mounted: its previous/next arrows walk the
  // hits. Closing it is what returns the toolbar.
  await expect(quick).toBeVisible();
- if(page.viewportSize().width<1024) await quick.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
- else await quick.getByRole('searchbox').fill('');
+ await quick.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
  await page.locator('[data-quick-search-dismiss]').click();
  await expect(page.locator('.quick-search-actions')).toHaveCount(0);
  await expect(page.locator('.quick-surah-search')).toHaveCount(page.viewportSize().width >= 1024 ? 1 : 0);

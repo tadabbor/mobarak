@@ -2486,10 +2486,12 @@ button.comparison-range-band:hover,
 @media (min-width:1024px) {
   .reader-app[data-search-docked] .reader-body { margin-inline-start:var(--desktop-side-panel-width); }
   .search-and-go[data-search-dock] { top:var(--dock-top); height:calc(100dvh - var(--dock-top)); }
+  .reader-quick-options:empty, .reader-toolbar .quick-surah-search .quick-search-advanced,
+  .quick-search-back ~ .dictation-field .dictation-leading-icon { display:none; }
   .reader-quick-options { width:min(100%,var(--reader-text-width,720px)); margin-inline:auto; padding:0 16px 6px; }
   .reader-quick-options .quick-search-actions { flex-wrap:wrap; }
 
-  .quick-surah-search form > .reader-quick-search-trigger { position:absolute; inset-inline-start:0; z-index:1; color:var(--ink-soft); background:transparent; }
+  .quick-surah-search form > :is(.quick-search-back, .reader-quick-search-trigger) { position:absolute; inset-inline-start:0; z-index:1; color:var(--ink-soft); background:transparent; }
   .quick-surah-search form input { padding-inline-start:44px !important; }
   .quick-surah-search form input:focus { outline:2px solid var(--sage); outline-offset:1px; }
   .reader-toolbar .quick-surah-search { max-width:none; padding:0; }
@@ -2535,15 +2537,11 @@ button.comparison-range-band:hover,
 }
 .reader-search-band .quick-band-close { flex:none; min-width:28px; width:28px; height:28px; color:var(--ink-soft); }
 .reader-app:has(.quick-surah-search[data-has-query]) .quick-band-close { display:none; }
-.quick-empty-close { order:2; }
-.reader-app:has([data-quick-search-return]) .quick-empty-close,
 .quick-search-return:has(.quick-search-status) .quick-band-close { display:none; }
 .quick-search-return .quick-band-close { margin-inline-start:auto; }
 
+.quick-examples { display:none; }
 @media (min-width:1024px) {
-  .quick-surah-search form .quick-empty-close { position:absolute; inset-inline-end:0; z-index:1; }
-  .reader-app:not(:has([data-quick-search-return])) form:has(.quick-empty-close) .quick-search-settings > summary { inset-inline-end:44px; }
-  .reader-app:not(:has([data-quick-search-return])) form:has(.quick-empty-close) .dictation-button { inset-inline-end:80px; }
   .quick-examples {
     position:absolute; inset-inline:44px 124px; pointer-events:none; display:flex;
     align-items:center; gap:9px; white-space:nowrap; color:var(--ink-soft); font-size:14px;
@@ -2554,6 +2552,4 @@ button.comparison-range-band:hover,
     .dictation-field:has(~ .quick-examples) input::placeholder { color:transparent; }
   }
   @container (width < 420px) { .quick-examples { display:none; } }
-  .quick-surah-search .dictation-input-shell > .dictation-button:has(.lucide-x) { inset-inline-end:0; }
-  .quick-surah-search .dictation-input-shell:has(.dictation-button .lucide-x) .quick-search-settings > summary { inset-inline-end:44px; }
 }

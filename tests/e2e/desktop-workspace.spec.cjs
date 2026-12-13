@@ -72,7 +72,7 @@ test('quick search leaves the toolbar available', async ({page}) => {
 })
 
 test('advanced search filters remain beside results and return inline on mobile', async ({page}) => {
-  await expect(page.locator('.quick-search-advanced')).toHaveCount(0)
+  await expect(page.locator('.quick-search-advanced')).toBeHidden()
   await page.goto('/q?q=رحمة')
   const search = page.locator('.quran-search-page, [data-search-and-go]').first()
   await search.getByRole('combobox').first().fill('رحمة')

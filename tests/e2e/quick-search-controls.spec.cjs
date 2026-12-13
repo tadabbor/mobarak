@@ -94,16 +94,13 @@ test('Enter steps through text hits and only follows a full surah name when ther
  await expect(field).toHaveValue('یو');
  const clear=page.getByRole('button',{name:'پاک کردن عبارت',exact:true});
  await expect(page.locator('.quick-surah-search .lucide-x:visible')).toHaveCount(1);
- if(page.viewportSize().width>=1024) expect(Math.abs((await clear.boundingBox()).x-(await field.boundingBox()).x)).toBeLessThan(3);
  await expect(page.locator('[data-quick-search-dismiss]')).toBeHidden();
  await expect(page.locator('[data-quick-search-return]')).toBeVisible();
 
  await clear.click();
  const dismiss=page.locator('[data-quick-search-dismiss]');
- if(page.viewportSize().width<1024){
-  await expect(dismiss).toBeHidden();
-  await page.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
- }
+ await expect(dismiss).toBeHidden();
+ await page.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
  await expect(dismiss).toBeVisible();
  await expect(page.locator('.quick-surah-search .lucide-x:visible')).toHaveCount(0);
  expect((await dismiss.boundingBox()).x).toBeLessThan((await page.locator('[data-quick-search-return]').boundingBox()).x);
@@ -158,8 +155,9 @@ test('quick search allows intervening words only when the setting is enabled', a
  expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','false']);
 });
 
-for (const theme of ['paper','night']) test('mobile quick search swaps only the microphone for clear in '+theme, async ({page})=>{
- await page.setViewportSize({width:390,height:844});
+for (const theme of ['paper','night']) test('quick search swaps only the microphone for clear in '+theme, async ({page})=>{
+ const desktop=page.viewportSize().width>=1024;
+ await page.setViewportSize(desktop?{width:1439,height:917}:{width:390,height:844});
  await page.addInitScript(theme=>{
   localStorage.setItem('mushaf.theme',JSON.stringify(theme));
   localStorage.setItem('mubarak.ui-language.v1','fa');
@@ -178,7 +176,7 @@ for (const theme of ['paper','night']) test('mobile quick search swaps only the 
  await expect(mic).toBeVisible();
  await expect(quick.locator('.lucide-x')).toHaveCount(0);
  const box=await field.boundingBox(), micBox=await mic.boundingBox(), gearBox=await gear.boundingBox();
- expect((await back.boundingBox()).x).toBeGreaterThanOrEqual(box.x+box.width);
+ if(!desktop) expect((await back.boundingBox()).x).toBeGreaterThanOrEqual(box.x+box.width);
  await field.fill('هدی');
  await expect(page.locator('[data-quick-search-return]')).toBeVisible({timeout:20000});
  const clear=quick.getByRole('button',{name:'پاک کردن عبارت'});

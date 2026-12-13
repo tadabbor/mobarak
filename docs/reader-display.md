@@ -51,6 +51,9 @@ owners. A layout change alone must never add a history entry.
 - Keep the toolbar and reading surface interactive while a tool is docked.
   Apply comparison changes live and show the gesture hint immediately.
   Use a modal for tasks requiring an exclusive decision.
+- Start from one mobile control tree and shared interaction state. Express
+  wide layout transformations in CSS and reader slots. Keep the back action
+  available at both widths. Only input content swaps the microphone for clear.
 - Show the quick field in the desktop toolbar. Activate its existing search
   session on focus. Use the left pane for advanced filters and keep the result
   list independently scrollable. Preserve the same filter state on resize.

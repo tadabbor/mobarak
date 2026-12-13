@@ -32,8 +32,8 @@ test('quick and advanced search agree on the matches for a multiword query', asy
   await expect(page.locator('.reader-surah-link > .lucide-chevron-down:last-child')).toBeVisible();
   await page.locator('.reader-quick-search-trigger').click();
   const quick = page.locator('.quick-surah-search');
-  await expect(quick.locator(page.viewportSize().width>=1024?'.lucide-x':'.dictation-leading-icon .lucide-search')).toBeVisible();
-  await expect(quick.locator('.quick-search-advanced')).toHaveCount(page.viewportSize().width>=1024?0:1);
+  await expect(quick.locator('.quick-search-back .lucide-arrow-right')).toBeVisible();
+  await expect(quick.locator('.quick-search-advanced:visible')).toHaveCount(page.viewportSize().width>=1024?0:1);
   await page.locator('.quick-search-actions').getByRole('button', { name: 'کل قرآن', exact: true }).click();
   const settings = quick.locator('.quick-search-settings');
   const settingsTrigger = settings.locator('summary');

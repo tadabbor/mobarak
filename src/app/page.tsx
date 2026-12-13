@@ -690,7 +690,7 @@ export default function Home() {
         </button>
 
         </>}
-        {search.quickOpen || wideReader ? <QuickSurahSearch active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} optionsBar={wideReader ? quickOptions : null} desktop={wideReader} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
+        {search.quickOpen || wideReader ? <QuickSurahSearch active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} optionsBar={quickOptions} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
           scope={search.quickScope} onScopeChange={search.changeQuickScope}
           onHighlights={search.setQuickHighlights}
           onPick={(s, a, pos) => { if (!wideReader) setSel(null); goVerse(s, a, pos,undefined,false,true) }}
@@ -726,7 +726,7 @@ export default function Home() {
         <main ref={mainRef} className="flex-1 min-h-0 min-w-0 flex flex-col quran-main"
           onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           {searchReturnBar}
-          {wideReader && search.quickOpen && <div dir="rtl" className="reader-quick-options" ref={setQuickOptions} />}
+          {wideReader && <div dir="rtl" className="reader-quick-options" ref={setQuickOptions} />}
       {!search.advancedOpen && (route.quickOrigin || search.quickOpen) && (
         <div className="reader-search-band reader-search-width quick-search-return" dir="rtl">
           {route.quickOrigin && <button type="button" className="chip" data-quick-search-return onClick={route.returnFromQuick}>
@@ -734,7 +734,7 @@ export default function Home() {
             <span>{t('quickSearch.returnTo', { p0: meta.surahs[route.quickOrigin.address.s - 1].fa, p1: toFa(route.quickOrigin.address.a) })}</span>
           </button>}
           {search.quickOpen && <div className="quick-search-results-slot" ref={setQuickResultsBar} />}
-          {route.quickOrigin && (wideReader || !search.quickOpen) && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss
+          {route.quickOrigin && !search.quickOpen && <button type="button" className="icon-btn quick-band-close" data-quick-search-dismiss
             aria-label={t('ui.4d21d96f48')} onClick={() => { route.dismissQuick(); search.setQuickOpen(false) }}><X size={16} /></button>}
 
         </div>

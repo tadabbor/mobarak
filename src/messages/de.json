@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Verse auswählen",
+  "copy.output": "Ausgabeformat",
+  "copy.preview": "Vorschau",
+  "copy.gestures": "Tippen zum Auswählen oder Abwählen eines Verses · Halten zum Auswählen oder Abwählen eines Bereichs",
   "search.acceptRoots": "Gleichwurzelig",
   "search.rootShort": "Gleichwurzelig",
   "search.helpShort": "Hilfe",

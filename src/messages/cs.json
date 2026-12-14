@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Výběr veršů",
+  "copy.output": "Výstupní formát",
+  "copy.preview": "Náhled",
+  "copy.gestures": "Klepnutím vyberete nebo zrušíte výběr verše · Podržením vyberete nebo zrušíte výběr rozsahu",
   "search.acceptRoots": "Se stejným kořenem",
   "search.rootShort": "Se stejným kořenem",
   "search.helpShort": "Nápověda",

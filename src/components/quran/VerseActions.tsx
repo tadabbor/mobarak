@@ -6,15 +6,15 @@ import {BISMILLAH} from '@/lib/branding'
 import { useEffect, useRef, useState } from 'react'
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
-import { Copy, Link, Share2, X } from 'lucide-react'
-import type { SurahData, Verse, Translator, Translations } from '@/lib/quran'
+import { Copy, Minus, Plus, Share2, X } from 'lucide-react'
+import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
 import { formatVerseCopy } from '@/lib/verse-copy'
 import { AyahMarker } from './Ornaments'
 import { CustomCopyFields } from './CopyFormatSettings'
 import { useCopySettings, type CopySettings } from '@/lib/copy-settings'
 import { quranDisplayText } from '@/lib/quran-display'
-import { versePath } from '@/lib/verse-link'
-import { toFa, loadTrans } from '@/lib/quran'
+import ComparisonGestureHint from './ComparisonGestureHint'
+import { toFa, loadTrans, loadMeta, loadSurah } from '@/lib/quran'
 
 export async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
@@ -33,8 +33,25 @@ export async function copyText(text: string) {
   if (!copied) throw new Error('copy unavailable')
 }
 
-export default function VerseActions({ surah, verse, translator, wholeSurah = false }: { wholeSurah?: boolean; surah: SurahData; verse: Verse; translator: Translator }) {
+export default function VerseActions({ surah: original, verse, translator, wholeSurah = false }: { wholeSurah?: boolean; surah: SurahData; verse: Verse; translator: Translator }) {
   const [open, setOpen] = useState(false)
+  const [surah, setSurah] = useState(original)
+  const [options, setOptions] = useState<SurahMeta[]>([])
+  const [loading, setLoading] = useState(false)
+  const [font, setFont] = useState(19)
+  const [preview, setPreview] = useState(false)
+  const request = useRef(0)
+  const scroll = useRef<HTMLDivElement>(null)
+  const resizeText = (size: number) => {
+    const pane = scroll.current
+    if (!pane) return
+    const box = pane.getBoundingClientRect()
+    const center = box.top + box.height / 2
+    const current = Array.from(pane.querySelectorAll('[data-verse-number]'))
+      .find(node => node.getBoundingClientRect().bottom >= center)
+    setFont(size)
+    requestAnimationFrame(() => current?.scrollIntoView({block:'center'}))
+  }
   const [selected, setSelected] = useState<number[]>([verse.n])
   const anchor = useRef(verse.n)
   const initialVerse = useRef<HTMLSpanElement>(null)
@@ -73,33 +90,84 @@ export default function VerseActions({ surah, verse, translator, wholeSurah = fa
   const chosen = surah.v.filter(v => selection.has(v.n))
   const reference = t("ui.0d7cba2b23",{p0:(surah.fa),p1:(chosen.length === 1 ? t("ui.1723d54443") : t("ui.d83f4af983")),p2:(chosen.map(v => toFa(v.n)).join('، '))})
   const includeTranslation = copySettings.format === 'custom' ? copySettings.custom.translation : withTranslation
-  const text = formatVerseCopy(chosen.map(v => ({ surah: surah.n, name: surah.fa, ayah: v.n, text: v.w.map(w => w.t).join(' '), translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined })), bismillah ? BISMILLAH : undefined, copySettings)
-  const ready = chosen.length > 0 && (!includeTranslation || chosen.every(v => translations?.[String(v.n)]?.[translator]))
-  const links = () => wholeSurah && chosen.length === surah.v.length ? new URL(`/s/${surah.n}`, process.env.NEXT_PUBLIC_DESKTOP === '1' ? 'https://mobarak.app/' : window.location.origin).href : chosen.map(v => new URL(versePath({ s: surah.n, a: v.n, pos: 1 }), process.env.NEXT_PUBLIC_DESKTOP === '1' ? 'https://quran-vajeh.vercel.app/' : window.location.origin).href).join('\n')
+  const first = chosen[0]?.n
+  const last = chosen.at(-1)?.n
+  const selectRange = (edge: 'start' | 'end', n: number) => {
+    const from = edge === 'start' ? n : Math.min(first ?? n, n)
+    const to = edge === 'end' ? n : Math.max(last ?? n, n)
+    anchor.current = n
+    setSelected(surah.v.slice(from - 1, to).map(v => v.n))
+    setStatus('')
+    scroll.current?.querySelector(`[data-verse-number="${n}"]`)?.scrollIntoView({block:'center'})
+  }
+  const format = (verses: Verse[]) => formatVerseCopy(verses.map(v => ({
+    surah: surah.n, name: surah.fa, ayah: v.n, text: v.w.map(w => w.t).join(' '),
+    translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined,
+  })), bismillah ? BISMILLAH : undefined, copySettings)
+  const text = format(chosen)
+  const canShare = open && typeof navigator.share === 'function' &&
+    (!navigator.canShare || navigator.canShare({ title: reference, text }))
+  const ready = !loading && chosen.length > 0 && (!includeTranslation || chosen.every(v => translations?.[String(v.n)]?.[translator]))
+  useEffect(() => {
+    if (!status) return
+    const timeout = window.setTimeout(() => setStatus(''), 2000)
+    return () => window.clearTimeout(timeout)
+  }, [status])
+  const readTranslation = (n: number, id: number) => {
+    setFailed(false)
+    setTranslations(null)
+    loadTrans(n, translator).then(data => {
+      if (request.current === id) setTranslations(data)
+    }).catch(() => { if (request.current === id) setFailed(true) })
+  }
+  const changeSurah = async (n: number) => {
+    const id = ++request.current
+    setLoading(true)
+    setStatus('')
+    try {
+      const next = await loadSurah(n)
+      if (request.current !== id) return
+      setSurah(next)
+      anchor.current = 1
+      setSelected([1])
+      scroll.current?.scrollTo(0, 0)
+      readTranslation(n, id)
+    } catch {
+      if (request.current === id) {
+        setStatus(t('ui.0f59a42726'))
+        readTranslation(surah.n, id)
+      }
+    } finally {
+      if (request.current === id) setLoading(false)
+    }
+  }
   const copy = async (value: string) => {
     try { await copyText(value); setStatus(t("ui.2d3a29b875")) } catch { setStatus(t("ui.fe0cbd12e3")) }
   }
   const share = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: reference, text }); setStatus(t("ui.e47a2e66d2")); return }
+      try { await navigator.share({ title: reference, text }); return }
       catch (error) { if (error instanceof Error && error.name === 'AbortError') return }
     }
     await copy(text)
   }
   const begin = () => {
-    setSelected(wholeSurah ? surah.v.map(v => v.n) : [verse.n])
+    setSurah(original)
+    setLoading(false)
+    setPreview(false)
+    loadMeta().then(meta => setOptions(meta.surahs)).catch(() => setStatus(t('ui.0f59a42726')))
+    setSelected(wholeSurah ? original.v.map(v => v.n) : [verse.n])
     anchor.current = verse.n
     consumed.current = false
     setDraft(null)
     setCustomOpen(false)
     setStatus('')
     setOpen(true)
-    setFailed(false); setTranslations(null)
-    loadTrans(surah.n,translator).then(setTranslations).catch(() => setFailed(true))
+    readTranslation(original.n, ++request.current)
   }
   return <Dialog open={open} onOpenChange={setOpen}>
     <button className="icon-btn sm" aria-label={t(wholeSurah ? "surah.share" : "ui.f23b76eb4e")} title={t(wholeSurah ? "surah.share" : "ui.f23b76eb4e")} onClick={begin}><Share2 size={18} /></button>
-    <DialogPortal>
+    {open && <DialogPortal>
       <DialogOverlay style={{ zIndex: 10000 }} />
       <DialogContentPrimitive dir={uiDirection()} aria-describedby={undefined}
         onOpenAutoFocus={event => {
@@ -111,27 +179,30 @@ export default function VerseActions({ surah, verse, translator, wholeSurah = fa
           <DialogTitle className="font-bold">{t("ui.a0fd1de31c")}</DialogTitle>
           <DialogClose className="icon-btn" aria-label={t("ui.8911c7385c")}><X size={20} /></DialogClose>
         </div>
-        <div className="reader-display-modes" role="group" aria-label={t('copy.formatLabel')}>
-          {(['full','compact','custom'] as const).map(format =>
-            <button key={format} type="button" aria-pressed={copySettings.format === format}
-              aria-expanded={format === 'custom' ? customOpen : undefined}
-              onClick={() => {
-                setCustomOpen(format === 'custom' && !customOpen)
-                update({...copySettings, format})
-              }}>
-              {t(format === 'full' ? 'copy.referenceStart' : format === 'compact' ? 'copy.referenceEnd' : 'copy.formatCustom')}
-            </button>)}
+        <div className="verse-share-heading">
+          <h3>{toFa(1)}. {t('copy.choose')}</h3>
+          <ComparisonGestureHint hint={t('copy.gestures')} />
+          <div className="ms-auto flex">
+            <button type="button" className="icon-btn sm" aria-label={t('ui.2e81f56c3d')} disabled={font <= 13} onClick={() => resizeText(font-2)}><Minus size={16}/></button>
+            <button type="button" className="icon-btn sm" aria-label={t('ui.8b885c6faa')} disabled={font >= 21} onClick={() => resizeText(font+2)}><Plus size={16}/></button>
+          </div>
         </div>
-        {customOpen && <div className="copy-format-settings nice-scroll">
-          <CustomCopyFields settings={copySettings} update={update} />
-        </div>}
-        <div className="flex flex-wrap items-center gap-x-4 text-xs">
-          {copySettings.format !== 'custom' && <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={withTranslation} onChange={e => { setWithTranslation(e.target.checked); setStatus('') }} />{t("ui.d30162bcea")}</label>}
-          <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={bismillah} onChange={e => { setBismillah(e.target.checked); setStatus('') }} />{t("ui.18068d691e")}</label>
+        <div className="verse-share-range">
+          <label>{t('surah.tab')}
+            <select value={surah.n} disabled={loading} onChange={e => changeSurah(Number(e.target.value))}>
+              {(options.length ? options : [surah]).map(item => <option key={item.n} value={item.n}>{toFa(item.n)}. {item.fa}</option>)}
+            </select>
+          </label>
+          {(['start','end'] as const).map(edge => <label key={edge}>{t(edge === 'start' ? 'ui.b8efcc0229' : 'ui.d754a5658e')}
+            <select disabled={loading} value={(edge === 'start' ? first : last) ?? ''} onChange={e => selectRange(edge, Number(e.target.value))}>
+              {!chosen.length && <option value="" disabled>—</option>}
+              {surah.v.map(v => <option key={v.n} value={v.n}>{toFa(v.n)}</option>)}
+            </select>
+          </label>)}
         </div>
-        <div className="verse-share-scroll nice-scroll" dir="rtl">
-          {bismillah && <p className="font-quran text-center">{BISMILLAH}</p>}
-          {surah.v.map(v => <span key={v.n} ref={v.n === verse.n ? initialVerse : undefined}
+        {first && last && chosen.length < last-first+1 && <small className="truncate">{chosen.map(v => toFa(v.n)).join('، ')}</small>}
+        <div ref={scroll} className="verse-share-scroll nice-scroll" style={{fontSize:font}} dir="rtl" inert={loading || undefined}>
+          {surah.v.map(v => <span key={surah.n + ":" + v.n} ref={v.n === verse.n ? initialVerse : undefined}
             role="button" tabIndex={0} aria-pressed={selection.has(v.n)} data-verse-number={v.n}
             className="verse-share-verse font-quran" onContextMenu={e => e.preventDefault()}
             onPointerDown={e => {
@@ -164,17 +235,37 @@ export default function VerseActions({ surah, verse, translator, wholeSurah = fa
             {includeTranslation && <span className="block font-sans text-sm leading-8" dir={translationDirection(translator)} lang={translationLanguage(translator)}>{translations?.[String(v.n)]?.[translator] || (failed ? t("ui.4468be1c43") : t("ui.bcd4159e9d"))}</span>}
           </span>)}
         </div>
+        <h3>{toFa(2)}. {t('copy.output')}</h3>
+        <div className="reader-display-modes" role="group" aria-label={t('copy.formatLabel')}>
+          {(['full','compact','custom'] as const).map(format =>
+            <button key={format} type="button" aria-pressed={copySettings.format === format}
+              aria-expanded={format === 'custom' ? customOpen : undefined}
+              onClick={() => {
+                setCustomOpen(format === 'custom' && !customOpen)
+                update({...copySettings, format})
+              }}>
+              {t(format === 'full' ? 'copy.referenceStart' : format === 'compact' ? 'copy.referenceEnd' : 'copy.formatCustom')}
+            </button>)}
+        </div>
+        {customOpen && <div className="copy-format-settings nice-scroll">
+          <CustomCopyFields settings={copySettings} update={update} />
+        </div>}
+        <div className="flex flex-wrap items-center gap-x-4 text-xs">
+          {copySettings.format !== 'custom' && <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={withTranslation} onChange={e => { setWithTranslation(e.target.checked); setStatus('') }} />{t("ui.d30162bcea")}</label>}
+          <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={bismillah} onChange={e => { setBismillah(e.target.checked); setStatus('') }} />{t("ui.18068d691e")}</label>
+        </div>
+        <details className="verse-share-preview" open={preview} onToggle={e => setPreview(e.currentTarget.open)}>
+          <summary>{toFa(3)}. {t('copy.preview')}</summary>
+          {preview && <p className="nice-scroll">{ready ? format(chosen.slice(0,2)) + (chosen.length > 2 ? ' …' : '')
+            : !chosen.length ? t('ui.5951f88986') : failed ? t('ui.4468be1c43') : t('ui.0cfb741f7a')}</p>}
+        </details>
         <div className="verse-share-footer">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <p role="status">{status || (chosen.length ? t("ui.cde1dfe998",{p0:toFa(chosen.length)}) : t("ui.5951f88986"))}</p>
-            <button disabled={!chosen.length} onClick={() => copy(links())}><Link size={15} />{t("ui.3b907474a3")} {chosen.length > 1 ? t("ui.d83f4af983") : t("ui.b1b168c791")}</button>
-          </div>
           <div className="verse-share-actions">
-            <button disabled={!ready} onClick={() => copy(text)}><Copy size={17} />{t("ui.5573893bf6")}</button>
-            <button disabled={!ready} onClick={share}><Share2 size={17} />{t("ui.f910f3eee6")}</button>
+            <button disabled={!ready} onClick={() => copy(text)}><Copy size={17} /><span aria-live="polite">{status || t("ui.5573893bf6")}</span></button>
+            {canShare && <button disabled={!ready} onClick={share}><Share2 size={17} />{t("ui.f910f3eee6")}</button>}
           </div>
         </div>
       </DialogContentPrimitive>
-    </DialogPortal>
+    </DialogPortal>}
   </Dialog>
 }

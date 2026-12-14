@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Odabir ajeta",
+  "copy.output": "Format teksta",
+  "copy.preview": "Pregled",
+  "copy.gestures": "Dodirnite za odabir ili poništavanje ajeta · Držite za odabir ili poništavanje raspona",
   "search.acceptRoots": "Istog korijena",
   "search.rootShort": "Istog korijena",
   "search.helpShort": "Pomoć",

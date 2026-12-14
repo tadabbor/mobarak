@@ -1,4 +1,8 @@
 {
+  "copy.choose": "አንቀጾችን ይምረጡ",
+  "copy.output": "የጽሑፍ ቅርጽ",
+  "copy.preview": "ቅድመ እይታ",
+  "copy.gestures": "አንቀጽ ለመምረጥ ወይም ለማስወገድ ይንኩ · ብዙ አንቀጾችን ለመምረጥ ወይም ለማስወገድ ተጭነው ይያዙ",
   "search.acceptRoots": "ተመሳሳይ መነሻዎች",
   "search.rootShort": "ተመሳሳይ መነሻዎች",
   "search.helpShort": "እገዛ",

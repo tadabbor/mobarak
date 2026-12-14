@@ -17,8 +17,8 @@ const Hold = createLucideIcon('Hold', [
   ['path', { d: 'M5.2 11a5 5 0 1 1 8.6 0', key: 'ring' }],
 ])
 
-export default function ComparisonGestureHint() {
-  const [tap, hold] = t('ui.a8b5fe8641').split(' · ')
+export default function ComparisonGestureHint({ hint = t('ui.a8b5fe8641') }: { hint?: string }) {
+  const [tap, hold] = hint.split(' · ')
   const [open, setOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -27,7 +27,7 @@ export default function ComparisonGestureHint() {
     timer.current = setTimeout(() => setOpen(false), 180)
   }
   return <Popover open={open} onOpenChange={next => { clearTimeout(timer.current); setOpen(next) }}>
-    <PopoverTrigger className="icon-btn comparison-info" aria-label={t('ui.a8b5fe8641')}
+    <PopoverTrigger className="icon-btn comparison-info" aria-label={hint}
       onPointerEnter={event => {
         if (event.pointerType !== 'mouse') return
         clearTimeout(timer.current)
@@ -38,7 +38,7 @@ export default function ComparisonGestureHint() {
       onBlur={() => setOpen(false)}>
       <Info size={16} aria-hidden="true" />
     </PopoverTrigger>
-    <PopoverContent role="tooltip" className="grid gap-2 w-fit max-w-[85vw] p-3 text-xs bg-[var(--sheet)] text-[var(--ink)] border-[var(--line)]"
+    <PopoverContent role="tooltip" style={{zIndex:10002}} className="grid gap-2 w-fit max-w-[85vw] p-3 text-xs bg-[var(--sheet)] text-[var(--ink)] border-[var(--line)]"
       onOpenAutoFocus={event => event.preventDefault()} onCloseAutoFocus={event => event.preventDefault()}
       onPointerEnter={() => clearTimeout(timer.current)} onPointerLeave={leave}>
       <span className="inline-flex items-center gap-1"><Tap size={15} aria-hidden="true" />{tap}</span>

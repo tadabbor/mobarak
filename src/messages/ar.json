@@ -1,4 +1,8 @@
 {
+  "copy.choose": "اختيار الآيات",
+  "copy.output": "تنسيق النص",
+  "copy.preview": "معاينة النص",
+  "copy.gestures": "اضغط لتحديد آية أو إلغاء تحديدها · اضغط مطولًا لتحديد نطاق أو إلغاء تحديده",
   "search.acceptRoots": "قبول الكلمات من الجذر نفسه",
   "search.rootShort": "ذات الجذر الواحد",
   "search.helpShort": "دليل",

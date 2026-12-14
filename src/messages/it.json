@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Seleziona versetti",
+  "copy.output": "Formato di uscita",
+  "copy.preview": "Anteprima",
+  "copy.gestures": "Tocca per selezionare o deselezionare un versetto · Tieni premuto per selezionare o deselezionare un intervallo",
   "search.acceptRoots": "Stessa radice",
   "search.rootShort": "Stessa radice",
   "search.helpShort": "Aiuto",

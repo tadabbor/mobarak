@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Oyatlarni tanlash",
+  "copy.output": "Matn formati",
+  "copy.preview": "Oldindan koʻrish",
+  "copy.gestures": "Oyatni tanlash yoki bekor qilish uchun bosing · Oraliqni tanlash yoki bekor qilish uchun bosib turing",
   "search.acceptRoots": "O'zakdoshlar",
   "search.rootShort": "O'zakdoshlar",
   "search.helpShort": "Yordam",

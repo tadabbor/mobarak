@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Ayet seçimi",
+  "copy.output": "Çıktı biçimi",
+  "copy.preview": "Önizleme",
+  "copy.gestures": "Ayeti seçmek veya kaldırmak için dokunun · Aralığı seçmek veya temizlemek için basılı tutun",
   "search.acceptRoots": "Aynı kökten olanlar",
   "search.rootShort": "Aynı kökten olanlar",
   "search.helpShort": "Yardım",

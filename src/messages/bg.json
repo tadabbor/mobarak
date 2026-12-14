@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Избор на айети",
+  "copy.output": "Изходен формат",
+  "copy.preview": "Преглед",
+  "copy.gestures": "Докоснете за избор или отмяна на айет · Задръжте за избор или отмяна на диапазон",
   "search.acceptRoots": "Сродни корени",
   "search.rootShort": "Сродни корени",
   "search.helpShort": "Помощ",

@@ -1,4 +1,8 @@
 {
+  "copy.choose": "구절 선택",
+  "copy.output": "출력 형식",
+  "copy.preview": "미리보기",
+  "copy.gestures": "탭하여 구절 선택 또는 해제 · 길게 눌러 범위 선택 또는 해제",
   "search.acceptRoots": "같은 어근",
   "search.rootShort": "같은 어근",
   "search.helpShort": "도움말",

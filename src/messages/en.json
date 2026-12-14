@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Select verses",
+  "copy.output": "Output format",
+  "copy.preview": "Output preview",
+  "copy.gestures": "Tap to toggle a verse · Hold to select or clear a range",
   "search.acceptRoots": "Include words with the same root",
   "search.rootShort": "Cognates",
   "search.helpShort": "Help",

@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Pilih ayat",
+  "copy.output": "Format output",
+  "copy.preview": "Pratonton",
+  "copy.gestures": "Ketik untuk memilih atau membuang ayat · Tekan lama untuk memilih atau membuang julat",
   "search.acceptRoots": "Seakar",
   "search.rootShort": "Seakar",
   "search.helpShort": "Bantuan",

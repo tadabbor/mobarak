@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Välj verser",
+  "copy.output": "Utdataformat",
+  "copy.preview": "Förhandsvisning",
+  "copy.gestures": "Tryck för att markera eller avmarkera en vers · Håll för att markera eller avmarkera ett intervall",
   "search.acceptRoots": "Samma rötter",
   "search.rootShort": "Samma rötter",
   "search.helpShort": "Hjälp",

@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Selectare versete",
+  "copy.output": "Format de ieșire",
+  "copy.preview": "Previzualizare",
+  "copy.gestures": "Atinge pentru a selecta sau deselecta un verset · Ține apăsat pentru a selecta sau deselecta un interval",
   "search.acceptRoots": "Aceeași rădăcină",
   "search.rootShort": "Aceeași rădăcină",
   "search.helpShort": "Ajutor",

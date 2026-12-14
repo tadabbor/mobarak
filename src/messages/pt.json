@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Selecionar versículos",
+  "copy.output": "Formato de saída",
+  "copy.preview": "Prévia",
+  "copy.gestures": "Toque para marcar ou desmarcar um versículo · Mantenha pressionado para marcar ou desmarcar um intervalo",
   "search.acceptRoots": "Mesma raiz",
   "search.rootShort": "Mesma raiz",
   "search.helpShort": "Ajuda",

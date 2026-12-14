@@ -1,4 +1,8 @@
 {
+  "copy.choose": "选择经文",
+  "copy.output": "输出格式",
+  "copy.preview": "输出预览",
+  "copy.gestures": "轻触选择或取消一节 · 长按选择或取消一段",
   "search.acceptRoots": "同根词",
   "search.rootShort": "同根词",
   "search.helpShort": "帮助",

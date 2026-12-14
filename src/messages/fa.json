@@ -1,4 +1,8 @@
 {
+  "copy.choose": "انتخاب آیات",
+  "copy.output": "فرمت خروجی",
+  "copy.preview": "پیش‌نمایش خروجی",
+  "copy.gestures": "تپ برای انتخاب یا حذف آیه · نگه‌داشتن برای انتخاب یا حذف بازه",
   "search.acceptRoots": "پذیرش هم‌ریشه‌ها",
   "search.rootShort": "هم‌ریشه",
   "search.helpShort": "راهنما",

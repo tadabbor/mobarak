@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Sélection des versets",
+  "copy.output": "Format de sortie",
+  "copy.preview": "Aperçu",
+  "copy.gestures": "Toucher pour sélectionner ou désélectionner un verset · Maintenir pour sélectionner ou désélectionner une plage",
   "search.acceptRoots": "Mêmes racines",
   "search.rootShort": "Mêmes racines",
   "search.helpShort": "Aide",

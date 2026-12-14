@@ -1,4 +1,8 @@
 {
+  "copy.choose": "আয়াত নির্বাচন",
+  "copy.output": "আউটপুটের ধরন",
+  "copy.preview": "পূর্বরূপ",
+  "copy.gestures": "আয়াত বাছতে বা বাদ দিতে ট্যাপ করুন · একাধিক আয়াত বাছতে বা বাদ দিতে চেপে ধরুন",
   "search.acceptRoots": "একই মূলের শব্দ",
   "search.rootShort": "একই মূলের শব্দ",
   "search.helpShort": "সহায়তা",

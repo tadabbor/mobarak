@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Seleccionar aleyas",
+  "copy.output": "Formato de salida",
+  "copy.preview": "Vista previa",
+  "copy.gestures": "Toca para marcar o desmarcar una aleya · Mantén pulsado para marcar o desmarcar un intervalo",
   "search.acceptRoots": "Mismas raíces",
   "search.rootShort": "Mismas raíces",
   "search.helpShort": "Ayuda",

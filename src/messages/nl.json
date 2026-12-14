@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Verzen kiezen",
+  "copy.output": "Uitvoerformaat",
+  "copy.preview": "Voorbeeld",
+  "copy.gestures": "Tik om een vers te selecteren of te deselecteren · Houd ingedrukt om een reeks te selecteren of te deselecteren",
   "search.acceptRoots": "Verwante wortels",
   "search.rootShort": "Verwante wortels",
   "search.helpShort": "Hulp",

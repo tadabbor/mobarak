@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Velg vers",
+  "copy.output": "Utdataformat",
+  "copy.preview": "Forhåndsvisning",
+  "copy.gestures": "Trykk for å merke eller fjerne et vers · Hold inne for å merke eller fjerne et område",
   "search.acceptRoots": "Beslektede røtter",
   "search.rootShort": "Beslektede røtter",
   "search.helpShort": "Hjelp",

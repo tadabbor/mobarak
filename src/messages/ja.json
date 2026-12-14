@@ -1,4 +1,8 @@
 {
+  "copy.choose": "節を選択",
+  "copy.output": "出力形式",
+  "copy.preview": "プレビュー",
+  "copy.gestures": "タップで節を選択・解除 · 長押しで範囲を選択・解除",
   "search.acceptRoots": "同語根",
   "search.rootShort": "同語根",
   "search.helpShort": "ヘルプ",

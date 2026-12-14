@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Wybór wersetów",
+  "copy.output": "Format wyjściowy",
+  "copy.preview": "Podgląd",
+  "copy.gestures": "Dotknij, aby zaznaczyć lub odznaczyć werset · Przytrzymaj, aby zaznaczyć lub odznaczyć zakres",
   "search.acceptRoots": "Słowa o tym samym rdzeniu",
   "search.rootShort": "Słowa o tym samym rdzeniu",
   "search.helpShort": "Pomoc",

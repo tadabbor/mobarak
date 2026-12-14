@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Pilih ayat",
+  "copy.output": "Format keluaran",
+  "copy.preview": "Pratinjau keluaran",
+  "copy.gestures": "Ketuk untuk memilih atau membatalkan ayat · Tahan untuk memilih atau menghapus rentang",
   "search.acceptRoots": "Serumpun",
   "search.rootShort": "Serumpun",
   "search.helpShort": "Bantuan",

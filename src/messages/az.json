@@ -1,4 +1,8 @@
 {
+  "copy.choose": "Ayələri seçin",
+  "copy.output": "Çıxış formatı",
+  "copy.preview": "Önbaxış",
+  "copy.gestures": "Ayəni seçmək və ya silmək üçün toxunun · Aralığı seçmək və ya silmək üçün basıb saxlayın",
   "search.acceptRoots": "Eyni köklülər",
   "search.rootShort": "Eyni köklülər",
   "search.helpShort": "Kömək",

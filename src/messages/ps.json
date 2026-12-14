@@ -1,4 +1,8 @@
 {
+  "copy.choose": "آیتونه وټاکئ",
+  "copy.output": "د متن بڼه",
+  "copy.preview": "مخکتنه",
+  "copy.gestures": "د آیت ټاکلو یا لرې کولو لپاره ټک وکړئ · د څو آیتونو ټاکلو یا لرې کولو لپاره یې ونیسئ",
   "search.acceptRoots": "هم‌رېښې",
   "search.rootShort": "هم‌رېښې",
   "search.helpShort": "لارښود",

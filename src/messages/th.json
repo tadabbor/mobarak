@@ -1,4 +1,8 @@
 {
+  "copy.choose": "เลือกโองการ",
+  "copy.output": "รูปแบบผลลัพธ์",
+  "copy.preview": "ตัวอย่าง",
+  "copy.gestures": "แตะเพื่อเลือกหรือยกเลิกโองการ · กดค้างเพื่อเลือกหรือยกเลิกช่วง",
   "search.acceptRoots": "รากศัพท์เดียวกัน",
   "search.rootShort": "รากศัพท์เดียวกัน",
   "search.helpShort": "ช่วยเหลือ",

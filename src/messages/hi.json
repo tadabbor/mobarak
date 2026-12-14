@@ -1,4 +1,8 @@
 {
+  "copy.choose": "आयतें चुनें",
+  "copy.output": "आउटपुट प्रारूप",
+  "copy.preview": "पूर्वावलोकन",
+  "copy.gestures": "आयत चुनने या हटाने के लिए टैप करें · कई आयतें चुनने या हटाने के लिए दबाए रखें",
   "search.acceptRoots": "समान-मूल शब्द",
   "search.rootShort": "समान-मूल शब्द",
   "search.helpShort": "सहायता",

@@ -45,9 +45,20 @@ export default function PwaRegistration() {
     const element=banner.current
     if(!available||!element)return
     const root=document.documentElement
-    const measure=()=>{root.style.setProperty('--app-update-height',`${element.getBoundingClientRect().height}px`);root.dataset.appUpdate='true'}
+    const measure = () => {
+      const height = `${element.getBoundingClientRect().height}px`
+      if (root.style.getPropertyValue('--app-update-height') === height) return
+      root.style.setProperty('--app-update-height', height)
+      root.dataset.appUpdate = 'true'
+      window.dispatchEvent(new Event('quran-safe-area'))
+    }
     const observer=new ResizeObserver(measure);observer.observe(element);measure()
-    return()=>{observer.disconnect();root.style.removeProperty('--app-update-height');delete root.dataset.appUpdate}
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--app-update-height')
+      delete root.dataset.appUpdate
+      window.dispatchEvent(new Event('quran-safe-area'))
+    }
   },[available])
 
   useEffect(() => {

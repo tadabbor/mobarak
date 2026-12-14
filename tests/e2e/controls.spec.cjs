@@ -31,7 +31,8 @@ for(const language of ['fa','en'])test(`${language}: dialogs, controls and voice
  const settings=page.locator('.recitation-settings');await expect(settings).toBeVisible();
  async function dialogGeometry(dialog){
   const rect=await dialog.boundingBox(),height=page.viewportSize().height;
-  expect(rect.y).toBeGreaterThanOrEqual(native?44:0);expect(rect.y+rect.height).toBeLessThanOrEqual(height-(native?28:0)+1);
+  const notice = await page.locator('.app-update-notice').boundingBox()
+  expect(rect.y).toBeGreaterThanOrEqual(Math.max(native?44:0, notice?.height ?? 0));expect(rect.y+rect.height).toBeLessThanOrEqual(height-(native?28:0)+1);
   const title=await dialog.locator('[data-slot="dialog-title"]').boundingBox(),close=await dialog.locator('[data-slot="dialog-close"]').boundingBox();
   expect(title.x+title.width<=close.x||close.x+close.width<=title.x||title.y+title.height<=close.y||close.y+close.height<=title.y).toBe(true);
  }

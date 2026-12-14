@@ -13,6 +13,8 @@ export function useSafeArea(){
     const reported=parseFloat(style.getPropertyValue(`--native-safe-area-${side}`)),inset=parseFloat(env.getPropertyValue(`padding-${side}`))||0
     return [side,Math.max(inset,Number.isFinite(reported)?reported:native&&(side==='top'||side==='bottom')?32:0)]
    })) as SafeArea;probe.remove()
+   // The update bar already contains the device top inset.
+   next.top=Math.max(next.top,parseFloat(style.getPropertyValue('--app-update-height'))||0)
    setValue(old=>Object.keys(empty).every(side=>old[side as keyof SafeArea]===next[side as keyof SafeArea])?old:next)
   }
   read();window.addEventListener('quran-safe-area',read);window.addEventListener('resize',read)

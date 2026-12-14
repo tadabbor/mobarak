@@ -767,25 +767,21 @@ export default function Home() {
 
 
       {(wideReader || !showComparison) && comparisonRange?.s === curSurahN && (showComparison || contextComparison || Object.keys(comparisonRoots).length > 0) && (
-        <div className="comparison-band relative z-10 px-3 py-2 text-xs" inert={blockAnalysis || undefined} style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1" dir="rtl">
-            <div className="flex flex-wrap items-center gap-2">
-              {!showComparison && <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" onClick={() => showSide('comparison')}
+        <div className="comparison-band relative z-10 flex items-center gap-1 px-1 py-2 text-xs sm:px-3" dir="rtl" inert={blockAnalysis || undefined} style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}>
+            {!showComparison && <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" onClick={() => showSide('comparison')}
                 aria-label={t("ui.e5d9ee962d")} title={t("ui.e5d9ee962d")}><ChevronRight size={20} aria-hidden="true" /></button>}
-              <button type="button" onClick={() => visitRange(comparisonRange.from)} className="comparison-range-band comparison-source rounded px-2 py-1">{t("comparison.source")}{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</button>
+            <div className="flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap nice-scroll sm:gap-2 [&>*]:shrink-0">
+              <button type="button" onClick={() => visitRange(comparisonRange.from)} className="comparison-range-band comparison-source rounded px-2 py-1"><span className="sr-only">{t("comparison.source")}</span>{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</button>
               {comparisonRange.against && comparisonRange.against !== 'same' && <button type="button" className="comparison-range-band comparison-destination rounded px-2 py-1"
                 onClick={() => { if (comparisonRange.against && comparisonRange.against !== 'same') visitRange(comparisonRange.against.from) }}>
-                {t('comparison.second')} {(comparisonRange.against.parts ?? [comparisonRange.against]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}
+                <span className="sr-only">{t('comparison.second')}</span>{' '}{(comparisonRange.against.parts ?? [comparisonRange.against]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}
               </button>}
               {singleVisibleRoot ? <button className="chip" disabled={!canRevealComparisonRoots} aria-label={canRevealComparisonRoots ? t("ui.8ecef9ea93") : undefined}
                 onClick={comparison.revealAll}>{t("ui.52a86c5c98")}{' '}{singleVisibleRoot.split('').join(' ')}{canRevealComparisonRoots && ' ×'}</button>
                 : mutedComparisonRoots.size > 0 ? <button className="chip" aria-label={t("ui.e0b2c3ffe6")} onClick={comparison.revealAll}>{toFa(mutedComparisonRoots.size)}{' '}{t("ui.5277283f26")}</button> : <span>{t("ui.fbd767126d")}</span>}
-              <ComparisonGestureHint />
             </div>
-            <div className="mr-auto flex items-center gap-3" dir="ltr">
-              <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" aria-label={t("ui.36fdc8888e")} onClick={() => { comparison.closeSheet(); comparison.dismiss(); route.leaveRelation(); if (!wideReader) setSel(null) }}><X size={22} aria-hidden="true" /></button>
-            </div>
-          </div>
+            <ComparisonGestureHint />
+            <button type="button" className="icon-btn mr-auto min-w-[44px] min-h-[44px]" aria-label={t("ui.36fdc8888e")} onClick={() => { comparison.closeSheet(); comparison.dismiss(); route.leaveRelation(); if (!wideReader) setSel(null) }}><X size={22} aria-hidden="true" /></button>
         </div>
       )}
           <QuranClipboard root={mainRef} meta={meta} />

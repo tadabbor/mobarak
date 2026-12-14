@@ -534,3 +534,29 @@ test('comparison gesture help appears on demand and closes on Escape or outside 
  await page.mouse.click(10,10);
  await expect(hint).toBeHidden();
 });
+
+test('numeric ranges, hint and dismiss stay on one row on small phones', async ({page}) => {
+ await setup(page,'night');
+ await page.setViewportSize({width:360,height:800});
+ await page.goto('/r/s/22?from=1-2&to=67-78');
+ await enterReader(page);
+ const band=page.locator('.comparison-band');
+ await expect(band.getByRole('button',{name:'بازهٔ مبدأ ۱–۲'})).toBeVisible();
+ await expect(band.getByRole('button',{name:'بازهٔ مقصد ۶۷–۷۸'})).toBeVisible();
+ await expect(band.getByText('رنگ ریشه‌ها')).toBeVisible();
+ for(const width of [360,320]){
+  await page.setViewportSize({width,height:800});
+  const positions=await band.evaluate(async el=>{
+   await document.fonts.ready;
+   const strip=el.querySelector('.comparison-source').parentElement;
+   const centers=[...el.querySelectorAll('button')].map(button=>{
+    const rect=button.getBoundingClientRect();
+    return rect.top+rect.height/2;
+   });
+   return {overflow:strip.scrollWidth-strip.clientWidth, offset:Math.max(...centers)-Math.min(...centers)};
+  });
+  expect(positions).toEqual({overflow:0,offset:0});
+ }
+ await band.locator('button:has(.lucide-x)').click();
+ await expect(band).toHaveCount(0);
+});

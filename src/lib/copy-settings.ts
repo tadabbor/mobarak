@@ -10,7 +10,13 @@ export type CopyCustomFormat = {
   translation: boolean
   lineBreaks: boolean
 }
-export type CopySettings = { format: CopyFormat; custom: CopyCustomFormat }
+export const DEFAULT_SHARE_TEMPLATE = '{text}\n{surah}، {verses}'
+export type CopySettings = {
+  format: CopyFormat
+  custom: CopyCustomFormat
+  shareTemplate?: string
+  withTranslation?: boolean
+}
 
 export const DEFAULT_COPY_SETTINGS: CopySettings = {
   format: 'compact',
@@ -24,6 +30,8 @@ export function parseCopySettings(value: unknown): CopySettings {
   const custom: Partial<CopyCustomFormat> = saved.custom && typeof saved.custom === 'object' ? saved.custom : {}
   return {
     format,
+    shareTemplate: typeof saved.shareTemplate === 'string' ? saved.shareTemplate : undefined,
+    withTranslation: saved.withTranslation === true,
     custom: {
       heading: custom.heading === 'start' || custom.heading === 'none' ? custom.heading : 'end',
       verseNumbers: !!custom.verseNumbers,

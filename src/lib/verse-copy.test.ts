@@ -54,3 +54,11 @@ test('Taha copy omits Word-incompatible lengthening annotations without removing
   expect(copied).not.toMatch(/[\u0653\u06D6-\u06ED]/u)
   expect(quranCopyText('آمَنَ أَحَدٌ إِلَّا سُـِٔلَ الرَّحْمَـٰنُ')).toBe('آمَنَ أَحَدٌ إِلَّا سُـِٔلَ الرَّحْمَـٰنُ')
 })
+
+test('share variables preserve user whitespace and never reinterpret substituted text', () => {
+  const verses = [{...verse(2), translation:'{text}'}, {...verse(4), translation:'دو'}]
+  const output = formatVerseCopy(verses, undefined, DEFAULT_COPY_SETTINGS,
+    '  {surah} ({verses})\n{text}\n{translation}\n{link} {unknown}  ')
+  expect(output).toBe('  بقره (۲، ۴)\nنص 2 نص 4\n{text} دو\nhttps://mobarak.app/s/2/a/2\nhttps://mobarak.app/s/2/a/4 {unknown}  ')
+  expect(formatVerseCopy(verses, undefined, DEFAULT_COPY_SETTINGS, '{basmala}')).toContain('بِ')
+})

@@ -6,12 +6,12 @@ import {BISMILLAH} from '@/lib/branding'
 import { useEffect, useRef, useState } from 'react'
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
-import { Copy, Minus, Plus, Share2, X } from 'lucide-react'
+import { BookOpenCheck, ChevronDown, Copy, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
 import { formatVerseCopy } from '@/lib/verse-copy'
 import { AyahMarker } from './Ornaments'
-import { CustomCopyFields } from './CopyFormatSettings'
-import { useCopySettings, type CopySettings } from '@/lib/copy-settings'
+import ShareTemplateEditor from './ShareTemplateEditor'
+import { DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
 import { quranDisplayText } from '@/lib/quran-display'
 import ComparisonGestureHint from './ComparisonGestureHint'
 import { toFa, loadTrans, loadMeta, loadSurah } from '@/lib/quran'
@@ -76,20 +76,26 @@ export default function VerseActions({ surah: original, verse, translator, whole
     })
     setStatus('')
   }
-  const [customOpen, setCustomOpen] = useState(false)
+  const [formatOpen, setFormatOpen] = useState(false)
   const [draft, setDraft] = useState<CopySettings | null>(null)
-  const [withTranslation, setWithTranslation] = useState(false)
   const [bismillah, setBismillah] = useState(false)
   const [translations, setTranslations] = useState<Translations | null>(null)
   const [status, setStatus] = useState('')
   const [failed, setFailed] = useState(false)
   const stored = useCopySettings()
   const copySettings = draft ?? stored
-  const update = (settings: CopySettings) => { setDraft(settings); setStatus('') }
+  const update = (settings: CopySettings) => {
+    setDraft(settings)
+    saveCopySettings(settings)
+    setStatus('')
+  }
+  const formatLabels = {full:t('copy.sourceFirst'), compact:t('copy.sourceLast'), custom:t('copy.formatCustom')}
+  const custom = copySettings.format === 'custom'
+  const template = copySettings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE
   const selection = new Set(selected)
   const chosen = surah.v.filter(v => selection.has(v.n))
   const reference = t("ui.0d7cba2b23",{p0:(surah.fa),p1:(chosen.length === 1 ? t("ui.1723d54443") : t("ui.d83f4af983")),p2:(chosen.map(v => toFa(v.n)).join('، '))})
-  const includeTranslation = copySettings.format === 'custom' ? copySettings.custom.translation : withTranslation
+  const includeTranslation = custom ? template.includes('{translation}') : !!copySettings.withTranslation
   const first = chosen[0]?.n
   const last = chosen.at(-1)?.n
   const selectRange = (edge: 'start' | 'end', n: number) => {
@@ -103,11 +109,11 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const format = (verses: Verse[]) => formatVerseCopy(verses.map(v => ({
     surah: surah.n, name: surah.fa, ayah: v.n, text: v.w.map(w => w.t).join(' '),
     translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined,
-  })), bismillah ? BISMILLAH : undefined, copySettings)
+  })), bismillah ? BISMILLAH : undefined, copySettings, custom ? template : undefined)
   const text = format(chosen)
   const canShare = open && typeof navigator.share === 'function' &&
     (!navigator.canShare || navigator.canShare({ title: reference, text }))
-  const ready = !loading && chosen.length > 0 && (!includeTranslation || chosen.every(v => translations?.[String(v.n)]?.[translator]))
+  const ready = !!text.trim() && !loading && chosen.length > 0 && (!includeTranslation || chosen.every(v => translations?.[String(v.n)]?.[translator]))
   useEffect(() => {
     if (!status) return
     const timeout = window.setTimeout(() => setStatus(''), 2000)
@@ -160,7 +166,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
     anchor.current = verse.n
     consumed.current = false
     setDraft(null)
-    setCustomOpen(false)
+    setFormatOpen(false)
     setStatus('')
     setOpen(true)
     readTranslation(original.n, ++request.current)
@@ -180,12 +186,8 @@ export default function VerseActions({ surah: original, verse, translator, whole
           <DialogClose className="icon-btn" aria-label={t("ui.8911c7385c")}><X size={20} /></DialogClose>
         </div>
         <div className="verse-share-heading">
-          <h3>{toFa(1)}. {t('copy.choose')}</h3>
+          <BookOpenCheck size={17} aria-hidden /><h3>{t('copy.choose')}</h3>
           <ComparisonGestureHint hint={t('copy.gestures')} />
-          <div className="ms-auto flex">
-            <button type="button" className="icon-btn sm" aria-label={t('ui.2e81f56c3d')} disabled={font <= 13} onClick={() => resizeText(font-2)}><Minus size={16}/></button>
-            <button type="button" className="icon-btn sm" aria-label={t('ui.8b885c6faa')} disabled={font >= 21} onClick={() => resizeText(font+2)}><Plus size={16}/></button>
-          </div>
         </div>
         <div className="verse-share-range">
           <label>{t('surah.tab')}
@@ -201,6 +203,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
           </label>)}
         </div>
         {first && last && chosen.length < last-first+1 && <small className="truncate">{chosen.map(v => toFa(v.n)).join('، ')}</small>}
+        <div className="verse-share-reader">
         <div ref={scroll} className="verse-share-scroll nice-scroll" style={{fontSize:font}} dir="rtl" inert={loading || undefined}>
           {surah.v.map(v => <span key={surah.n + ":" + v.n} ref={v.n === verse.n ? initialVerse : undefined}
             role="button" tabIndex={0} aria-pressed={selection.has(v.n)} data-verse-number={v.n}
@@ -235,29 +238,38 @@ export default function VerseActions({ surah: original, verse, translator, whole
             {includeTranslation && <span className="block font-sans text-sm leading-8" dir={translationDirection(translator)} lang={translationLanguage(translator)}>{translations?.[String(v.n)]?.[translator] || (failed ? t("ui.4468be1c43") : t("ui.bcd4159e9d"))}</span>}
           </span>)}
         </div>
-        <h3>{toFa(2)}. {t('copy.output')}</h3>
-        <div className="reader-display-modes" role="group" aria-label={t('copy.formatLabel')}>
-          {(['full','compact','custom'] as const).map(format =>
-            <button key={format} type="button" aria-pressed={copySettings.format === format}
-              aria-expanded={format === 'custom' ? customOpen : undefined}
-              onClick={() => {
-                setCustomOpen(format === 'custom' && !customOpen)
-                update({...copySettings, format})
-              }}>
-              {t(format === 'full' ? 'copy.referenceStart' : format === 'compact' ? 'copy.referenceEnd' : 'copy.formatCustom')}
-            </button>)}
+          <div className="verse-share-zoom" dir="ltr">
+            <button type="button" className="icon-btn sm" aria-label={t('ui.2e81f56c3d')} disabled={font <= 13} onClick={() => resizeText(font-2)}><Minus size={16}/></button>
+            <button type="button" className="icon-btn sm" aria-label={t('ui.8b885c6faa')} disabled={font >= 21} onClick={() => resizeText(font+2)}><Plus size={16}/></button>
+          </div>
         </div>
-        {customOpen && <div className="copy-format-settings nice-scroll">
-          <CustomCopyFields settings={copySettings} update={update} />
-        </div>}
-        <div className="flex flex-wrap items-center gap-x-4 text-xs">
-          {copySettings.format !== 'custom' && <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={withTranslation} onChange={e => { setWithTranslation(e.target.checked); setStatus('') }} />{t("ui.d30162bcea")}</label>}
-          <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={bismillah} onChange={e => { setBismillah(e.target.checked); setStatus('') }} />{t("ui.18068d691e")}</label>
-        </div>
-        <details className="verse-share-preview" open={preview} onToggle={e => setPreview(e.currentTarget.open)}>
-          <summary>{toFa(3)}. {t('copy.preview')}</summary>
-          {preview && <p className="nice-scroll">{ready ? format(chosen.slice(0,2)) + (chosen.length > 2 ? ' …' : '')
-            : !chosen.length ? t('ui.5951f88986') : failed ? t('ui.4468be1c43') : t('ui.0cfb741f7a')}</p>}
+        <details className="verse-share-format" open={formatOpen} onToggle={event => {
+          setFormatOpen(event.currentTarget.open)
+          setPreview(custom && event.currentTarget.open)
+        }}>
+          <summary>
+            <PanelsTopLeft size={17} aria-hidden />
+            <span>{t('copy.output')}{!formatOpen && <span className="verse-share-current">: {formatLabels[copySettings.format]}</span>}</span>
+            <ChevronDown size={17} aria-hidden />
+          </summary>
+          <div className="reader-display-modes" role="group" aria-label={t('copy.formatLabel')}>
+            {(['full','compact','custom'] as const).map(format =>
+              <button key={format} type="button" aria-pressed={copySettings.format === format}
+                onClick={() => { setPreview(format === 'custom'); update({...copySettings, format}) }}>
+                {formatLabels[format]}
+              </button>)}
+          </div>
+          {custom ? <ShareTemplateEditor value={template} onChange={shareTemplate => { setPreview(true); update({...copySettings, shareTemplate}) }} />
+            : <div className="flex flex-wrap items-center gap-x-4 text-xs py-2">
+              <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={!!copySettings.withTranslation} onChange={e => update({...copySettings, withTranslation:e.target.checked})} />{t("ui.d30162bcea")}</label>
+              <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={bismillah} onChange={e => { setBismillah(e.target.checked); setStatus('') }} />{t("ui.18068d691e")}</label>
+            </div>}
+        </details>
+        <details className="verse-share-preview" open={preview} onToggle={event => setPreview(event.currentTarget.open)}>
+          <summary><Eye size={17} aria-hidden />{t('copy.preview')}<ChevronDown size={17} aria-hidden /></summary>
+          {preview && <p className="nice-scroll" dir="auto">{!chosen.length ? t('ui.5951f88986')
+            : !text.trim() && !includeTranslation ? '—' : !ready && includeTranslation ? failed ? t('ui.4468be1c43') : t('ui.bcd4159e9d')
+            : custom ? text : format(chosen.slice(0,2)) + (chosen.length > 2 ? ' …' : '')}</p>}
         </details>
         <div className="verse-share-footer">
           <div className="verse-share-actions">

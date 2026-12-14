@@ -1,3 +1,5 @@
+import { BISMILLAH } from './branding'
+import { versePath } from './verse-link'
 import { t, currentLanguage } from './i18n'
 import { formatDigits } from './locale-numbers'
 import { quranDisplayText } from './quran-display'
@@ -22,8 +24,24 @@ export interface CopiedVerse {
   translation?: string
 }
 
+export const shareVariables = ['surah', 'verses', 'text', 'translation', 'basmala', 'link'] as const
+type ShareVariable = typeof shareVariables[number]
+
+function renderTemplate(template: string, group: CopiedVerse[], address: string) {
+  const values: Record<ShareVariable, string> = {
+    surah: group[0].name,
+    verses: address,
+    text: group.map(v => quranCopyText(v.text)).join(' '),
+    translation: group.map(v => v.translation).filter(Boolean).join(' '),
+    basmala: quranCopyText(BISMILLAH),
+    link: group.map(v => 'https://mobarak.app' + versePath({s:v.surah, a:v.ayah, pos:1})).join('\n'),
+  }
+  return template.replace(/\{([a-z]+)\}/g, (literal, key: string) =>
+    Object.hasOwn(values, key) ? values[key as ShareVariable] : literal)
+}
+
 /** Formats both clipboard and native-share text without an accidental leading line break. */
-export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS): string {
+export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS, template?: string): string {
   const groups: CopiedVerse[][] = []
   for (const verse of verses) {
     if (!quranCopyText(verse.text)) continue
@@ -44,6 +62,7 @@ export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings:
       else ranges.push([verse.ayah, verse.ayah])
     }
     const address = ranges.map(([from, to]) => from === to ? digits(from) : `${digits(from)}-${digits(to)}`).join('، ')
+    if (template !== undefined) return renderTemplate(template, group, address)
     const fullReference = t(group.length === 1 ? 'copy.verseHeading' : 'copy.versesHeading', { surah: group[0].name, verses: address })
     const shortReference = t('copy.shortReference', { surah: group[0].name, verses: address })
     const text = group.map(verse => `${quranCopyText(verse.text)}${verseNumbers ? ` (${digits(verse.ayah)})` : ''}${verse.translation?.trim() ? ` — ${verse.translation.trim()}` : ''}`).join(lineBreaks ? '\n' : settings.format === 'compact' ? '، ' : ' ')

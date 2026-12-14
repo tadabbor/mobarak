@@ -1,4 +1,4 @@
-import { splitWord } from './word-parts'
+import { indexVerses } from './search-corpus'
 
 /** Search keys only: the displayed Quran words always remain unchanged. */
 export function normalizeQuranSearch(text: string, restoreSmallLetters = false, spellingSensitive = false): string {
@@ -74,7 +74,7 @@ type IndexedVerse = {
   compact: { variant: number; text: string; ranges: TokenRange[] }[]
 }
 
-export function createQuranSearch(verses: SearchVerse[], waw: Record<string, number[]> = {}, spellingSensitive = false) {
+export function createQuranSearch(verses: SearchVerse[], waw: Record<string, number[]> = {}, spellingSensitive = false, index = indexVerses(verses, waw)) {
   const vocabulary = new Set<string>()
   const sourceOffsets = new Map<string, number[][]>()
   const originalOffset = (word: string, variant: number, offset: number) => {
@@ -106,16 +106,8 @@ export function createQuranSearch(verses: SearchVerse[], waw: Record<string, num
     return keys
   }
   const indexed: IndexedVerse[] = verses.map(verse => {
-    const prefixed = new Set(waw[`${verse[0]}:${verse[1]}`] ?? [])
-    const tokens: SearchToken[] = verse[2].flatMap((word, i) => {
-      const pos = i + 1
-      const { prefix, stem } = splitWord({ t: word, wa: prefixed.has(pos) })
-      const parts: SearchToken[] = []
-      if (prefix) parts.push({ text: prefix, keys: tokenKeys(prefix), pos, part: 1 })
-      const keys = tokenKeys(stem)
-      if (keys.length) parts.push({ text: stem, keys, pos, part: 2 })
-      return parts
-    })
+    const tokens: SearchToken[] = index.get(verse)!.map(token =>
+      ({ ...token, keys: tokenKeys(token.text) })).filter(token => token.keys.length)
     const hasRestored = tokens.some(({ keys }) => keys[1] && keys[1] !== keys[0])
     const hasLegacyEnding = tokens.some(({ keys }) => keys[2] && keys[2] !== keys[0])
     const variants = [0, ...(hasRestored ? [1] : []), ...(hasLegacyEnding ? hasRestored ? [2, 3] : [2] : [])]

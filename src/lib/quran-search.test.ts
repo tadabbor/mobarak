@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import corpus from '../../public/data/quran-search.json'
+import { decodeSearchCorpus } from './search-corpus'
+import raw from '../../public/data/quran-search.v3.json'
 import { displayWordText } from './word-parts'
 import { createQuranSearch, normalizeQuranSearch, typoDistance, type SearchVerse } from './quran-search'
+const corpus = decodeSearchCorpus(raw)
 const search = createQuranSearch(corpus.verses as SearchVerse[], corpus.waw)
 
 test('search keys normalize Persian/Arabic forms, marks, wasla and presentation forms', () => {
@@ -62,6 +64,11 @@ test('search corpus preserves every canonical verse and word', () => {
       if (positions.length) waw[`${s}:${verse.n}`] = positions
     }
   }
+  expect(raw.version).toBe(3)
+  const tokens = raw.verses.reduce((sum, row) => sum + (row[2] as string[]).length, 0)
+  expect(tokens).toBe(canonical.reduce((sum, [s, a, words]) => sum + words.length + (waw[`${s}:${a}`]?.length ?? 0), 0))
+  const previous = decodeSearchCorpus({ version: 2, verses: canonical, waw, morphology: raw.morphology })
+  expect([...corpus.index!.values()]).toEqual([...previous.index!.values()])
   expect(corpus.verses).toEqual(canonical)
   expect(corpus.waw as Record<string, number[]>).toEqual(waw)
 })

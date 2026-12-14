@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Xidid-wadaag",
+  "search.rootShort": "Xidid-wadaag",
+  "search.helpShort": "Caawin",
+  "search.linkShort": "Xiriir",
   "search.shareLink": "Xiriirka raadinta",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Erey ama marin gaaban · مبارک، ق ٤",
   "settings.training": "Waxbarasho",

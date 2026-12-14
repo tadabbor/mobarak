@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Seakar",
+  "search.rootShort": "Seakar",
+  "search.helpShort": "Bantuan",
+  "search.linkShort": "Pautan",
   "search.shareLink": "Pautan carian",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Perkataan atau pintasan · مبارک، ق ٤",
   "settings.training": "Panduan",

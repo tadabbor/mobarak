@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Imazuren",
+  "search.rootShort": "Imazuren",
+  "search.helpShort": "Tallalt",
+  "search.linkShort": "Aseɣwen",
   "search.shareLink": "Aseɣwen n unadi",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Awal neɣ abrid awezlan · مبارک، ق ٤",
   "settings.training": "Aselmed",

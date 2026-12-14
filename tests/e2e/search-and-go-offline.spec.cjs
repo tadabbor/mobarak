@@ -15,7 +15,7 @@ test('a downloaded reader can open and follow its first text search offline', as
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
 
   const pack = await page.evaluate(async () => {
-    const path = '/data/quran-search.json';
+    const path = '/data/quran-search.v3.json';
     const manifest = await fetch('/offline-manifest.json').then(response => response.json());
     const index = manifest.groups.core.find(entry => entry.url === path);
     if (!index) throw new Error('Search corpus is missing from the core pack');

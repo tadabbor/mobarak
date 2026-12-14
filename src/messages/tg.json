@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Ҳамрешаҳо",
+  "search.rootShort": "Ҳамрешаҳо",
+  "search.helpShort": "Роҳнамо",
+  "search.linkShort": "Пайванд",
   "search.shareLink": "Пайванди ҷустуҷӯ",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Калима ё миёнбур · مبارک، ق ٤",
   "settings.training": "Омӯзиш",

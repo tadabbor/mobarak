@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "قبول الكلمات من الجذر نفسه",
+  "search.rootShort": "ذات الجذر الواحد",
+  "search.helpShort": "دليل",
+  "search.linkShort": "رابط",
   "search.shareLink": "رابط البحث",
-  "search.spellingHelp": "مثل ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "مثل ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "مثل رحتم بدل رحمت",
   "quickSearch.desktopHint": "كلمة أو اختصار، مثل مبارک، الغاشية ٢١ أو ق ٤",
   "settings.training": "تعليم",

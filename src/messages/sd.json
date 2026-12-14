@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "هم-بنياد",
+  "search.rootShort": "هم-بنياد",
+  "search.helpShort": "رهنمائي",
+  "search.linkShort": "لنڪ",
   "search.shareLink": "ڳولا جي لنڪ",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "لفظ يا شارٽ ڪٽ · مبارک، ق ٤",
   "settings.training": "سکيا",

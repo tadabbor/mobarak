@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Aceeași rădăcină",
+  "search.rootShort": "Aceeași rădăcină",
+  "search.helpShort": "Ajutor",
+  "search.linkShort": "Link",
   "search.shareLink": "Link de căutare",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Cuvânt sau scurtătură · مبارک، ق ٤",
   "settings.training": "Ghiduri",

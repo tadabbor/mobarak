@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test'
 import { createSearchSuggestions } from './search-suggestions'
 import { normalizeQuranSearch } from './quran-search'
-import corpus from '../../public/data/quran-search.json'
-import type { SearchCorpus } from './quran-search-session'
-const suggest = createSearchSuggestions(corpus as unknown as SearchCorpus)
+import { decodeSearchCorpus } from './search-corpus'
+import raw from '../../public/data/quran-search.v3.json'
+const corpus = decodeSearchCorpus(raw)
+const suggest = createSearchSuggestions(corpus)
 test('text autocomplete suggests attested Arabic words from partial input', () => {
   const values = suggest('تعل', 'text')
   expect(values.length).toBeGreaterThan(0)

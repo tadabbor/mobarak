@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test'
-import { createSearchSession, type SearchCorpus } from './quran-search-session'
+import { createSearchSession } from './quran-search-session'
 import { countQuranSearchResults } from './quran-search'
 import { unrecordedSearchForm } from './search-query'
-import corpus from '../../public/data/quran-search.json'
-const search = createSearchSession(corpus as unknown as SearchCorpus)
+import { decodeSearchCorpus } from './search-corpus'
+import raw from '../../public/data/quran-search.v3.json'
+const corpus = decodeSearchCorpus(raw)
+const search = createSearchSession(corpus)
 
 test('multiple surahs constrain textual results together', () => {
   const hits = search('رحمة', { surahs: [19, 20] })
@@ -391,5 +393,23 @@ test('filters qualify only participating stems and preserve matching verses acro
   for (const allowWordGaps of [undefined, true]) {
     const options = { allowWordGaps, phase3: { ...phase3, cooccurrence: 'surah' as const, lemmas: ['say'] } }
     expect(local('قال كتب', options).map(hit => [hit.s, hit.a, hit.positions])).toEqual([[1, 1, [1]], [1, 2, [1]]])
+  }
+})
+
+test('a tagged waw is an intervening word in both orders and in explicit gaps', () => {
+  for (const orderedWords of [true, false]) {
+    const options = { phase3: { ...phase3, orderedWords }, includePartial: true, surahs: [2, 47] }
+    const adjacent = search('هدی لِ', { ...options, allowWordGaps: false })
+    expect(adjacent.some(hit => hit.s === 47 && hit.a === 5)).toBe(false)
+    expect(adjacent.some(hit => hit.s === 2 && hit.a === 2)).toBe(true)
+    expect(search('هدی لِ', { ...options, allowWordGaps: true }).some(hit => hit.s === 47 && hit.a === 5)).toBe(true)
+    const local = createSearchSession({ verses: [[1, 1, ['قال', 'وكتب', 'علم']], [1, 2, ['قال', 'وجه']]], waw: { '1:1': [2] }, morphology: {} })
+    const strict = { phase3: options.phase3, allowWordGaps: false }
+    expect(local('قال كتب', strict)).toHaveLength(0)
+    expect(local('قال و كتب', strict)).toHaveLength(1)
+    expect(local('كتب علم', strict)).toHaveLength(1)
+    expect(local('قال وجه', strict)).toHaveLength(1)
+    expect(local('قال ...{1} كتب', strict)).toHaveLength(1)
+    expect(local('قال ...{0} كتب', strict)).toHaveLength(0)
   }
 })

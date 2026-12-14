@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Сродни корени",
+  "search.rootShort": "Сродни корени",
+  "search.helpShort": "Помощ",
+  "search.linkShort": "Връзка",
   "search.shareLink": "Връзка към търсенето",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Дума или пряк път · مبارک، ق ٤",
   "settings.training": "Обучение",

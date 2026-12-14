@@ -160,7 +160,7 @@ export function SearchSettingToggle({ label, help, checked, disabled, onChange, 
   </section>
 }
 
-export function SearchSettingsMenu({ children, quick = false }: { children: ReactNode; quick?: boolean }) {
+export function SearchSettingsMenu({ children, actions, quick = false }: { children: ReactNode; actions?: ReactNode; quick?: boolean }) {
   const label = t('searchP3.settings')
   return <details name={searchPopupName} className={quick ? 'phase3-settings quick-search-settings' : 'phase3-settings'}
     data-phase3-settings={quick ? undefined : true} onKeyDown={dismissPopup}>
@@ -169,6 +169,7 @@ export function SearchSettingsMenu({ children, quick = false }: { children: Reac
     </summary>
     <div className="reader-display-menu">
       <div className="reader-display-controls">{children}</div>
+      {actions}
     </div>
   </details>
 }
@@ -225,9 +226,8 @@ export function SearchWorkspaceSettings({ matching, onMatching, quick = false, t
       </div>
     </section>
     {switches.map(item => <SearchSettingToggle key={item.label} {...item} />)}
-    {actions}
   </>
-  if (quick || !desktop) return <SearchSettingsMenu quick={quick}>{fields}</SearchSettingsMenu>
+  if (quick || !desktop) return <SearchSettingsMenu quick={quick} actions={actions}>{fields}</SearchSettingsMenu>
   const enabled = switches.filter(item => item.checked).length
   const unit = matchUnits.find(([value]) => value === cooccurrence) ?? matchUnits[0]
   return <div data-phase3-settings>

@@ -1,5 +1,6 @@
+import { decodeSearchCorpus } from './search-corpus'
 import { parseProfessionalQuery } from './professional-query'
-import { createSearchSession, type SearchCorpus, type SearchSessionOptions } from './quran-search-session'
+import { createSearchSession, type SearchSessionOptions } from './quran-search-session'
 import { createSearchSuggestions } from './search-suggestions'
 import type { AnalysisSelection } from './analysis'
 let engine: Promise<{ search: ReturnType<typeof createSearchSession>; suggest: ReturnType<typeof createSearchSuggestions> }> | undefined
@@ -8,11 +9,14 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
   const { id, query, options, filter, phase2, countsKey, emptyScope } = event.data
   const start = performance.now()
   try {
-    engine ??= fetch(new URL('/data/quran-search.json', self.location.origin)).then(async response => {
-      if (!response.ok) throw new Error('corpus')
-      const corpus = await response.json() as SearchCorpus
+    engine ??= (async () => {
+      const url = new URL('/data/quran-search.v3.json', self.location.origin)
+      const response = await fetch(url).catch(() => undefined)
+      const source = response?.ok ? response : await caches.match('/data/quran-search.json')
+      if (!source?.ok) throw new Error('corpus')
+      const corpus = decodeSearchCorpus(await source.json())
       return { search: createSearchSession(corpus), suggest: createSearchSuggestions(corpus) }
-    }).catch(error => { engine = undefined; throw error })
+    })().catch(error => { engine = undefined; throw error })
     const { search, suggest } = await engine
     const ready = performance.now()
     const results = emptyScope ? [] : search(query, options, filter)

@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Однокоренные",
+  "search.rootShort": "Однокоренные",
+  "search.helpShort": "Справка",
+  "search.linkShort": "Ссылка",
   "search.shareLink": "Ссылка на поиск",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Слово или быстрый переход · مبارک، ق ٤",
   "settings.training": "Обучение",

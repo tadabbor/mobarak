@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Stessa radice",
+  "search.rootShort": "Stessa radice",
+  "search.helpShort": "Aiuto",
+  "search.linkShort": "Link",
   "search.shareLink": "Link di ricerca",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Parola o scorciatoia · مبارک، ق ٤",
   "settings.training": "Guide",

@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Me të njëjtën rrënjë",
+  "search.rootShort": "Me të njëjtën rrënjë",
+  "search.helpShort": "Ndihmë",
+  "search.linkShort": "Lidhje",
   "search.shareLink": "Lidhja e kërkimit",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Fjalë ose shkurtore · مبارک، ق ٤",
   "settings.training": "Udhëzime",

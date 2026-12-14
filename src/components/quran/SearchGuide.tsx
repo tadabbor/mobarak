@@ -1,13 +1,14 @@
-import { ChevronDown, MousePointer2, Regex, Search } from 'lucide-react'
+import { ChevronDown, MousePointer2, Regex } from 'lucide-react'
+import { AdvancedSearchIcon } from './ReaderSearchIcon'
 import { t, uiDirection } from '@/lib/i18n'
 
 const navigationExamples = [
   ['ui.a37a87553b', 'سوره ۲۰', 'قارعه', 'س ۳'],
-  ['ui.b1b168c791', 'طه ۴۰', 'آیه ۱۰', 'آ ۱۰'],
-  ['ui.0572e8936c', 'صفحه ۴۲', 'ص ۴۲'],
-  ['ui.f74f9b04c7', 'جزء ۳۰', 'ج ۳۰'],
   ['ui.16836d5471', 'سیاق طه:۳', 'ق ۴'],
-  ['ui.14fc761c35', '۱۰', 'آ اول', 'ق آخر'],
+  ['ui.b1b168c791', 'طه ۴۰', 'آیه ۱۰', 'آ ۱۰'],
+  ['ui.f74f9b04c7', 'جزء ۳۰', 'ج ۳۰'],
+  ['ui.0572e8936c', 'صفحه ۴۲', 'ص ۴۲'],
+  ['ui.14fc761c35', 'آ اول', 'ق آخر'],
 ] as const
 
 const advancedExamples = [
@@ -30,7 +31,7 @@ export default function SearchGuide({ onExample }: { onExample: (query: string) 
         <h2>{t('searchAndGo.help')}</h2>
           <section aria-labelledby={'settings-guide' + '-navigation'}>
             <h2 id={'settings-guide' + '-navigation'}><MousePointer2 size={16} aria-hidden="true" />{t('searchAndGo.guide.navigation')}</h2>
-            <dl className="search-guide-examples">
+            <dl className="search-guide-examples navigation-guide">
               {navigationExamples.map(([label, ...examples]) => <div key={label}>
                 <dt>{t(label)}</dt>
                 <dd>{examples.map(example => <span key={example} className="chip"><bdi dir="rtl">{example}</bdi></span>)}</dd>
@@ -38,7 +39,7 @@ export default function SearchGuide({ onExample }: { onExample: (query: string) 
             </dl>
           </section>
           <details className="search-guide-section" open>
-            <summary><h2><Search size={16} aria-hidden />{t('searchAndGo.guide.search')}</h2><ChevronDown size={16} aria-hidden="true" /></summary>
+            <summary><h2><AdvancedSearchIcon size={20} />{t('searchAndGo.guide.search')}</h2><ChevronDown size={16} aria-hidden="true" /></summary>
             <dl className="search-guide-examples">
               {advancedExamples.map(([label, example]) => <div key={label}>
                 <dt>{t(label)}</dt>
@@ -48,7 +49,7 @@ export default function SearchGuide({ onExample }: { onExample: (query: string) 
                 <div><dt>{t('searchP3.scope')}</dt><dd>{t('searchP3.scope.all')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('searchP3.scopeTab.single')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('searchP3.scopeTab.many')}</dd></div>
                 <div><dt>{t('searchP3.sort')}</dt><dd>{t('searchP3.sort.mushaf')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('searchP3.sort.relevance')}</dd></div>
                 <div><dt>{t('searchP3.research')}</dt><dd>{t('ui.eecfc08eb8')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('ui.8d5e58ddd8')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('searchP3.filter.forms')}</dd></div>
-                <div><dt>{t('searchP3.settings')}</dt><dd>{t('searchP3.orderedWords')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('search.acceptRoots')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('quickSearch.allowWordGaps')} …</dd></div>
+                <div className="guide-settings-row"><dt>{t('searchP3.settings')}</dt><dd>{t('searchP3.orderedWords')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('search.rootShort')} {uiDirection() === 'rtl' ? '۔' : '·'} {t('quickSearch.allowWordGaps')} …</dd></div>
               </>}
             </dl>
           </details>

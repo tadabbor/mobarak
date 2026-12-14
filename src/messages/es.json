@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Mismas raíces",
+  "search.rootShort": "Mismas raíces",
+  "search.helpShort": "Ayuda",
+  "search.linkShort": "Enlace",
   "search.shareLink": "Enlace de búsqueda",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Palabra o atajo · مبارک، ق ٤",
   "settings.training": "Guías",

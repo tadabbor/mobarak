@@ -54,10 +54,12 @@ Browser checks cover menu search entry, absent toolbar star/extra metadata, nume
 
 ## Shared controls and quick navigation
 
-Quick and advanced search share the same settings, including the verse, context or surah unit. Quick search defaults to ordered words without gaps. Advanced search defaults to either order with gaps allowed. Roots are off by default. Explicit choices override these defaults in both views. The mobile root chip mirrors the roots switch. Toggle translation in the result summary. The desktop sidebar footer opens the guide or shares the search link through the system share sheet, falling back to copying when unavailable. See [search links](search-links.md) for storage and URL behavior.
+Quick and advanced search share the same settings, including the verse, context or surah unit. Quick search defaults to ordered words without gaps. Advanced search defaults to either order with gaps allowed. Roots are off by default. Explicit choices override these defaults in both views. The mobile root chip mirrors the roots switch. Toggle translation in the result summary. The desktop sidebar and mobile settings footers open the guide or share the search link through the system share sheet, falling back to copying when unavailable. See [search links](search-links.md) for storage and URL behavior.
 
 Opening quick search records the addressed word if visible, otherwise the first visible word. Results stay in Quran order. The first reveal starts strictly after this address, falling back to the first result in scope. Next and Enter wrap after the final result. The original scroll anchor stays independent of this starting index.
 
 For unquoted, unmarked terms with no whole-word match, derived noun and participle patterns propose triliteral roots. The session checks these against its corpus, preferring attested verb forms. A local surah search uses only its own morphology. For example, enabling roots finds both occurrences of تواصوا in 103:3 for تواصی.
 
 For multiword and Boolean searches, a word feature filter qualifies the matching verse, context or surah. A participating stem must satisfy every selected category. Once qualified, the unit retains all positive query matches for highlighting and counting, including repeated words. A word outside the match cannot qualify the unit. Single-word filters still narrow individual occurrences.
+
+A corpus-tagged conjunction و counts as a separate token for adjacency and gap distances. Attached and spaced queries can explicitly include it. Word addresses and highlights continue to use the original Quran word position and part.

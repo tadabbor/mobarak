@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "同語根",
+  "search.rootShort": "同語根",
+  "search.helpShort": "ヘルプ",
+  "search.linkShort": "リンク",
   "search.shareLink": "検索リンク",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "単語またはショートカット · مبارک، ق ٤",
   "settings.training": "使い方",

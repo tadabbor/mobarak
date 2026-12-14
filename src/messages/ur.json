@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "ہم جڑ الفاظ",
+  "search.rootShort": "ہم جڑ الفاظ",
+  "search.helpShort": "رہنمائی",
+  "search.linkShort": "لنک",
   "search.shareLink": "تلاش کا لنک",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "معمولی غلطی قبول ہے، جیسے «رحمت» کی جگہ «رحتم»۔",
   "quickSearch.desktopHint": "لفظ یا شارٹ کٹ · مبارک، ق ٤",
   "settings.training": "تربیت",

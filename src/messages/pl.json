@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Słowa o tym samym rdzeniu",
+  "search.rootShort": "Słowa o tym samym rdzeniu",
+  "search.helpShort": "Pomoc",
+  "search.linkShort": "Link",
   "search.shareLink": "Link wyszukiwania",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Słowo lub skrót · مبارک، ق ٤",
   "settings.training": "Poradniki",

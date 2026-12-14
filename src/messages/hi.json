@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "समान-मूल शब्द",
+  "search.rootShort": "समान-मूल शब्द",
+  "search.helpShort": "सहायता",
+  "search.linkShort": "लिंक",
   "search.shareLink": "खोज का लिंक",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "शब्द या शॉर्टकट · مبارک، ق ٤",
   "settings.training": "सीखें",

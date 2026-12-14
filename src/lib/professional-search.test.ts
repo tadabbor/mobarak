@@ -3,8 +3,10 @@ import { createProfessionalWordMatcher } from './professional-word'
 import { createSearchSession, type SearchCorpus } from './quran-search-session'
 import { countQuranSearchResults } from './quran-search'
 import { defaultPhase3SearchOptions } from './search-query'
-import source from '../../public/data/quran-search.json'
+import { decodeSearchCorpus } from './search-corpus'
+import raw from '../../public/data/quran-search.v3.json'
 
+const source = decodeSearchCorpus(raw)
 const phase3 = defaultPhase3SearchOptions()
 const run = createSearchSession({
   verses: [
@@ -108,7 +110,7 @@ test('root and lemma patterns use morphology rather than the surface word', () =
 })
 
 test('real Quran verifies script equivalence, restrictive spelling, marks and ordered proximity', () => {
-  const search = createSearchSession(source as unknown as SearchCorpus)
+  const search = createSearchSession(source)
   const query = (text: string, more = {}) => search(text, { phase3, includePartial: false, ...more })
   const identity = (text: string) => query(text).map(hit => [hit.s, hit.a, hit.positions])
   for (const spellings of [['رويا', 'رؤیا'], ['صلاة', 'صلات', 'صلوة'], ['حاجة', 'حاجت'], ['الرحمن', 'الرحمان']]) {

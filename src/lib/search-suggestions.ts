@@ -1,7 +1,7 @@
 import { normalizeQuranSearch } from './quran-search'
 import type { SearchCorpus, SearchMode } from './quran-search-session'
 import { lemmaDisplay } from './lemma-display'
-import { splitWord } from './word-parts'
+import { indexVerses } from './search-corpus'
 
 /** Attested words/phrases only; never invent Quran completions. */
 export function createSearchSuggestions(corpus: SearchCorpus) {
@@ -9,13 +9,8 @@ export function createSearchSuggestions(corpus: SearchCorpus) {
   for (const words of Object.values(corpus.morphology)) for (const [root, lemma] of words) { if (root) { rootCounts.set(root, (rootCounts.get(root) ?? 0) + 1) }; if (lemma) { const value = lemmaDisplay(lemma); lemmaCounts.set(value, (lemmaCounts.get(value) ?? 0) + 1) } }
   const vocabulary = new Map<string, { original: string; key: string; count: number }>()
   const wordKeys = new Map<string, { key: string; plain: string; first: string; plainFirst: string }>()
-  const verses = corpus.verses.map(([s, a, words]) => {
-    const waw = new Set(corpus.waw?.[`${s}:${a}`])
-    return { s, words: words.flatMap((word, i) => {
-      const { prefix, stem } = splitWord({ t: word, wa: waw.has(i + 1) })
-      return prefix ? [prefix, stem] : [stem]
-    }) }
-  })
+  const index = corpus.index ?? indexVerses(corpus.verses, corpus.waw)
+  const verses = corpus.verses.map(row => ({ s: row[0], words: index.get(row)!.map(token => token.text) }))
   for (const { words } of verses) for (const word of words) {
     let spelling = wordKeys.get(word)
     if (!spelling) {

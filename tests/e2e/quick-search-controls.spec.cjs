@@ -206,3 +206,15 @@ test('Ctrl+F opens quick search and selects the current query on repeat',async({
  await page.keyboard.press('Control+f');
  expect(await input.evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd))).toBe('مبارک');
 });
+
+test('quick search treats the conjunction in Muhammad 5 as a separate intervening word', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('mubarak.ui-language.v1', 'fa'))
+  await page.goto('/s/47')
+  await page.locator('.reader-quick-search-trigger').click()
+  await page.locator('.quick-surah-search input[type=search]').fill('هدی لِ')
+  await expect(page.locator('.quick-search-status')).toContainText('نتیجه‌ای')
+  const settings = page.locator('.quick-search-settings')
+  await settings.locator('summary').click()
+  await settings.getByRole('switch', {name:'پذیرش واژهٔ میانی'}).click()
+  await expect(page).toHaveURL(/\/s\/47\/a\/5(?:\/w\/\d+)?$/)
+})

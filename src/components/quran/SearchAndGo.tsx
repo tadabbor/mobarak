@@ -97,6 +97,8 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(toolbar)
+    const reader = toolbar.closest('.reader-app')
+    if (reader) observer.observe(reader)
     return () => observer.disconnect()
   }, [surface, docked])
 
@@ -186,6 +188,28 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
     }
   }, [rtl, searchLabel, shortSearchLabel])
 
+  const searchFooter = <>
+    <div hidden={guideOpen} className="search-pane-footer">
+      <button type="button" onClick={() => setGuideOpen(true)}>
+        <BookOpen size={17} />
+        <span className="footer-full">{t('searchAndGo.help')}</span>
+        <span className="footer-short">{t('search.helpShort')}</span>
+      </button>
+      <div ref={setShareHost} />
+    </div>
+    {guideOpen && <div className="filter-guide nice-scroll">
+      <button type="button" autoFocus onClick={() => setGuideOpen(false)} aria-label={t('ui.685e0d6bc0')}>
+        <BackIcon size={20} />{t('searchAndGo.help')}
+      </button>
+      <SearchGuide onExample={value => {
+        setGuideOpen(false)
+        const menu = surface?.querySelector<HTMLDetailsElement>('[data-phase3-settings][open]')
+        if (menu) menu.open = false
+        complete(value)
+      }} />
+    </div>}
+  </>
+
   return <Dialog open modal={!wide} onOpenChange={open => { if (!open) onClose() }}>
     <DialogContent ref={setSurface} fullscreen showOverlay={compact && !wide} showCloseButton={false} data-search-browse-panel={compact || undefined} data-search-dock={compact && docked || undefined} className="search-and-go" data-search-and-go data-search-workspace={SEARCH_AND_GO_PHASE_3 || undefined} data-search-and-go-phase-2={SEARCH_AND_GO_PHASE_2 || undefined} data-search-page={SEARCH_AND_GO_PHASE_2 && !!start?.state || undefined} dir={uiDirection()}
       style={{ ['--desktop-side-panel-width' as string]: `${desktopPaneWidth}px` }}
@@ -199,7 +223,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
         event.preventDefault()
         trigger.current?.focus({ preventScroll: true })
       }}
-      onInteractOutside={event => { if (wide) event.preventDefault() }}
+      onInteractOutside={event => { if (wide || event.target instanceof Element && event.target.closest('.app-update-notice')) event.preventDefault() }}
       onEscapeKeyDown={event => {
         if (docked && !surface?.contains(document.activeElement)) { event.preventDefault(); return }
         const options = surface?.querySelector<HTMLDetailsElement>(`details[name="${searchPopupName}"][open]`)
@@ -221,16 +245,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
       <div className="search-and-go-shell">
         {wide && !compact && <aside className="search-filter-pane nice-scroll" aria-label={t('searchP3.settings')}>
           <div hidden={guideOpen} className="filter-host nice-scroll" ref={setSettingsHost} />
-          <div hidden={guideOpen} className="search-pane-footer">
-            <button type="button" onClick={() => setGuideOpen(true)}><BookOpen size={17} />{t('searchAndGo.help')}</button>
-            <div ref={setShareHost} />
-          </div>
-          {guideOpen && <div className="filter-guide nice-scroll">
-            <button type="button" autoFocus onClick={() => setGuideOpen(false)} aria-label={t('ui.685e0d6bc0')}>
-              <BackIcon size={20} />{t('searchAndGo.help')}
-            </button>
-            <SearchGuide onExample={value => { setGuideOpen(false); complete(value) }} />
-          </div>}
+          {searchFooter}
         </aside>}
         <DialogTitle className="sr-only">{searchLabel}</DialogTitle>
         <header className="search-and-go-header">
@@ -331,7 +346,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
           <QuranSearch inline={{
             query: SEARCH_AND_GO_PHASE_2 ? query : value,
             position,
-            unified: SEARCH_AND_GO_PHASE_2 ? { run: text, controls: false, input: field, settingsHost, shareHost, selected, onSuggestions: setSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
+            unified: SEARCH_AND_GO_PHASE_2 ? { run: text, controls: false, input: field, settingsHost, shareHost, searchFooter, selected, onSuggestions: setSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
           }} open={SEARCH_AND_GO_PHASE_2 || text} onOpenChange={onClose}
             initialSearch={start?.state ? { query: start.query, mode: start.state.mode, surahs: start.state.surahs, revision: 0, state: start.state } : null}
             occurrenceFilter={occurrence} onClearOccurrenceFilter={clearOccurrence} onStateChange={onRecordSearch ? syncSearchState : onSearchStateChange}

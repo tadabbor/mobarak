@@ -1,5 +1,5 @@
 import { normalizeQuranSearch, quranSearchKeys, type QuranSearchResult, type SearchVerse } from './quran-search'
-import { splitWord } from './word-parts'
+import { indexVerses } from './search-corpus'
 
 export type SearchRelation = 'all' | 'any' | 'phrase'
 export const unrecordedSearchForm = 'unrecorded'
@@ -40,7 +40,7 @@ export function parseSearchQuery(input: string, relation: SearchRelation, spelli
   return [...clauses.values()]
 }
 
-export function createExactSearch(verses: SearchVerse[], wawByVerse: Record<string, number[]> = {}, spellingSensitive = false) {
+export function createExactSearch(verses: SearchVerse[], wawByVerse: Record<string, number[]> = {}, spellingSensitive = false, index = indexVerses(verses, wawByVerse)) {
   const keysByWord = new Map<string, string[]>()
   const keysFor = (word: string) => {
     let keys = keysByWord.get(word)
@@ -54,47 +54,33 @@ export function createExactSearch(verses: SearchVerse[], wawByVerse: Record<stri
   return (text: string, within: (surah: number) => boolean): QuranSearchResult[] => {
     const terms = text.split(' ')
     const results: QuranSearchResult[] = []
-    for (const [s, a, words] of verses) {
+    for (const [[s, a, words], tokens] of index) {
       if (!within(s)) continue
       const waw = wawByVerse[`${s}:${a}`] ?? []
       const occurrences: number[][] = []
       const parts: Record<number, number> = {}
       const facetPositions = terms.map(() => new Set<number>())
-      const match = (start: number, afterWaw: boolean) => {
-        const hit: number[] = []
+      for (let start = 0; start < tokens.length; start++) {
         const stems: [number, number][] = []
-        for (let i = start, term = 0; i < words.length; i++) {
-          const word = words[i]
-          const { prefix, stem } = splitWord({ t: word, wa: waw.includes(i + 1) })
-          const stemKeys = keysFor(stem)
-          if (afterWaw && i === start) {
-            if (!prefix || !stemKeys.includes(terms[term])) return
-            hit.push(2)
-          } else if (!prefix && stemKeys.includes(terms[term])) {
-            hit.push(2)
-          } else if (prefix && terms[term] === 'و') {
-            if (term === terms.length - 1) hit.push(1)
-            else if (stemKeys.includes(terms[++term])) hit.push(3)
-            else return
-          } else if (prefix && terms.length > 1 && keysFor(word).includes(terms[term])) {
-            // A complete phrase may omit the space after a conjunction.
-            hit.push(3)
-          } else return
-          if (hit.at(-1)! & 2) stems.push([term, i + 1])
-          if (++term === terms.length) {
-            for (const [index, position] of stems) facetPositions[index].add(position)
-            occurrences.push(hit.map((mask, offset) => {
-              const pos = start + offset + 1
-              parts[pos] = (parts[pos] ?? 0) | mask
-              return pos
-            }))
-            return
-          }
+        let end = start
+        let term = 0
+        for (; term < terms.length && end < tokens.length; term++, end++) {
+          const token = tokens[end]
+          if (token.part === 1 && terms[term] !== 'و') {
+            // An explicitly attached conjunction can consume both tokens.
+            if (terms.length === 1 || !keysFor(words[token.pos - 1]).includes(terms[term])) break
+            end++
+          } else if (!keysFor(token.text).includes(terms[term])) break
+          if (tokens[end]?.part === 2) stems.push([term, token.pos])
         }
-      }
-      for (let i = 0; i < words.length; i++) {
-        match(i, false)
-        if (waw.includes(i + 1)) match(i, true)
+        if (term !== terms.length) continue
+        for (const [slot, pos] of stems) facetPositions[slot].add(pos)
+        const span: number[] = []
+        for (const { pos, part } of tokens.slice(start, end)) {
+          parts[pos] = (parts[pos] ?? 0) | part
+          if (span.at(-1) !== pos) span.push(pos)
+        }
+        occurrences.push(span)
       }
       if (occurrences.length) results.push({ s, a, words, waw, parts, positions: Object.keys(parts).map(Number), facetPositions: facetPositions.map(positions => [...positions]), occurrences, kind: 'exact', score: 0 })
     }

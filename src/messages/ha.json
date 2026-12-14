@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Masu tushe ɗaya",
+  "search.rootShort": "Masu tushe ɗaya",
+  "search.helpShort": "Taimako",
+  "search.linkShort": "Hanya",
   "search.shareLink": "Hanyar bincike",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Kalma ko gajeriyar hanya · مبارک، ق ٤",
   "settings.training": "Koyo",

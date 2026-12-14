@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Se stejným kořenem",
+  "search.rootShort": "Se stejným kořenem",
+  "search.helpShort": "Nápověda",
+  "search.linkShort": "Odkaz",
   "search.shareLink": "Odkaz na hledání",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Slovo nebo zkratka · مبارک، ق ٤",
   "settings.training": "Návody",

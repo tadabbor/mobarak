@@ -1,3 +1,4 @@
+import { indexVerses, type SearchIndex } from './search-corpus'
 import { createQuranSearch, normalizeQuranSearch, type SearchVerse, type QuranSearchResult, type QuranSearchOptions, type SearchCooccurrenceGroup } from './quran-search'
 import type { AnalysisSelection } from './analysis'
 import { getSourceSurahContexts } from './contexts'
@@ -10,7 +11,7 @@ import { bm25, createExactSearch, parseSearchQuery, unrecordedSearchForm, search
 
 export type { Phase3SearchOptions, SearchCooccurrence, SearchRelation, SearchSort } from './search-query'
 
-export type SearchCorpus = { verses: SearchVerse[]; waw?: Record<string, number[]>; morphology: Record<string, [string | null, string | null, string | null][]> }
+export type SearchCorpus = { index?: SearchIndex; verses: SearchVerse[]; waw?: Record<string, number[]>; morphology: Record<string, [string | null, string | null, string | null][]> }
 export type SearchMode = 'text' | 'root' | 'lemma'
 export type SearchSessionOptions = QuranSearchOptions & { mode?: SearchMode; surahs?: number[]; includeRoots?: boolean; allowWordGaps?: boolean; phase3?: Phase3SearchOptions }
 
@@ -104,10 +105,11 @@ function derivedRoots(key: string, attested: Map<string, Set<string>>, forms: Ma
 }
 
 export function createSearchSession(corpus: SearchCorpus) {
-  const search = createQuranSearch(corpus.verses, corpus.waw)
-  const exactSearch = createExactSearch(corpus.verses, corpus.waw)
+  const index = corpus.index ?? indexVerses(corpus.verses, corpus.waw)
+  const search = createQuranSearch(corpus.verses, corpus.waw, false, index)
+  const exactSearch = createExactSearch(corpus.verses, corpus.waw, false, index)
   let sensitiveSearch: ReturnType<typeof createQuranSearch> | undefined
-  const sensitiveExactSearch = createExactSearch(corpus.verses, corpus.waw, true)
+  const sensitiveExactSearch = createExactSearch(corpus.verses, corpus.waw, true, index)
   const verseMap = new Map(corpus.verses.map(([s, a, words]) => [`${s}:${a}`, words]))
   const attestedRoots = new Map<string, Set<string>>()
   const forms = new Map<string, Set<string>>()
@@ -186,7 +188,7 @@ export function createSearchSession(corpus: SearchCorpus) {
       })
     }
     const sensitive = options.phase3?.spellingSensitive
-    const matcher = sensitive ? sensitiveSearch ??= createQuranSearch(corpus.verses, corpus.waw, true) : search
+    const matcher = sensitive ? sensitiveSearch ??= createQuranSearch(corpus.verses, corpus.waw, true, index) : search
     const literal = matcher(query, !options.includeRoots && scope.size === 1 ? scope.values().next().value : 0, options)
     if (!options.includeRoots) return literal.filter(r => within(r.s))
     const key = normalizeQuranSearch(query, false, sensitive)
@@ -394,7 +396,7 @@ export function createSearchSession(corpus: SearchCorpus) {
     }).map(({ result }) => result)
   }
 
-  const professional = createProfessionalSearch(corpus)
+  const professional = createProfessionalSearch(corpus, index)
   return (query: string, options: SearchSessionOptions = {}, filter?: AnalysisSelection | null) => {
     const phase = options.phase3 ?? defaultPhase3SearchOptions()
     const parsed = !filter && parseProfessionalQuery(query)

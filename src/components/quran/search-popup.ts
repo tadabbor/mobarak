@@ -2,6 +2,7 @@ export const searchPopupName = 'mobarak-search-popup'
 
 export function watchSearchPopupOutside(surface: HTMLElement) {
   const dismissOutside = (event: MouseEvent | PointerEvent) => {
+    if (event.target instanceof Element && event.target.closest('.app-update-notice')) return
     const popup = surface.querySelector<HTMLDetailsElement>(`details[name="${searchPopupName}"][open]`)
     if (!popup || !(event.target instanceof Node) || popup.contains(event.target)) return
     event.preventDefault()

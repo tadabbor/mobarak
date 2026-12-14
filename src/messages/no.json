@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Beslektede røtter",
+  "search.rootShort": "Beslektede røtter",
+  "search.helpShort": "Hjelp",
+  "search.linkShort": "Lenke",
   "search.shareLink": "Søkelenke",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Ord eller snarvei · مبارک، ق ٤",
   "settings.training": "Veiledning",

@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Aynı kökten olanlar",
+  "search.rootShort": "Aynı kökten olanlar",
+  "search.helpShort": "Yardım",
+  "search.linkShort": "Bağlantı",
   "search.shareLink": "Arama bağlantısı",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحمت yerine رحتم gibi küçük yazım hatalarını kabul eder.",
   "quickSearch.desktopHint": "Kelime veya kısayol · مبارک، ق ٤",
   "settings.training": "Eğitim",

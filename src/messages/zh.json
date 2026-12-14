@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "同根词",
+  "search.rootShort": "同根词",
+  "search.helpShort": "帮助",
+  "search.linkShort": "链接",
   "search.shareLink": "搜索链接",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "词语或快捷跳转 · مبارک، ق ٤",
   "settings.training": "使用指南",

@@ -68,6 +68,7 @@ test('quick search leaves the toolbar available', async ({page}) => {
   expect((await menu.boundingBox()).y).toBe(top.y)
   expect((await drawer.boundingBox()).y).toBe(panel.y)
   await page.getByRole('button',{name:'منوی برنامه',exact:true}).click()
+  await expect(drawer).toHaveCount(0)
   await expect(field).toHaveValue('رحمن')
 })
 

@@ -683,7 +683,10 @@ export default function Home() {
         }}>
         {(!search.quickOpen || wideReader) && <>
 
-        <button className="icon-btn" onClick={() => showSide('tools')} aria-label={t("ui.b563f0690c")} title={t("ui.b563f0690c")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18" /></svg></button>
+        <button className="icon-btn" aria-expanded={drawerView === 'tools'} onClick={() => {
+          if (drawerView === 'tools') setDrawerView(null)
+          else showSide('tools')
+        }} aria-label={t("ui.b563f0690c")} title={t("ui.b563f0690c")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18" /></svg></button>
         <button className="reader-surah-link" title={t("searchAndGo.tooltip")} aria-label={t("ui.450d6bd970")} aria-haspopup="dialog" aria-expanded={SEARCH_AND_GO ? search.searchAndGoOpen || navigationDockOpen : drawerView === 'navigation'} onClick={() => {
           if (!SEARCH_AND_GO) { showSide('navigation'); return }
           if (navigationDockOpen) { closeUnifiedPanel(); return }

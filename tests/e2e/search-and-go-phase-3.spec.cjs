@@ -268,7 +268,7 @@ test('a narrow visual viewport leaves filter controls and results reachable', as
     Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - 280 });
     visualViewport.dispatchEvent(new Event('resize'));
   });
-  await expect(panel).toHaveCSS('height', '420px');
+  await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().bottom)).toBe(420);
   const row = panel.locator('.phase3-options');
   await expect(panel.locator('[data-phase3-scope]')).toBeInViewport();
   await row.locator('[data-phase3-more]').click();
@@ -748,7 +748,7 @@ test('desktop search offers the scope, roots and guide before entering text', as
   await pane.locator('.search-pane-footer > button').click()
   await expect(pane.locator('.search-guide-examples').first()).toBeVisible()
   const navigation = pane.locator('.search-guide-examples').first()
-  for (const example of ['س ۳', 'آ ۱۰', 'ص ۴۲', 'ج ۳۰', 'ق ۴', '۱۰', 'آ اول', 'ق آخر']) {
+  for (const example of ['س ۳', 'آ ۱۰', 'ص ۴۲', 'ج ۳۰', 'ق ۴', 'آ اول', 'ق آخر']) {
     await expect(navigation.getByText(example, {exact:true})).toBeVisible()
   }
   await expect(page.locator('.search-and-go-header > button .lucide-arrow-right')).toBeVisible()
@@ -842,4 +842,38 @@ test('a shared Boolean lemma filter keeps both Allah highlights in Baqarah 61', 
   expect((await marks.allTextContents()).map(word => word.replace(/[\p{M}ـ]/gu, '').replace(/ٱ/g, 'ا')))
     .toEqual(['نصبر', 'الله', 'الله'])
   await expect(page.locator('.search-results-summary [role=status]')).toHaveText('۱۹ آیه · ۴۷ واژه')
+})
+
+test('update banner reserves space and narrow settings pin the guide and copy action', async ({page}) => {
+  await page.route('**/api/version', route => route.fulfill({ json: { version: 'upcoming-build', channel: 'beta' } }))
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {value: undefined})
+    Object.defineProperty(navigator, 'clipboard', {value: {writeText: async url => { window.copiedUrl = url }}})
+  })
+  await page.goto('/q?q=صبر&h=0&scope=all&rel=all&sort=mushaf')
+  const banner = page.locator('.app-update-notice')
+  const surface = page.locator('[data-search-workspace]')
+  await expect(banner).toBeVisible()
+  await expect(surface.locator('[data-search-address]').first()).toBeVisible()
+  for (const width of [1404, 960]) {
+    await page.setViewportSize({width,height:917})
+    await expect.poll(async () => (await surface.boundingBox()).y).toBe((await banner.boundingBox()).height)
+  }
+  const settings = surface.locator('[data-phase3-settings]')
+  await settings.locator('summary').click()
+  const controls = settings.locator('.reader-display-controls')
+  await expect(controls).toBeVisible()
+  expect(await controls.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+  await page.setViewportSize({width:360,height:420})
+  const footer = settings.locator('.search-pane-footer')
+  await expect(footer).toBeInViewport({ratio:1})
+  await footer.getByRole('button',{name:'لینک',exact:true}).click()
+  await expect(footer.getByRole('status')).toHaveText('کپی شد')
+  await expect.poll(() => page.evaluate(() => window.copiedUrl)).toContain('/q?')
+  await footer.getByRole('button',{name:'راهنما',exact:true}).click()
+  await expect(settings.locator('.filter-guide')).toBeVisible()
+  await settings.locator('.filter-guide > button').click()
+  await banner.locator('.app-update-later').click()
+  await expect(banner).toHaveCount(0)
+  await expect.poll(async () => (await surface.boundingBox()).y).toBe(0)
 })

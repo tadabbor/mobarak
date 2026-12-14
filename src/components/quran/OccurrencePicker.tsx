@@ -104,7 +104,7 @@ export function OccurrenceRow({ tokens, a, pos, part, locations, selected, refer
     const align = () => {
       if (!target.current) return
       const box = element.getBoundingClientRect()
-      element.scrollLeft += target.current.getBoundingClientRect().right - (box.right - box.width * .32)
+      element.scrollLeft += target.current.getBoundingClientRect().right - (box.right - parseFloat(getComputedStyle(element.firstElementChild!).paddingInlineStart))
     }
     align()
     void document.fonts.ready.then(align)

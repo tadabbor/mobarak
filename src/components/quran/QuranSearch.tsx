@@ -5,7 +5,7 @@ import {DictationInput} from './DictationInput'
 import {translationDirection,translationLanguage} from '@/lib/translations'
 import {t,uiDirection} from '@/lib/i18n'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {IconTranslate} from './Ornaments'
 import { Search, X, LoaderCircle, ArrowRight, Funnel, BookOpen, MoreVertical, Link, Check, Share2, Space } from 'lucide-react'
@@ -53,6 +53,7 @@ interface Props {
       run: boolean
       controls: boolean
       input: RefObject<HTMLInputElement | null>
+      searchFooter: ReactNode
       shareHost: HTMLDivElement | null
       settingsHost: HTMLDivElement | null
       selected?: VerseAddress
@@ -105,6 +106,11 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
     ...defaultPhase3SearchOptions(), lemmas: restored?.lemmas ?? [], forms: restored?.forms ?? [],
   })
   const [copyStatus, setCopyStatus] = useState('')
+  useEffect(() => {
+    if (!copyStatus || !phase3) return
+    const timer = setTimeout(() => setCopyStatus(''), 1500)
+    return () => clearTimeout(timer)
+  }, [copyStatus, phase3])
   const [ownQuery, setQuery] = useState(restored?.query ?? initialSearch?.query ?? '')
   const query = inline?.query ?? ownQuery
   const [mode, setMode] = useState<SearchMode>(restored?.mode ?? initialSearch?.mode ?? 'text')
@@ -406,7 +412,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(searchLink(process.env.NEXT_PUBLIC_DESKTOP === '1' ? 'https://quran-vajeh.vercel.app' : window.location.href, linkState).href)
-      setCopyStatus(t("ui.dc5c67b8a3"))
+      setCopyStatus(t(phase3 ? 'ui.2d3a29b875' : 'ui.dc5c67b8a3'))
     } catch { setCopyStatus(t("ui.7087c79136")) }
   }
   const shareLink = async () => {
@@ -418,8 +424,13 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
     }
   }
   const shareAction = <section className="phase3-settings-actions">
-    <button type="button" className="chip" onClick={shareLink}><Share2 size={16} />{t('search.shareLink')}</button>
-    <span role="status">{copyStatus}</span>
+    <button type="button" className="chip" onClick={shareLink} data-copied={copyStatus === t('ui.2d3a29b875') || undefined}>
+      <Share2 size={16} />
+      {copyStatus ? <span role="status">{copyStatus}</span> : <>
+        <span className="footer-full">{t('search.shareLink')}</span>
+        <span className="footer-short">{t('search.linkShort')}</span>
+      </>}
+    </button>
   </section>
   const commonActions = <>
     <button type="button" className="icon-btn" aria-label={copyStatus || t("ui.8f0d9edc8e")} title={copyStatus || t("ui.8f0d9edc8e")} onClick={copyLink}>{copyStatus === t("ui.dc5c67b8a3") ? <Check size={18} /> : <Link size={18} />}</button>
@@ -557,8 +568,8 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const settings = phase3 && unified?.settingsHost
     ? createPortal(<>{sideFilters && controls}{sideFilters && !unified.run && <div className="empty-search-scope">{workspaceScope}</div>}<SearchWorkspaceSettings
         matching={matching} onMatching={updateMatching} textMode={mode === 'text' && !occurrenceFilter}
-        disableOrder={explicitLogic || config.relation !== 'all'} actions={!desktop && shareAction} />
-      {desktop && unified.shareHost && createPortal(shareAction, unified.shareHost)}
+        disableOrder={explicitLogic || config.relation !== 'all'} actions={!desktop && unified.searchFooter} />
+      {unified.shareHost && createPortal(shareAction, unified.shareHost)}
     </>, unified.settingsHost)
     : null
   if (unified && !unified.run && !unified.controls) return settings

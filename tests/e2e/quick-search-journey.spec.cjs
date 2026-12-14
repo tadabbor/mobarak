@@ -32,7 +32,7 @@ test('quick scope defaults locally and persists across closing and reload',async
 
 test('local quick search works without the global corpus',async({page})=>{
  await setup(page);
- await page.route('**/data/quran-search.json',r=>r.abort());
+ await page.route('**/data/quran-search.v3.json',r=>r.abort());
  const quick=await open(page);
  await quick.getByRole('searchbox').fill('الله');
  await expect(page.locator('.quick-search-status .analysis-position-button')).toContainText('از',{timeout:20000});
@@ -118,6 +118,22 @@ test('quick search puts the compact result picker beside the return chip', async
  await expect(rows.locator('.analysis-occurrence-reference')).toHaveText(['توبه ۵', 'جن ۹', 'جن ۲۷']);
  await expect(rows.nth(1).locator('.occurrence-pan')).toContainText('مَقَـٰعِدَ');
  await expect(rows.nth(1).locator('[data-search-match]')).toHaveText('رَّصَدًا');
+ for (const width of [320, 1280]) {
+  await page.setViewportSize({width,height:740})
+  const edges = await rows.locator('.occurrence-pan').evaluateAll(nodes => nodes.map(node => {
+   const box = node.getBoundingClientRect()
+   const anchor = box.right - box.width * .32
+   const text = node.querySelector('.occurrence-pan-text')
+   const original = node.scrollLeft
+   node.scrollLeft = 0
+   const first = text.firstElementChild.getBoundingClientRect().right
+   node.scrollLeft = -node.scrollWidth
+   const last = text.lastElementChild.getBoundingClientRect().left
+   node.scrollLeft = original
+   return [Math.abs(first - anchor), Math.abs(last - anchor)]
+  }))
+  for (const delta of edges.flat()) expect(delta).toBeLessThan(2)
+ }
  await list.getByRole('button', { name: /جن ۹/ }).click();
  await expect(list).toBeHidden();
  await expect(page).toHaveURL(/\/s\/72\/a\/9\/w\//);
@@ -137,7 +153,7 @@ test('quick search finds both words without relying on the advanced interface fl
  await setup(page);
  const quick = await open(page);
  await page.locator('.quick-search-actions').getByRole('button', { name: 'کل قرآن', exact: true }).click();
- await quick.getByRole('searchbox').fill('صبر صلا');
+ await quick.getByRole('searchbox').fill('صبر و صلا');
  const picker = page.locator('.quick-search-status .analysis-position-button');
  await expect(picker).toContainText('بقره ۴۵', { timeout: 20000 });
 });

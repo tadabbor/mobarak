@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Mesma raiz",
+  "search.rootShort": "Mesma raiz",
+  "search.helpShort": "Ajuda",
+  "search.linkShort": "Link",
   "search.shareLink": "Link da pesquisa",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Palavra ou atalho · مبارک، ق ٤",
   "settings.training": "Guias",

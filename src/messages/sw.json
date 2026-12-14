@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Yenye mzizi mmoja",
+  "search.rootShort": "Yenye mzizi mmoja",
+  "search.helpShort": "Msaada",
+  "search.linkShort": "Kiungo",
   "search.shareLink": "Kiungo cha utafutaji",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Neno au njia ya mkato · مبارک، ق ٤",
   "settings.training": "Mafunzo",

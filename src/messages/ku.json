@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "هاوریشەکان",
+  "search.rootShort": "هاوریشەکان",
+  "search.helpShort": "ڕێنما",
+  "search.linkShort": "بەستەر",
   "search.shareLink": "بەستەری گەڕان",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "وشە یان کورتەڕێ · مبارک، ق ٤",
   "settings.training": "فێرکاری",

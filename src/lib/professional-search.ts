@@ -4,9 +4,9 @@ import { createProfessionalWordMatcher, indexProfessionalSpellings, type Profess
 import { normalizeQuranSearch, type QuranSearchResult, type SearchCooccurrenceGroup, type SearchVerse } from './quran-search'
 import type { SearchCorpus, SearchSessionOptions } from './quran-search-session'
 import { bm25, defaultPhase3SearchOptions, searchOrder, searchProximity, unrecordedSearchForm } from './search-query'
-import { splitWord } from './word-parts'
+import { indexVerses, type CorpusToken } from './search-corpus'
 
-type LexicalToken = { text: string; part: 1 | 2; pos: number; canonical: number; row: SearchVerse; morphology?: ProfessionalMorphology }
+type LexicalToken = CorpusToken & { row: SearchVerse; morphology?: ProfessionalMorphology }
 type Unit = { tokens: LexicalToken[]; rows: SearchVerse[]; group?: SearchCooccurrenceGroup }
 type Hit = { first: number; last: number; slots: number[]; facet: number }
 type Evidence = Hit[] | null
@@ -23,17 +23,15 @@ function lowerBound<T>(values: T[], predicate: (value: T) => boolean) {
 
 // Keep only hits that participate in a whole sequence. This bounds the work
 // by the number of hits, without enumerating every combination of endpoints.
-function sequence(unit: Unit, layers: Hit[][], gaps: Gap[]): Evidence {
+function sequence(layers: Hit[][], gaps: Gap[]): Evidence {
   if (layers.some(hits => !hits.length)) return null
-  const position = (index: number) => unit.tokens[index].canonical
   const forward: Hit[][] = [layers[0]]
   for (let i = 1; i < layers.length; i++) {
     const previous = forward[i - 1].map(hit => hit.last).sort((a, b) => a - b)
     const { min, max } = gaps[i - 1]
     const retained = layers[i].filter(hit => {
-      const distance = position(hit.first)
-      const left = lowerBound(previous, index => position(index) >= distance - max - 1)
-      const right = lowerBound(previous, index => index >= hit.first || position(index) > distance - min - (min ? 1 : 0))
+      const left = lowerBound(previous, index => index >= hit.first - max - 1)
+      const right = lowerBound(previous, index => index >= hit.first - min)
       return left < right
     })
     if (!retained.length) return null
@@ -45,9 +43,8 @@ function sequence(unit: Unit, layers: Hit[][], gaps: Gap[]): Evidence {
     const starts = next.map(hit => hit.first).sort((a, b) => a - b)
     const { min, max } = gaps[i]
     next = forward[i].filter(hit => {
-      const distance = position(hit.last)
-      const left = lowerBound(starts, index => index > hit.last && position(index) >= distance + min + (min ? 1 : 0))
-      const right = lowerBound(starts, index => position(index) > distance + max + 1)
+      const left = lowerBound(starts, index => index > hit.last + min)
+      const right = lowerBound(starts, index => index > hit.last + max + 1)
       return left < right
     })
     all.push(...next)
@@ -56,18 +53,31 @@ function sequence(unit: Unit, layers: Hit[][], gaps: Gap[]): Evidence {
 }
 
 // A window matches when each term can be assigned a distinct word.
-function unorderedWords(unit: Unit, layers: Hit[][], allowGaps: boolean): Evidence {
+function unorderedWords(layers: Hit[][], allowGaps: boolean): Evidence {
   if (layers.some(hits => !hits.length)) return null
-  const position = (hit: Hit) => unit.tokens[hit.first].canonical
-  const starts = allowGaps ? [1] : [...new Set(layers.flat().map(position))]
+  // Token indices include each tagged waw. Advance past both tokens only
+  // for an explicit conjunction + stem hit, never for a bare stem.
+  const paired = new Set<number>()
+  if (!allowGaps) for (const layer of layers) for (const hit of layer) {
+    if (hit.last > hit.first) paired.add(hit.first)
+  }
+  const starts = allowGaps ? [0] : [...new Set(layers.flat().map(hit => hit.first))]
   const evidence = new Set<Hit>()
   for (const start of starts) {
-    const window = allowGaps ? layers : layers.map(hits => hits.filter(hit => position(hit) >= start && position(hit) < start + layers.length))
+    const slots = new Set<number>()
+    if (!allowGaps) {
+      let index = start
+      for (let i = 0; i < layers.length; i++) {
+        slots.add(index)
+        index += paired.has(index) ? 2 : 1
+      }
+    }
+    const window = allowGaps ? layers : layers.map(hits => hits.filter(hit => slots.has(hit.first)))
     if (window.some(hits => !hits.length)) continue
     const assigned = new Map<number, number>()
     const place = (term: number, attempted: Set<number>): boolean => {
       for (const hit of window[term]) {
-        const word = position(hit)
+        const word = hit.last
         if (attempted.has(word)) continue
         attempted.add(word)
         const previous = assigned.get(word)
@@ -88,7 +98,7 @@ function unorderedWords(unit: Unit, layers: Hit[][], allowGaps: boolean): Eviden
 type Evaluate = (unit: Unit) => Evidence
 type LooseLookup = (word: string) => QuranSearchResult[]
 
-export function createProfessionalSearch(corpus: SearchCorpus) {
+export function createProfessionalSearch(corpus: SearchCorpus, index = corpus.index ?? indexVerses(corpus.verses, corpus.waw)) {
   type WordMatch = (token: LexicalToken) => boolean
   const spellings = indexProfessionalSpellings()
   let attachedSpellings: Set<string> | undefined
@@ -115,7 +125,7 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
     if (existing) return existing
     const units = new Map<string, Unit>()
     for (const row of corpus.verses) {
-      const [s, a, words] = row
+      const [s, a] = row
       const candidates = unitKind === 'context' ? getSourceSurahContexts(s)?.ranges.filter(range => a >= range.from && a <= range.to) : undefined
       const range = candidates?.length === 1 ? candidates[0] : undefined
       const key = unitKind === 'surah' ? String(s) : range ? `${s}:${range.from}-${range.to}` : `${s}:${a}`
@@ -124,16 +134,11 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
         unit = { tokens: [], rows: [], ...(range ? { group: { unit: 'context', from: range.from, to: range.to } } : {}) }
         units.set(key, unit)
       }
-      const canonical = unit.tokens.at(-1)?.canonical ?? 0
       unit.rows.push(row)
-      const waw = corpus.waw?.[`${s}:${a}`] ?? []
       const morphology = corpus.morphology[`${s}:${a}`]
-      words.forEach((word, i) => {
-        const pos = i + 1
-        const { prefix, stem } = splitWord({ t: word, wa: waw.includes(pos) })
-        if (prefix) unit!.tokens.push({ text: prefix, part: 1, pos, canonical: canonical + pos, row })
-        if (stem) unit!.tokens.push({ text: stem, part: 2, pos, canonical: canonical + pos, row, morphology: morphology?.[i] })
-      })
+      for (const token of index.get(row)!) {
+        unit.tokens.push({ ...token, row, morphology: token.part === 2 ? morphology?.[token.pos - 1] : undefined })
+      }
     }
 
     const ordered = [...units.values()]
@@ -191,12 +196,12 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
             const token = tokens[index]
             const pair = explicitWaw[term]
             const next = tokens[index + 1]
-            if (pair && token.part === 1 && next?.part === 2 && next.canonical === token.canonical && pair[0](token) && pair[1](next)) {
+            if (pair && token.part === 1 && next?.part === 2 && next.row === token.row && next.pos === token.pos && pair[0](token) && pair[1](next)) {
               slots.push(term, term)
               index += 2
             } else if (matchers[term](token)) {
               // A standalone و typed alongside its stem requires the tagged prefix.
-              if (/^و\p{M}*$/u.test(words[term]) && words.length > 1 && (token.part !== 1 || next?.canonical !== token.canonical)) break
+              if (/^و\p{M}*$/u.test(words[term]) && words.length > 1 && (token.part !== 1 || next?.row !== token.row || next.pos !== token.pos)) break
               slots.push(term)
               index++
             } else break
@@ -209,7 +214,7 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
 
     function compound(atoms: ProfessionalAtom[], gaps: Gap[]): Evaluate {
       const matchers = atoms.map(atom)
-      return unit => sequence(unit, matchers.map(match => match(unit) ?? []), gaps)
+      return unit => sequence(matchers.map(match => match(unit) ?? []), gaps)
     }
 
     function compile(tree: ProfessionalNode): Evaluate {
@@ -242,7 +247,7 @@ export function createProfessionalSearch(corpus: SearchCorpus) {
       atom.words.length === 1 || (atom.words.length === 2 && /^و\p{M}*$/u.test(atom.words[0])))
     const unorderedMatchers = quickUnordered ? defaultAtoms!.map(atom) : null
     const evaluate: Evaluate = unorderedMatchers
-      ? unit => unorderedWords(unit, unorderedMatchers.map(match => match(unit) ?? []), !!options.allowWordGaps)
+      ? unit => unorderedWords(unorderedMatchers.map(match => match(unit) ?? []), !!options.allowWordGaps)
       : defaultAtoms && phase.relation === 'phrase'
         ? atom({ words: defaultAtoms.flatMap(atom => atom.words), exact: true })
         : defaultAtoms && phase.relation === 'all' && phase.orderedWords

@@ -95,7 +95,7 @@ test('one verse card represents multiple separately counted matches', async ({ p
 
 test('the same live input retries when Quran data temporarily fails to load', async ({ page }) => {
   const { panel, field } = await openSearch(page)
-  const index = '**/data/quran-search.json'
+  const index = '**/data/quran-search.v3.json'
   await page.route(index, route => route.abort())
   await field.fill('صبر')
   const retry = panel.locator('.search-page-results > button.chip')

@@ -1,7 +1,10 @@
 {
   "search.acceptRoots": "Verwante wortels",
+  "search.rootShort": "Verwante wortels",
+  "search.helpShort": "Hulp",
+  "search.linkShort": "Link",
   "search.shareLink": "Zoeklink",
-  "search.spellingHelp": "ا أ إ آ · ي ی · ك ک · ة ت ه",
+  "search.spellingHelp": "ا أ إ آ · ك ک · ة ت ه",
   "search.typoHelp": "رحتم ≈ رحمت",
   "quickSearch.desktopHint": "Woord of snelkoppeling · مبارک، ق ٤",
   "settings.training": "Uitleg",

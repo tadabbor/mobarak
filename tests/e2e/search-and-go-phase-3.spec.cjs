@@ -912,3 +912,24 @@ test('history shows one chip for repeated advanced searches from older storage',
   await panel.getByRole('combobox').click()
   await expect(panel.locator('.search-and-go-history .chip')).toHaveText([query])
 })
+
+test('toolbar chips keep the same geometry with or without the translation label', async ({page}) => {
+  await page.goto('/q?q=صبر&h=0&scope=all&rel=all&sort=mushaf')
+  const toolbar = page.locator('.phase3-result-controls')
+  const translation = toolbar.locator('.search-summary-translation')
+  await expect(translation).toBeVisible()
+  const chips = toolbar.locator(':scope > .chip, :scope > details > summary.chip')
+  await expect(chips).toHaveCount(3)
+  for (const pressed of [false, true]) {
+    if (pressed) await translation.click()
+    await expect(translation).toHaveAttribute('aria-pressed', String(pressed))
+    const metrics = await chips.evaluateAll(nodes => nodes.map(node => {
+      const {top, height} = node.getBoundingClientRect()
+      const {padding, gap, fontSize, lineHeight, borderRadius} = getComputedStyle(node)
+      return {top, height, padding, gap, fontSize, lineHeight, borderRadius}
+    }))
+    expect(metrics[0].height).toBe(28)
+    expect(metrics[1]).toEqual(metrics[0])
+    expect(metrics[2]).toEqual(metrics[0])
+  }
+})

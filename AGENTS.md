@@ -507,3 +507,14 @@ Share the same transparent chip style, row height and gap across navigation,
 advanced and professional examples, including text-only rows. Scope toolbar
 button padding to its own controls. Check computed sizes and backgrounds in
 both the phone popover and desktop panel after layout changes.
+
+## App-wide chip default
+
+Every chip uses the shared `.chip` rule in `src/app/globals.css`, regardless of
+page, HTML element, icon or label. Use its size, padding, gap, typography,
+border, background and selected states by default. Do not introduce local
+visual overrides or new variants unless the user explicitly requests a
+difference. Keep approved exceptions together with the base rule (compact
+guide examples and large touch targets). Hiding a label may change width
+but must preserve height, padding and alignment. Verify computed styles at
+narrow and wide widths whenever chip styling changes.

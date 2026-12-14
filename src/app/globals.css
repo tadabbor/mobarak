@@ -745,17 +745,32 @@ input[type='range'].page-slider::-moz-range-thumb {
 .icon-btn.sm { width: 34px; height: 34px; border-radius: 10px; }
 @media (hover: hover) { .icon-btn:hover { background: var(--word-hover); } }
 
+/* Shared geometry for buttons, disclosures, links and static chips. */
 .chip {
+  vertical-align: top;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-block-size: 28px;
   gap: 4px;
+  padding: 2px 8px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 12px;
+  background: transparent;
   color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
   white-space: nowrap;
 }
+.chip:where(button, summary, a) { cursor: pointer; }
+.chip:is([aria-pressed="true"], [aria-selected="true"], [data-changed="true"], [data-pinned], [data-copied]) {
+  background: var(--word-active);
+  border-color: var(--sage);
+}
+/* Keep explicitly enlarged touch targets and the compact guide. */
+.chip.min-h-11 { min-block-size: 2.75rem; }
+.settings-guide .chip { min-block-size: 24px; padding-inline: 10px; }
 
 .tab-btn {
   flex: 1;
@@ -1129,7 +1144,7 @@ input[type='range'].page-slider::-moz-range-thumb {
   z-index: auto;
 }
 
-.comparison-context-chip.chip { min-height: 28px; flex: none; gap: 4px; padding: 2px 6px; font-size: 11px; white-space: nowrap; }
+.comparison-context-chip.chip { flex: none; }
 .comparison-context-chip.chip:is([aria-pressed='true'], [data-comparison-summary]) { background: color-mix(in srgb, var(--comparison-side-color) 21%, var(--paper)); border-color: var(--comparison-side-color); }
 .comparison-range-card {
   display: grid;
@@ -1184,7 +1199,6 @@ input[type='range'].page-slider::-moz-range-thumb {
 .startup-splash h1 { position: absolute; left: 12px; right: 12px; bottom: max(8px, env(safe-area-inset-bottom)); text-align: center; font-family: 'Vazirmatn', system-ui, sans-serif; font-size: 24px; font-weight: 400; line-height: 32px; margin: 0; color: #202124; }
 .startup-caption { position: absolute; top: calc(var(--startup-logo-center) + var(--startup-logo-size) / 2 + 44px); left: 14px; right: 14px; text-align: center; }
 .startup-verse { font-size: clamp(20px, 5.4vw, 24px); line-height: 1.9; margin: 0 0 20px; color: #60734d; text-wrap: balance; }
-.startup-caption .chip { font-size: 10px; border-color: #cfc69f; color: #827445; background: transparent; }
 @media (max-height: 520px) { .startup-splash { --startup-logo-size: 96px; } .startup-bism { font-size: 21px; bottom: calc(100% - var(--startup-logo-center) + var(--startup-logo-size) / 2 + 16px); } .startup-caption { top: calc(var(--startup-logo-center) + var(--startup-logo-size) / 2 + 16px); } .startup-verse { font-size: 17px; margin-bottom: 3px; } .startup-splash h1 { font-size: 18px; line-height: 28px; } }
 
 .startup-splash { opacity: 1; transition: opacity 180ms ease-out; }
@@ -1356,7 +1370,7 @@ input[type='range'].page-slider::-moz-range-thumb {
 .search-page-header { max-height: 70dvh; overflow-y: auto; }
 
 .panel-selection { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
-.panel-reference { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; font-size: 10px; padding: 3px 6px; white-space: nowrap; }
+.panel-reference { flex-shrink: 0; }
 .panel-reference-surah { max-width: 60px; overflow: hidden; text-overflow: ellipsis; }
 /* The five slots already constrain unit labels. Do not add a second arbitrary
    70px cap: on roomy sheets a complete context/ayah label should be visible. */
@@ -1366,7 +1380,7 @@ input[type='range'].page-slider::-moz-range-thumb {
 .analysis-position-title { display: block; max-width: 60px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
 .analysis-position-title.font-quran { font-size: 20px; line-height: 1.5; }
 .analysis-position-count { font-size: 9px; color: var(--ink-soft); font-weight: 400; }
-@media (max-width: 380px) { .analysis-unit-title.font-quran { font-size: 16px; } .analysis-unit-title { max-width: 48px; } .analysis-position-title { max-width: 54px; } .analysis-position-title.font-quran { font-size: 18px; } .analysis-navigation .analysis-position-button { gap: 3px; padding-inline: 4px; } .panel-header { padding-inline: 8px; gap: 5px; } .panel-reference-surah { max-width: 38px; } .panel-reference { font-size: 9px; padding-inline: 4px; } .panel-actions { gap: 2px; } .panel-actions .sheet-size-select { max-width: 52px; font-size: 10px; } }
+@media (max-width: 380px) { .analysis-unit-title.font-quran { font-size: 16px; } .analysis-unit-title { max-width: 48px; } .analysis-position-title { max-width: 54px; } .analysis-position-title.font-quran { font-size: 18px; } .analysis-navigation .analysis-position-button { gap: 3px; padding-inline: 4px; } .panel-header { padding-inline: 8px; gap: 5px; } .panel-reference-surah { max-width: 38px; } .panel-actions { gap: 2px; } .panel-actions .sheet-size-select { max-width: 52px; font-size: 10px; } }
 .panel-word.panel-word-preview { display: inline-flex; align-items: baseline; gap: 2px; }
 .panel-preview-text { min-width: 0; overflow: hidden; text-overflow: clip; }
 .panel-preview-ellipsis { flex-shrink: 0; }
@@ -1429,7 +1443,7 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
   .quick-search-return:has(.quick-search-status) .quick-origin-short { display:inline; }
 }
 .quick-search-return:not(:has(> button, .quick-search-status)) { display: none; }
-.reader-search-band > .chip, .quick-destination-chips > .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; min-width: 0; height: 26px; white-space: nowrap; }
+.reader-search-band > .chip, .quick-destination-chips > .chip { min-width: 0; }
 .reader-search-band .chip span { overflow: hidden; text-overflow: ellipsis; }
 .reader-search-band svg { flex-shrink: 0; }
 .reader-search-band .reader-search-dismiss { flex: none; inline-size: 26px; block-size: 26px; min-inline-size: 26px; margin-inline-start: auto; border: 0; border-radius: 0; color: var(--ink-soft); }
@@ -1590,7 +1604,7 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .recitation-download p { display:flex; gap:6px; align-items:center; }
 .recitation-download small,.recitation-source { font-size:11px; color:var(--ink-soft); line-height:1.8; }
 .recitation-download progress { width:100%; accent-color:var(--sage); }
-.recitation-download .chip { justify-self:start; min-height:36px; display:flex; align-items:center; gap:6px; padding:6px 10px; }
+.recitation-download .chip { justify-self: start; }
 .recitation-source { text-decoration:underline; }
 @media (max-width:360px) {
   .reader-toolbar { gap:2px; }
@@ -1615,7 +1629,6 @@ html[data-app-update] .quran-search-page { top:var(--app-update-height); height:
 .release-notes-list ul { list-style:none; padding-inline-start:0; font-size:12px; line-height:1.9; }
 .release-notes-list li+li { margin-top:5px; }
 .release-notes-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-shrink:0; padding-top:8px; border-top:1px solid var(--line); }
-.release-notes-actions .chip { min-height:36px; padding:6px 12px; }
 
 html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 
@@ -2079,16 +2092,6 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 }
 .phase3-options { flex-wrap: wrap; overflow: visible; padding-block-end: 7px; }
 .phase3-options > * { flex: none; }
-.phase3-options summary.chip, .phase3-options > button.chip, .phase3-sort > summary.chip, .phase3-scope-control > summary.chip {
-  min-height: 28px;
-  padding: 2px 8px;
-  border-color: var(--line);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.25;
-  cursor: pointer;
-}
 .phase3-options summary::-webkit-details-marker { display: none; }
 .phase3-options summary { list-style: none; }
 .phase3-options summary:focus-visible { outline: 2px solid var(--sage); outline-offset: -2px; }
@@ -2111,18 +2114,15 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .search-and-go-pointer, .search-and-go-divider { flex: none; color: var(--ink-soft); }
 .search-and-go-divider { height: 16px; border-inline-start: 1px solid var(--line-strong); margin-inline: 2px; }
 .search-and-go .search-and-go-suggestions :is(.drawer-destination-options, .search-and-go-completions) { flex: none; flex-wrap: nowrap; gap: 6px; padding: 0; overflow: visible; }
-.search-and-go .search-and-go-suggestions .chip { min-height: 30px; flex: none; border-color: var(--line-strong); border-radius: 999px; padding: 2px 10px; font-size: 12px; line-height: 1; white-space: nowrap; }
-.search-and-go .search-and-go-suggestions .chip[aria-selected="true"] { background: var(--word-active); border-color: var(--sage); }
+.search-and-go .search-and-go-suggestions .chip { flex: none; }
 .search-and-go-empty { overflow: auto; padding: 8px clamp(12px, 3vw, 28px); }
 .search-and-go-empty h2 { font-size: 15px; font-weight: 600; margin-block-end: 4px; }
 .search-and-go-empty p { font-size: 13px; color: var(--ink-soft); margin-block-end: 10px; }
 .search-and-go-examples { display: flex; flex-wrap: wrap; gap: 6px; }
-.search-and-go-examples .chip, .search-and-go-history .chip { min-height: 32px; }
 .search-and-go-history { display: flex; flex-wrap: wrap; gap: 5px; max-block-size: min(240px, 32dvh, calc(var(--search-and-go-height, 100dvh) * .32)); overflow: auto; padding-inline-end: 4px; }
 .search-and-go-history li { min-width: 0; max-width: 100%; }
 .search-and-go-history li .chip { max-width: 100%; cursor: pointer; user-select: none; -webkit-touch-callout: none; }
 .search-and-go-history li .chip > span { overflow: hidden; text-overflow: ellipsis; }
-.search-and-go-history .chip[data-pinned] { background: var(--word-active); border-color: var(--sage); }
 .search-and-go-browse { min-height: 36px; font-size: 12px; color: var(--ink-soft); text-decoration: underline; margin-block-start: 6px; }
 
 /* The search surface and its internal columns respond independently. */
@@ -2154,8 +2154,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .phase3-scope-control > summary,
 .phase3-settings > summary { position: relative; z-index: 9; }
 .search-and-go:has(details[name="mobarak-search-popup"][open]) .phase3-options > details > summary,
-.phase3-sort > summary, .phase3-scope-control > summary { background: var(--paper); }
-.phase3-scope-control > summary[data-changed='true'] { background: var(--word-active); border-color: var(--sage); }
+:is(.phase3-sort, .phase3-scope-control)[open] > summary { background: var(--paper); }
 
 [data-search-workspace] .search-and-go-shell { width: 100%; --search-workspace-inset: clamp(12px, 2.5vw, 32px); }
 [data-search-workspace] :is(.search-and-go-header, .search-and-go-suggestions, .search-and-go-empty, .phase3-options, .search-results-summary) {
@@ -2340,7 +2339,6 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 
 
 .phase3-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.search-page-input .phase3-settings-actions .chip { padding: 4px 9px; }
 [data-search-workspace] details[name="mobarak-search-popup"][open] > :is(.phase3-popup, .reader-display-menu) { z-index: 20; }
 [data-search-workspace] details[name="mobarak-search-popup"][open] > summary { z-index: 21; }
 
@@ -2397,7 +2395,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .about-support { width: 100%; max-inline-size: 31.25rem; margin-inline: auto; border: 1px solid var(--sage); border-radius: 12px; background: var(--word-selected); color: var(--ink); font-weight: 700; }
 .about-site { display: inline-flex; align-items: center; gap: .25rem; padding: .3rem .5rem; color: var(--ink-soft); font-size: .72rem; }
 .about-action-dialog { max-inline-size: min(calc(100% - 2rem), 22rem); text-align: center; background: var(--paper); color: var(--ink); }
-.about-dialog-link { justify-self: center; padding: .5rem 1rem; }
+.about-dialog-link { justify-self: center; }
 
 .drawer-version-footer { padding: .55rem .85rem; }
 .drawer-version-footer .drawer-footer-row { display: flex; align-items: center; gap: .5rem; text-align: start; color: var(--ink); font-size: .9rem; font-weight: 600; padding: .7rem .25rem; min-height:3.2rem; }
@@ -2488,7 +2486,6 @@ button.comparison-range-band:hover,
 }
 .settings-guide { max-width: 680px; margin:auto; padding:16px; }
 .settings-guide > :is(section,details) { margin-top:12px; padding:14px; border:1px solid var(--line); background:var(--sheet); border-radius:14px; }
-.settings-guide .chip { background:transparent; line-height:1.5; }
 .settings-guide span.chip { cursor:text; user-select:text; }
 @media (min-width:1024px) {
   .reader-app[data-search-docked] .reader-body { margin-inline-start:var(--desktop-side-panel-width); }
@@ -2569,8 +2566,6 @@ button.comparison-range-band:hover,
 }
 
 .search-setting-help { display: block; margin-block-start: 2px; color: var(--ink-soft); font-size: 11px; font-weight: 400; line-height: 1.6; }
-.search-results-summary .search-summary-translation { gap: 4px; padding: 3px 7px; font-size: 12px; }
-.search-results-summary .search-summary-translation[aria-pressed="true"] { background:var(--word-active); border-color:var(--sage); }
 .search-and-go-shell > .search-filter-pane { display:flex; flex-direction:column; padding-bottom:0; overflow:hidden; }
 .filter-host, .filter-guide { min-height:0; flex:1; overflow-y:auto; }
 .search-pane-footer:not([hidden]), .filter-guide > button { display:flex; align-items:center; gap:8px; }
@@ -2607,8 +2602,7 @@ html[data-app-update] .search-and-go:not([data-search-dock]) {
   .search-pane-footer .footer-full { display:none; }
   .search-pane-footer .footer-short { display:inline; }
 }
-.search-pane-footer .chip { font-size:12px; font-weight:400; }
-.search-pane-footer .chip:active, .search-pane-footer .chip[data-copied] { background:var(--word-active); border-color:var(--sage); }
+.search-pane-footer .chip:active { background:var(--word-active); border-color:var(--sage); }
 @media (prefers-reduced-motion:no-preference) {
   .search-pane-footer .chip[data-copied] { animation:copy-confirm .45s ease-out; }
   @keyframes copy-confirm { from { background:var(--sage); color:var(--paper); } }

@@ -163,7 +163,7 @@ export default function SurahIndex({ surahN, meta, hidden, active, onClose, onPi
                   </label>
                 })}
                 <div role="group" aria-label={t('ui.07093a152e')} className="flex flex-wrap gap-1 border-t pt-2">
-                  {rootTiers.map(tier => <button key={tier} type="button" className="chip min-h-[30px]"
+                  {rootTiers.map(tier => <button key={tier} type="button" className="chip"
                     aria-pressed={!hiddenTiers.includes(tier)}
                     style={{ background: hiddenTiers.includes(tier) ? undefined : 'var(--word-active)' }}
                     onClick={() => setHiddenTiers(current => current.includes(tier) ? current.filter(item => item !== tier) : [...current, tier])}>

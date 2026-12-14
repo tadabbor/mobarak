@@ -499,3 +499,11 @@ A change is done when:
   explicitly a content change (different review process).
 - This file and the relevant `docs/*.md` are updated if the change affects
   the architecture, contracts, or constraints they describe.
+
+## Search guide consistency
+
+Use the navigation examples as the reference for every search guide section.
+Share the same transparent chip style, row height and gap across navigation,
+advanced and professional examples, including text-only rows. Scope toolbar
+button padding to its own controls. Check computed sizes and backgrounds in
+both the phone popover and desktop panel after layout changes.

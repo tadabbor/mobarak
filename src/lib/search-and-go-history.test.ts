@@ -111,3 +111,16 @@ test('Boolean, distance, and explicit marks remain distinct in history', () => {
     rememberOperation(history, searchOperation(query), i * 1000, 'live'), [])
   expect(entries.map(entry => entry.operation)).toEqual(queries.reverse().map(query => searchOperation(query)))
 })
+
+test('repeating an advanced query merges old links, preserving pins and the latest settings', () => {
+  const query = '(صبر | نصر) الله'
+  const first = searchOperation(query, '&at=2')
+  const latest = searchOperation(query, '&at=3&fl=Sabara')
+  const original = rememberOperation([], first, 1)
+  const pinned = toggleOperationPin(original, original[0].id)
+  const restored = readOperationHistory(meta, [...pinned, { operation: latest, time: 2 }], true)
+  expect(restored).toHaveLength(1)
+  expect(restored[0]).toMatchObject({ operation: latest, pinned: true })
+  expect(rememberOperation(pinned, latest, 2, 'live')).toEqual(restored)
+  expect(rememberOperation(pinned, latest, 2)).toEqual(restored)
+})

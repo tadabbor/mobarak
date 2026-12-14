@@ -877,3 +877,38 @@ test('update banner reserves space and narrow settings pin the guide and copy ac
   await expect(banner).toHaveCount(0)
   await expect.poll(async () => (await surface.boundingBox()).y).toBe(0)
 })
+
+test('guide chips and text rows share navigation dimensions', async ({page}) => {
+  await page.goto('/q?q=صبر&h=0&scope=all&rel=all&sort=mushaf')
+  if (page.viewportSize().width < 1024) await page.locator('[data-phase3-settings] summary').click()
+  await page.locator('.search-pane-footer > button:visible').click()
+  const guide = page.locator('.filter-guide .settings-guide:visible')
+  await expect(guide).toBeVisible()
+  const metrics = await guide.evaluate(async el => {
+    await document.fonts.ready
+    const unique = (selector, measure) => [...new Set(Array.from(el.querySelectorAll(selector), measure))]
+    const height = node => node.getBoundingClientRect().height
+    return {
+      heights: unique('.chip, .guide-settings-row, .navigation-guide > div:first-child', height),
+      padding: unique('.chip', node => getComputedStyle(node).padding),
+      backgrounds: unique('.chip', node => getComputedStyle(node).backgroundColor),
+      gaps: unique('.search-guide-examples, .search-professional-examples', node => getComputedStyle(node).rowGap),
+    }
+  })
+  expect(metrics).toEqual({heights:[24], padding:['2px 10px'], backgrounds:['rgba(0, 0, 0, 0)'], gaps:['6px']})
+})
+
+test('history shows one chip for repeated advanced searches from older storage', async ({page}) => {
+  const query = '(صبر | نصر) الله'
+  await page.addInitScript(q => {
+    const entries = ['&at=2', '&at=3&fl=Sabara'].map((suffix, time) => ({
+      operation: {type:'text', link:'/q?q=' + encodeURIComponent(q) + suffix}, time,
+    }))
+    localStorage.setItem('mushaf.search-and-go-history.v1', JSON.stringify(entries))
+  }, query)
+  await page.goto('/s/47')
+  await page.locator('.reader-surah-link').click()
+  const panel = page.locator('[data-search-and-go]')
+  await panel.getByRole('combobox').click()
+  await expect(panel.locator('.search-and-go-history .chip')).toHaveText([query])
+})

@@ -60,7 +60,12 @@ function restoredOperation(meta: Meta, input: unknown, includeCriteria: boolean)
 }
 
 function operationId(operation: SearchOperation) {
-  if (operation.type === 'text') return operation.link
+  if (operation.type === 'text') {
+    // Replay the latest settings for a phrase. Occurrences still identify specific words.
+    const params = new URLSearchParams(operation.link.slice(3))
+    const query = params.get('q')?.trim().normalize()
+    return query && !params.has('o') ? `search:${params.get('m') ?? 'text'}:${query}` : operation.link
+  }
   const target = operation.destination
   if (target.kind === 'page') return `page:${target.p}`
   if (target.kind === 'verse') return `verse:${target.s}:${target.a}:${operation.word ?? 1}`
@@ -130,7 +135,9 @@ export function rememberOperation(entries: SearchOperationEntry[], operation: Se
       break
     }
   }
-  if (previous && source === 'live' && (!previous.source || (previousQuery?.length ?? 0) > (identity?.query.length ?? 0))) {
+  if (previous && previous.id === id && source === 'live') {
+    source = previous.source ?? 'confirmed'
+  } else if (previous && source === 'live' && (!previous.source || (previousQuery?.length ?? 0) > (identity?.query.length ?? 0))) {
     // A confirmed search or a more complete live phrase wins over a recent edit.
     operation = previous.operation
     id = previous.id

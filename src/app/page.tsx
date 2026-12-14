@@ -767,12 +767,12 @@ export default function Home() {
 
 
       {(wideReader || !showComparison) && comparisonRange?.s === curSurahN && (showComparison || contextComparison || Object.keys(comparisonRoots).length > 0) && (
-        <div className="comparison-band relative z-10 flex items-center gap-1 px-1 py-2 text-xs sm:px-3" dir="rtl" inert={blockAnalysis || undefined} style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}>
+        <div className="comparison-band relative z-10 flex items-center gap-1 px-1 py-0.5 text-xs sm:px-3" dir="rtl" inert={blockAnalysis || undefined} style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}>
             {!showComparison && <button type="button" className="icon-btn min-w-[44px] min-h-[44px]" onClick={() => showSide('comparison')}
                 aria-label={t("ui.e5d9ee962d")} title={t("ui.e5d9ee962d")}><ChevronRight size={20} aria-hidden="true" /></button>}
             <div className="flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap nice-scroll sm:gap-2 [&>*]:shrink-0">
-              <button type="button" onClick={() => visitRange(comparisonRange.from)} className="comparison-range-band comparison-source rounded px-2 py-1"><span className="sr-only">{t("comparison.source")}</span>{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</button>
-              {comparisonRange.against && comparisonRange.against !== 'same' && <button type="button" className="comparison-range-band comparison-destination rounded px-2 py-1"
+              <button type="button" onClick={() => visitRange(comparisonRange.from)} className="comparison-range-band comparison-source rounded px-1 py-1 sm:px-2"><span className="sr-only">{t("comparison.source")}</span>{' '}{(comparisonRange.parts ?? [comparisonRange]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}</button>
+              {comparisonRange.against && comparisonRange.against !== 'same' && <button type="button" className="comparison-range-band comparison-destination rounded px-1 py-1 sm:px-2"
                 onClick={() => { if (comparisonRange.against && comparisonRange.against !== 'same') visitRange(comparisonRange.against.from) }}>
                 <span className="sr-only">{t('comparison.second')}</span>{' '}{(comparisonRange.against.parts ?? [comparisonRange.against]).map(({ from, to }) => `${toFa(from)}–${toFa(to)}`).join(' / ')}
               </button>}

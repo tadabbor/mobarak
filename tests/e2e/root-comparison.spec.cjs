@@ -543,7 +543,7 @@ test('numeric ranges, hint and dismiss stay on one row on small phones', async (
  const band=page.locator('.comparison-band');
  await expect(band.getByRole('button',{name:'بازهٔ مبدأ ۱–۲'})).toBeVisible();
  await expect(band.getByRole('button',{name:'بازهٔ مقصد ۶۷–۷۸'})).toBeVisible();
- await expect(band.getByText('رنگ ریشه‌ها')).toBeVisible();
+ await expect(band.getByText('هر ریشه، یک رنگ')).toBeVisible();
  for(const width of [360,320]){
   await page.setViewportSize({width,height:800});
   const positions=await band.evaluate(async el=>{
@@ -559,4 +559,22 @@ test('numeric ranges, hint and dismiss stay on one row on small phones', async (
  }
  await band.locator('button:has(.lucide-x)').click();
  await expect(band).toHaveCount(0);
+});
+
+test('root navigation stays centered at the first, middle and last occurrence',async({page})=>{
+ await setup(page);
+ await page.goto('/s/22/a/10');
+ await page.locator('[data-reading-scroll] [data-ayah="10"][data-pos="8"] .quran-word').first().click();
+ const nav=page.locator('.root-panel .analysis-navigation');
+ const next=nav.locator('.analysis-repeat-next');
+ await expect(next).toBeVisible();
+ for(let i=0;i<7;i++){
+  const offset=await nav.evaluate(el=>{
+   const center=node=>{const box=node.getBoundingClientRect();return box.left+box.width/2};
+   return center(el)-center(el.querySelector('.analysis-position-button'));
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
+  if(i<6) await next.click();
+ }
+ await expect(next).toBeHidden();
 });

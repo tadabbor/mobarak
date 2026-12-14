@@ -30,7 +30,7 @@ describe('copied Quran references', () => {
   })
   test('custom formatting independently controls the reference, verse numbers, translation and line breaks', () => {
     const settings = { format: 'custom' as const, custom: { heading: 'end' as const, verseNumbers: true, translation: true, lineBreaks: true } }
-    expect(formatVerseCopy([{ ...verse(2), translation: 'دو' }, { ...verse(3), translation: 'سه' }], undefined, settings)).toBe('نص 2 (۲) — دو نص 3 (۳) — سه {بقره، ۲-۳}')
+    expect(formatVerseCopy([{ ...verse(2), translation: 'دو' }, { ...verse(3), translation: 'سه' }], undefined, settings)).toBe('نص 2 (۲) — دو\nنص 3 (۳) — سه {بقره، ۲-۳}')
   })
 })
 test('selection bands bridge word gaps on the same line without joining separate lines', () => {

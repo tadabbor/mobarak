@@ -8,7 +8,7 @@ import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
 import { BookOpenCheck, ChevronDown, Copy, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
-import { formatVerseCopy } from '@/lib/verse-copy'
+import { formatVerseCopy, quranCopyText, verseRanges } from '@/lib/verse-copy'
 import { AyahMarker } from './Ornaments'
 import ShareTemplateEditor from './ShareTemplateEditor'
 import { DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
@@ -39,6 +39,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const [options, setOptions] = useState<SurahMeta[]>([])
   const [loading, setLoading] = useState(false)
   const [font, setFont] = useState(19)
+  const [expanded, setExpanded] = useState(true)
   const [preview, setPreview] = useState(false)
   const request = useRef(0)
   const scroll = useRef<HTMLDivElement>(null)
@@ -49,19 +50,34 @@ export default function VerseActions({ surah: original, verse, translator, whole
     const center = box.top + box.height / 2
     const current = Array.from(pane.querySelectorAll('[data-verse-number]'))
       .find(node => node.getBoundingClientRect().bottom >= center)
-    setFont(size)
+    setFont(Math.min(21,Math.max(13,size)))
     requestAnimationFrame(() => current?.scrollIntoView({block:'center'}))
   }
   const [selected, setSelected] = useState<number[]>([verse.n])
   const anchor = useRef(verse.n)
   const initialVerse = useRef<HTMLSpanElement>(null)
   const hold = useRef<{timer: number; x: number; y: number} | null>(null)
+  const pinch = useRef<{distance:number; size:number} | null>(null)
+  const distance = (points: React.TouchList) => Math.hypot(points[0].clientX-points[1].clientX, points[0].clientY-points[1].clientY)
   const consumed = useRef(false)
   const cancelHold = () => {
     if (hold.current) window.clearTimeout(hold.current.timer)
     hold.current = null
   }
-  useEffect(() => cancelHold, [open])
+  useEffect(() => cancelHold, [open, expanded])
+  const startHold = (n:number, x:number, y:number) => {
+    cancelHold()
+    consumed.current = false
+    hold.current = {x, y, timer:window.setTimeout(() => {
+      consumed.current = true
+      toggle(n, true)
+      hold.current = null
+    }, 420)}
+  }
+  const moveHold = (x:number,y:number) => {
+    const point = hold.current
+    if (point && Math.hypot(point.x-x, point.y-y) > 12) cancelHold()
+  }
   const toggle = (n: number, range: boolean) => {
     const start = range ? anchor.current : n
     anchor.current = n
@@ -94,7 +110,10 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const template = copySettings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE
   const selection = new Set(selected)
   const chosen = surah.v.filter(v => selection.has(v.n))
-  const reference = t("ui.0d7cba2b23",{p0:(surah.fa),p1:(chosen.length === 1 ? t("ui.1723d54443") : t("ui.d83f4af983")),p2:(chosen.map(v => toFa(v.n)).join('، '))})
+  const address = verseRanges(chosen.map(v => v.n))
+  const separateOpening = ![1,9].includes(surah.n)
+  const summary = [bismillah && t('copy.token.basmala'), address].filter(Boolean).join('، ') || '—'
+  const reference = t("ui.0d7cba2b23",{p0:(surah.fa),p1:(chosen.length === 1 ? t("ui.1723d54443") : t("ui.d83f4af983")),p2:summary})
   const includeTranslation = custom ? template.includes('{translation}') : !!copySettings.withTranslation
   const first = chosen[0]?.n
   const last = chosen.at(-1)?.n
@@ -110,10 +129,10 @@ export default function VerseActions({ surah: original, verse, translator, whole
     surah: surah.n, name: surah.fa, ayah: v.n, text: v.w.map(w => w.t).join(' '),
     translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined,
   })), bismillah ? BISMILLAH : undefined, copySettings, custom ? template : undefined)
-  const text = format(chosen)
+  const text = !chosen.length && bismillah ? quranCopyText(BISMILLAH) : format(chosen)
   const canShare = open && typeof navigator.share === 'function' &&
     (!navigator.canShare || navigator.canShare({ title: reference, text }))
-  const ready = !!text.trim() && !loading && chosen.length > 0 && (!includeTranslation || chosen.every(v => translations?.[String(v.n)]?.[translator]))
+  const ready = !!text.trim() && !loading && (chosen.length > 0 || bismillah) && (!includeTranslation || chosen.every(v => translations?.[String(v.n)]?.[translator]))
   useEffect(() => {
     if (!status) return
     const timeout = window.setTimeout(() => setStatus(''), 2000)
@@ -133,6 +152,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
     try {
       const next = await loadSurah(n)
       if (request.current !== id) return
+      setBismillah(false)
       setSurah(next)
       anchor.current = 1
       setSelected([1])
@@ -158,6 +178,8 @@ export default function VerseActions({ surah: original, verse, translator, whole
     await copy(text)
   }
   const begin = () => {
+    setExpanded(true)
+    setBismillah(false)
     setSurah(original)
     setLoading(false)
     setPreview(false)
@@ -185,44 +207,62 @@ export default function VerseActions({ surah: original, verse, translator, whole
           <DialogTitle className="font-bold">{t("ui.a0fd1de31c")}</DialogTitle>
           <DialogClose className="icon-btn" aria-label={t("ui.8911c7385c")}><X size={20} /></DialogClose>
         </div>
-        <div className="verse-share-heading">
-          <BookOpenCheck size={17} aria-hidden /><h3>{t('copy.choose')}</h3>
-          <ComparisonGestureHint hint={t('copy.gestures')} />
-        </div>
+        <button type="button" className="verse-share-heading" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <BookOpenCheck size={17} aria-hidden />
+          <span className="truncate">{t('copy.choose')}{!expanded && <span className="verse-share-current">: {surah.fa} {summary}</span>}</span>
+          <ChevronDown size={17} aria-hidden />
+        </button>
+        <div hidden={!expanded} className="verse-share-selection">
         <div className="verse-share-range">
           <label>{t('surah.tab')}
             <select value={surah.n} disabled={loading} onChange={e => changeSurah(Number(e.target.value))}>
               {(options.length ? options : [surah]).map(item => <option key={item.n} value={item.n}>{toFa(item.n)}. {item.fa}</option>)}
             </select>
           </label>
-          {(['start','end'] as const).map(edge => <label key={edge}>{t(edge === 'start' ? 'ui.b8efcc0229' : 'ui.d754a5658e')}
+          {(['start','end'] as const).map(edge => <label key={edge}>{t(edge === 'start' ? 'copy.firstVerse' : 'copy.lastVerse')}
             <select disabled={loading} value={(edge === 'start' ? first : last) ?? ''} onChange={e => selectRange(edge, Number(e.target.value))}>
               {!chosen.length && <option value="" disabled>—</option>}
               {surah.v.map(v => <option key={v.n} value={v.n}>{toFa(v.n)}</option>)}
             </select>
           </label>)}
         </div>
-        {first && last && chosen.length < last-first+1 && <small className="truncate">{chosen.map(v => toFa(v.n)).join('، ')}</small>}
+        {first && last && chosen.length < last-first+1 && <small className="truncate">{address}</small>}
         <div className="verse-share-reader">
-        <div ref={scroll} className="verse-share-scroll nice-scroll" style={{fontSize:font}} dir="rtl" inert={loading || undefined}>
+        <div ref={scroll} className="verse-share-scroll nice-scroll" style={{fontSize:font}} dir="rtl" inert={loading || undefined}
+          onTouchStart={e => {
+            e.stopPropagation()
+            const points = e.touches
+            if (points.length > 1) {
+              cancelHold()
+              consumed.current = true
+              pinch.current = {distance:Math.max(1,distance(points)),size:font}
+              return
+            }
+            const n = Number((e.target as Element).closest<HTMLElement>('[data-verse-number]')?.dataset.verseNumber)
+            if (n) startHold(n,points[0].clientX,points[0].clientY)
+          }}
+          onTouchMove={e => {
+            e.stopPropagation()
+            const points = e.touches
+            if (points.length >= 2 && pinch.current) {
+              const next = Math.round(pinch.current.size * distance(points) / pinch.current.distance)
+              if (next !== font) resizeText(next)
+            } else if (points.length) moveHold(points[0].clientX,points[0].clientY)
+          }}
+          onTouchEnd={() => {cancelHold(); pinch.current = null}}
+          onTouchCancel={() => {cancelHold(); pinch.current = null}}>
+          {separateOpening && <div className="text-center"><button type="button" lang="ar" className="verse-share-verse font-quran"
+            aria-pressed={bismillah} onClick={() => {setBismillah(!bismillah); setStatus('')}}>{quranDisplayText(BISMILLAH)}</button></div>}
           {surah.v.map(v => <span key={surah.n + ":" + v.n} ref={v.n === verse.n ? initialVerse : undefined}
             role="button" tabIndex={0} aria-pressed={selection.has(v.n)} data-verse-number={v.n}
             className="verse-share-verse font-quran" onContextMenu={e => e.preventDefault()}
             onPointerDown={e => {
-              cancelHold()
-              consumed.current = false
-              if (!e.isPrimary || e.button !== 0) return
-              hold.current = {x:e.clientX, y:e.clientY, timer:window.setTimeout(() => {
-                consumed.current = true
-                toggle(v.n, true)
-                hold.current = null
-              }, 500)}
+              if (e.pointerType !== 'touch' && e.button === 0) startHold(v.n,e.clientX,e.clientY)
             }}
-            onPointerMove={e => {
-              const point = hold.current
-              if (point && Math.hypot(point.x-e.clientX, point.y-e.clientY) > 10) cancelHold()
-            }}
-            onPointerCancel={cancelHold} onPointerLeave={cancelHold} onPointerUp={cancelHold}
+            onPointerMove={e => moveHold(e.clientX,e.clientY)}
+            onPointerCancel={e => { if (e.pointerType !== 'touch') cancelHold() }}
+            onPointerLeave={e => { if (e.pointerType !== 'touch') cancelHold() }}
+            onPointerUp={cancelHold}
             onClick={e => {
               if (!consumed.current || !e.detail) toggle(v.n, e.shiftKey)
               consumed.current = false
@@ -239,8 +279,10 @@ export default function VerseActions({ surah: original, verse, translator, whole
           </span>)}
         </div>
           <div className="verse-share-zoom" dir="ltr">
-            <button type="button" className="icon-btn sm" aria-label={t('ui.2e81f56c3d')} disabled={font <= 13} onClick={() => resizeText(font-2)}><Minus size={16}/></button>
+            <ComparisonGestureHint hint={t('copy.gestures')} />
             <button type="button" className="icon-btn sm" aria-label={t('ui.8b885c6faa')} disabled={font >= 21} onClick={() => resizeText(font+2)}><Plus size={16}/></button>
+            <button type="button" className="icon-btn sm" aria-label={t('ui.2e81f56c3d')} disabled={font <= 13} onClick={() => resizeText(font-2)}><Minus size={16}/></button>
+        </div>
           </div>
         </div>
         <details className="verse-share-format" open={formatOpen} onToggle={event => {
@@ -262,12 +304,12 @@ export default function VerseActions({ surah: original, verse, translator, whole
           {custom ? <ShareTemplateEditor value={template} onChange={shareTemplate => { setPreview(true); update({...copySettings, shareTemplate}) }} />
             : <div className="flex flex-wrap items-center gap-x-4 text-xs py-2">
               <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={!!copySettings.withTranslation} onChange={e => update({...copySettings, withTranslation:e.target.checked})} />{t("ui.d30162bcea")}</label>
-              <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={bismillah} onChange={e => { setBismillah(e.target.checked); setStatus('') }} />{t("ui.18068d691e")}</label>
+              {separateOpening && <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={bismillah} onChange={e => { setBismillah(e.target.checked); setStatus('') }} />{t("ui.18068d691e")}</label>}
             </div>}
         </details>
         <details className="verse-share-preview" open={preview} onToggle={event => setPreview(event.currentTarget.open)}>
           <summary><Eye size={17} aria-hidden />{t('copy.preview')}<ChevronDown size={17} aria-hidden /></summary>
-          {preview && <p className="nice-scroll" dir="auto">{!chosen.length ? t('ui.5951f88986')
+          {preview && <p className="nice-scroll" dir="auto">{!chosen.length ? text || t('ui.5951f88986')
             : !text.trim() && !includeTranslation ? '—' : !ready && includeTranslation ? failed ? t('ui.4468be1c43') : t('ui.bcd4159e9d')
             : custom ? text : format(chosen.slice(0,2)) + (chosen.length > 2 ? ' …' : '')}</p>}
         </details>

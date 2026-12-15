@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "أول آية",
+  "copy.lastVerse": "آخر آية",
   "copy.choose": "اختيار الآيات",
   "copy.output": "اختيار القالب",
   "copy.sourceFirst": "المصدر أولًا",

@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "Desde la aleya",
+  "copy.lastVerse": "Hasta la aleya",
   "copy.choose": "Seleccionar aleyas",
   "copy.output": "Elegir formato",
   "copy.sourceFirst": "Fuente al inicio",

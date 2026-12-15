@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "Fra vers",
+  "copy.lastVerse": "Til vers",
   "copy.choose": "Velg vers",
   "copy.output": "Velg format",
   "copy.sourceFirst": "Kilde først",

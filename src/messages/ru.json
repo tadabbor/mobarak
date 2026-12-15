@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "С аята",
+  "copy.lastVerse": "По аят",
   "copy.choose": "Выбор аятов",
   "copy.output": "Выбор формата",
   "copy.sourceFirst": "Источник в начале",

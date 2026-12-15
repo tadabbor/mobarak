@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "Van vers",
+  "copy.lastVerse": "Tot vers",
   "copy.choose": "Verzen kiezen",
   "copy.output": "Kies formaat",
   "copy.sourceFirst": "Bron vooraan",

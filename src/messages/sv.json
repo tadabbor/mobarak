@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "Från vers",
+  "copy.lastVerse": "Till vers",
   "copy.choose": "Välj verser",
   "copy.output": "Välj format",
   "copy.sourceFirst": "Källa först",

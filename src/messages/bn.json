@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "আয়াত থেকে",
+  "copy.lastVerse": "আয়াত পর্যন্ত",
   "copy.choose": "আয়াত নির্বাচন",
   "copy.output": "বিন্যাস নির্বাচন",
   "copy.sourceFirst": "সূত্র আগে",

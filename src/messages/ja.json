@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "節から",
+  "copy.lastVerse": "節まで",
   "copy.choose": "節を選択",
   "copy.output": "形式を選択",
   "copy.sourceFirst": "出典を先頭に",

@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "从第",
+  "copy.lastVerse": "至第",
   "copy.choose": "选择经文",
   "copy.output": "选择格式",
   "copy.sourceFirst": "出处在前",

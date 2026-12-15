@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "Dari ayat",
+  "copy.lastVerse": "Sampai ayat",
   "copy.choose": "Pilih ayat",
   "copy.output": "Pilih format",
   "copy.sourceFirst": "Sumber di awal",

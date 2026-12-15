@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "Von Vers",
+  "copy.lastVerse": "Bis Vers",
   "copy.choose": "Verse auswählen",
   "copy.output": "Format wählen",
   "copy.sourceFirst": "Quelle zuerst",

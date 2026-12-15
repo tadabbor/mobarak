@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "First verse",
+  "copy.lastVerse": "Last verse",
   "copy.choose": "Select verses",
   "copy.output": "Choose format",
   "copy.sourceFirst": "Source first",

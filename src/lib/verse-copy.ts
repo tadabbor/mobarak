@@ -27,13 +27,24 @@ export interface CopiedVerse {
 export const shareVariables = ['surah', 'verses', 'text', 'translation', 'basmala', 'link'] as const
 type ShareVariable = typeof shareVariables[number]
 
-function renderTemplate(template: string, group: CopiedVerse[], address: string) {
+export function verseRanges(verses: number[]) {
+  const digits = (number: number) => formatDigits(number, currentLanguage())
+  const ranges: number[][] = []
+  for (const verse of verses) {
+    const previous = ranges[ranges.length - 1]
+    if (previous && verse === previous[1] + 1) previous[1] = verse
+    else ranges.push([verse, verse])
+  }
+  return ranges.map(([from, to]) => from === to ? digits(from) : `${digits(from)}-${digits(to)}`).join('، ')
+}
+
+function renderTemplate(template: string, group: CopiedVerse[], address: string, includesOpening: boolean) {
   const values: Record<ShareVariable, string> = {
     surah: group[0].name,
     verses: address,
     text: group.map(v => quranCopyText(v.text)).join(' '),
     translation: group.map(v => v.translation).filter(Boolean).join(' '),
-    basmala: quranCopyText(BISMILLAH),
+    basmala: includesOpening ? '' : quranCopyText(BISMILLAH),
     link: group.map(v => 'https://mobarak.app' + versePath({s:v.surah, a:v.ayah, pos:1})).join('\n'),
   }
   return template.replace(/\{([a-z]+)\}/g, (literal, key: string) =>
@@ -55,19 +66,19 @@ export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings:
   const verseNumbers = settings.format === 'full' || (settings.format === 'custom' && custom.verseNumbers)
   const lineBreaks = settings.format === 'custom' && custom.lineBreaks
   return groups.map((group, index) => {
-    const ranges: number[][] = []
-    for (const verse of group) {
-      const previous = ranges[ranges.length - 1]
-      if (previous && verse.ayah === previous[1] + 1) previous[1] = verse.ayah
-      else ranges.push([verse.ayah, verse.ayah])
+    const address = verseRanges(group.map(v => v.ayah))
+    const includesOpening = group[0].surah === 1 && group.some(v => v.ayah === 1)
+    const prefix = index === 0 && intro && !includesOpening ? quranCopyText(intro) : ''
+    if (template !== undefined) {
+      const rendered = renderTemplate(template, group, address, includesOpening && template.includes('{text}'))
+      return prefix && !template.includes('{basmala}') ? prefix + '\n' + rendered : rendered
     }
-    const address = ranges.map(([from, to]) => from === to ? digits(from) : `${digits(from)}-${digits(to)}`).join('، ')
-    if (template !== undefined) return renderTemplate(template, group, address)
     const fullReference = t(group.length === 1 ? 'copy.verseHeading' : 'copy.versesHeading', { surah: group[0].name, verses: address })
     const shortReference = t('copy.shortReference', { surah: group[0].name, verses: address })
-    const text = group.map(verse => `${quranCopyText(verse.text)}${verseNumbers ? ` (${digits(verse.ayah)})` : ''}${verse.translation?.trim() ? ` — ${verse.translation.trim()}` : ''}`).join(lineBreaks ? '\n' : settings.format === 'compact' ? '، ' : ' ')
-    const body = [index === 0 && intro ? quranCopyText(intro) : '', text].filter(Boolean).join(' ')
+    const text = group.map(verse => `${quranCopyText(verse.text)}${verseNumbers || (settings.format === 'compact' && group.length > 1) ? ` (${digits(verse.ayah)})` : ''}${verse.translation?.trim() ? ` — ${verse.translation.trim()}` : ''}`).join(lineBreaks ? '\n' : ' ')
+    const body = [prefix, text].filter(Boolean).join(' ')
     if (heading === 'start') return `${fullReference} ${body}`
+    if (settings.format === 'compact') return `${body} [${shortReference}]`
     if (heading === 'end') return `${body} {${shortReference}}`
     return body
   }).join(lineBreaks ? '\n' : ' ')

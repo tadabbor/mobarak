@@ -19,7 +19,7 @@ for(const mode of ['flow','mushaf'])test(`native copy: ${mode} keeps partial wor
  });
  await page.keyboard.press('Control+C');
  const copied=await page.evaluate(()=>navigator.clipboard.readText());
- expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\{بقره، ۲-۴\}$/);expect(copied).not.toContain('\n');
+ expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\[بقره، ۲-۴\]$/);expect(copied).not.toContain('\n');
  expect(copied).not.toMatch(/^[\p{M}]/u);expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
  if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
   await expect(surface.locator('.quran-native-selection > span').first()).toBeAttached();
@@ -36,10 +36,10 @@ test('share dialog copies consecutive and separate verses without hidden glyphs'
  await dialog.locator('.verse-share-verse .font-quran').nth(1).click();
  await dialog.getByRole('button',{name:'کپی',exact:true}).click();
  let copied=await page.evaluate(()=>navigator.clipboard.readText());
- expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\{حج، ۱-۲\}$/);expect(copied).not.toContain('\n');expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
+ expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\[حج، ۱-۲\]$/);expect(copied).not.toContain('\n');expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
  await dialog.locator('.verse-share-verse .font-quran').nth(1).click();await dialog.locator('.verse-share-verse .font-quran').nth(2).click();
  await dialog.getByRole('button',{name:'کپی',exact:true}).click();
- copied=await page.evaluate(()=>navigator.clipboard.readText());expect(copied).toMatch(/\{حج، ۱، ۳\}$/);expect(copied).not.toContain('\n');
+ copied=await page.evaluate(()=>navigator.clipboard.readText());expect(copied).toMatch(/\[حج، ۱، ۳\]$/);expect(copied).not.toContain('\n');
 });
 
 test('share preview uses the reader font compatibility rules and native share exports clean text',async({page,context})=>{
@@ -123,9 +123,9 @@ test('share selection, range, sample and available actions stay in sync',async({
  await expect(page.getByRole('tooltip')).toContainText('نگه‌داشتن');
  await page.keyboard.press('Escape');
  await preview.locator('summary').click();
- await expect(preview).toContainText('{حج، ۶۸-۶۹}');
+ await expect(preview).toContainText('[حج، ۶۸-۶۹]');
  await dialog.getByRole('button',{name:'کپی',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('{حج، ۶۸-۷۰}');
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('[حج، ۶۸-۷۰]');
  await surah.selectOption('1');
  await expect(start).toHaveValue('1');
  await expect(end.locator('option')).toHaveCount(7);
@@ -170,4 +170,38 @@ test('custom template inserts at caret, previews, persists on reload and resets'
  await expect(editor).toHaveValue('{text}\n{surah}، {verses}');
  await format.getByRole('button',{name:'منبع ابتدا'}).click();
  await expect(format.getByRole('checkbox',{name:'با ترجمه'})).toBeChecked();
+});
+
+test.describe('share touch gestures',()=>{
+ test.use({hasTouch:true});
+ test('touch hold selects a range and pinch only changes the font',async({page,context,browserName})=>{
+  test.skip(browserName!=='chromium','CDP touch input requires Chromium');
+  await setup(page,context);
+  await page.goto('/s/22/a/70');
+  await page.locator('[data-reading-scroll] [data-ayah="70"] .quran-word').first().click();
+  await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+  const dialog=page.locator('.verse-share-dialog');
+  const pane=dialog.locator('.verse-share-scroll');
+  expect(await dialog.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+  const session=await context.newCDPSession(page);
+  const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const target=dialog.locator('[data-verse-number="73"] .font-quran').first();
+  await target.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const point=await target.evaluate(el=>{const r=el.getClientRects()[0];return {x:r.x+r.width/2,y:r.y+r.height/2}});
+  await touch('touchStart',point);
+  await page.waitForTimeout(650);
+  await touch('touchEnd');
+  const selection=dialog.locator('[data-verse-number][aria-pressed=true]');
+  await expect(selection).toHaveCount(4);
+  const box=await pane.boundingBox();
+  const pair=d=>[-d,d].map(offset=>({x:box.x+box.width/2+offset,y:box.y+box.height/2}));
+  await touch('touchStart',...pair(65));
+  await touch('touchMove',...pair(35));
+  await touch('touchEnd');
+  await expect(pane).toHaveCSS('font-size','13px');
+  await expect(selection).toHaveCount(4);
+  await dialog.locator('.verse-share-heading').click();
+  await expect(pane).toBeHidden();
+  await expect(dialog.locator('.verse-share-heading')).toContainText('حج ۷۰-۷۳');
+ });
 });

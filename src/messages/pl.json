@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "Od wersetu",
+  "copy.lastVerse": "Do wersetu",
   "copy.choose": "Wybór wersetów",
   "copy.output": "Wybierz format",
   "copy.sourceFirst": "Źródło na początku",

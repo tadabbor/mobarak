@@ -1,4 +1,6 @@
 {
+  "copy.firstVerse": "절 시작",
+  "copy.lastVerse": "절 끝",
   "copy.choose": "구절 선택",
   "copy.output": "형식 선택",
   "copy.sourceFirst": "출처 먼저",

@@ -1,5 +1,4 @@
 'use client'
-import {translationDirection,translationLanguage} from '@/lib/translations'
 import {t,uiDirection} from '@/lib/i18n'
 import {BISMILLAH} from '@/lib/branding'
 
@@ -7,12 +6,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
 import SharePicker from './SharePicker'
-import { CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, Copy, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
+import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, Copy, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
 import { formatVerseCopy, quranCopyText, verseRanges } from '@/lib/verse-copy'
 import { AyahMarker } from './Ornaments'
 import ShareTemplateEditor from './ShareTemplateEditor'
-import { DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
+import { DEFAULT_SHARE_SETTINGS, DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
 import { quranDisplayText } from '@/lib/quran-display'
 import ComparisonGestureHint from './ComparisonGestureHint'
 import { toFa, loadTrans, loadMeta, loadSurah } from '@/lib/quran'
@@ -34,6 +33,7 @@ export async function copyText(text: string) {
   if (!copied) throw new Error('copy unavailable')
 }
 
+const formatIcons = {full:PanelTop, compact:PanelBottom, custom:SquarePen}
 const sectionDefaults = {expanded:true, formatOpen:false, preview:true}
 const sectionKey = 'mobarak.share-sections.v1'
 
@@ -121,7 +121,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const [translations, setTranslations] = useState<Translations | null>(null)
   const [status, setStatus] = useState('')
   const [failed, setFailed] = useState(false)
-  const stored = useCopySettings()
+  const stored = useCopySettings(DEFAULT_SHARE_SETTINGS)
   const copySettings = draft ?? stored
   const update = (settings: CopySettings) => {
     setDraft(settings)
@@ -145,7 +145,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
     anchor.current = null
     setStatus('')
   }
-  const includeTranslation = custom ? template.includes('{translation}') : !!copySettings.withTranslation
+  const includeTranslation = custom && (template.includes('{translation}') || template.includes('{inline}'))
   const verseEvents = (n:number, fromList=false): React.HTMLAttributes<HTMLElement> => ({
     onContextMenu:e=>e.preventDefault(),
     onPointerDown:e=>{
@@ -304,7 +304,6 @@ export default function VerseActions({ surah: original, verse, translator, whole
             }}>
             <span className="font-quran" lang="ar">{v.w.map(w => quranDisplayText(w.t)).join(' ')}</span>
             <AyahMarker n={v.n} /><span className="sr-only"> {surah.fa} {toFa(v.n)}</span>
-            {includeTranslation && <span className="block font-sans text-sm leading-8" dir={translationDirection(translator)} lang={translationLanguage(translator)}>{translations?.[String(v.n)]?.[translator] || (failed ? t("ui.4468be1c43") : t("ui.bcd4159e9d"))}</span>}
           </span>)}
         </div>
           <div className="verse-share-zoom" dir="ltr">
@@ -321,17 +320,15 @@ export default function VerseActions({ surah: original, verse, translator, whole
             <ChevronDown size={17} aria-hidden />
           </summary>
           <div className="reader-display-modes" role="group" aria-label={t('copy.formatLabel')}>
-            {(['full','compact','custom'] as const).map(format =>
-              <button key={format} type="button" aria-pressed={copySettings.format === format}
-                onClick={() => { update({...copySettings, format}) }}>
-                {formatLabels[format]}
-              </button>)}
+            {(['full','compact','custom'] as const).map(format => {
+              const Icon = formatIcons[format]
+              return <button key={format} type="button" aria-pressed={copySettings.format === format}
+                onClick={() => update({...copySettings, format})}>
+                <Icon size={15} aria-hidden />{formatLabels[format]}
+              </button>
+            })}
           </div>
-          {custom ? <ShareTemplateEditor value={template} onChange={shareTemplate => { update({...copySettings, shareTemplate}) }} />
-            : <div className="flex flex-wrap items-center gap-x-4 text-xs py-2">
-              <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={!!copySettings.withTranslation} onChange={e => update({...copySettings, withTranslation:e.target.checked})} />{t("ui.d30162bcea")}</label>
-              {separateOpening && <label className="flex items-center gap-2 choice-row"><input type="checkbox" checked={bismillah} onChange={e => { setBismillah(e.target.checked); setStatus('') }} />{t("ui.18068d691e")}</label>}
-            </div>}
+          {custom && <ShareTemplateEditor value={template} onChange={shareTemplate => update({...copySettings, shareTemplate})} />}
         </details>
         <details className="verse-share-preview" open={preview}>
           <summary onClick={e=>{e.preventDefault();toggleSection('preview')}}><Eye size={17} aria-hidden />{t('copy.preview')}<ChevronDown size={17} aria-hidden /></summary>

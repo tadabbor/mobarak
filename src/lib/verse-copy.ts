@@ -24,7 +24,7 @@ export interface CopiedVerse {
   translation?: string
 }
 
-export const shareVariables = ['surah', 'verses', 'text', 'translation', 'basmala', 'link'] as const
+export const shareVariables = ['surah', 'verses', 'text', 'translation', 'inline', 'basmala', 'link'] as const
 type ShareVariable = typeof shareVariables[number]
 
 export function verseRanges(verses: number[]) {
@@ -49,10 +49,17 @@ function verseBody(group: CopiedVerse[], translationOnly=false, separator=' ', w
 }
 
 function renderTemplate(template: string, group: CopiedVerse[], address: string, includesOpening: boolean) {
+  // The inline token modifies the verse block. It can also stand alone.
+  const inline = template.includes('{inline}')
+  if (inline && template.includes('{text}')) {
+    template = template.replace(/\{text\}\s*\{inline\}/g, '{text}').replaceAll('{inline}', '')
+  }
+  const body = verseBody(group,false,' ',inline)
   const values: Record<ShareVariable, string> = {
     surah: group[0].name,
     verses: address,
-    text: verseBody(group),
+    text: body,
+    inline: body,
     translation: verseBody(group,true),
     basmala: includesOpening ? '' : quranCopyText(BISMILLAH),
     link: group.map(v => 'https://mobarak.app' + versePath({s:v.surah, a:v.ayah, pos:1})).join('\n'),
@@ -78,7 +85,7 @@ export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings:
     const includesOpening = group[0].surah === 1 && group.some(v => v.ayah === 1)
     const prefix = index === 0 && intro && !includesOpening ? quranCopyText(intro) : ''
     if (template !== undefined) {
-      const rendered = renderTemplate(template, group, address, includesOpening && template.includes('{text}'))
+      const rendered = renderTemplate(template, group, address, includesOpening && (template.includes('{text}') || template.includes('{inline}')))
       return prefix && !template.includes('{basmala}') ? prefix + '\n' + rendered : rendered
     }
     const fullReference = t(group.length === 1 ? 'copy.verseHeading' : 'copy.versesHeading', { surah: group[0].name, verses: address })

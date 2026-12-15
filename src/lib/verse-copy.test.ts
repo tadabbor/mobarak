@@ -69,3 +69,11 @@ test('selecting the opening and inserting its variable includes it once', () => 
   expect(formatVerseCopy([verse(1)], opening, DEFAULT_COPY_SETTINGS, '{text}')).toBe(opening+'\nنص 1 (۱)')
   expect(formatVerseCopy([{...verse(1, opening),surah:1}], opening, DEFAULT_COPY_SETTINGS, '{basmala}{text}')).toBe(opening+' (۱)')
 })
+
+test('custom translation placement preserves verse order and gaps', () => {
+  const verses = [{...verse(2), translation:'دو'}, {...verse(4), translation:'چهار'}]
+  const output = (pattern:string) => formatVerseCopy(verses, undefined, DEFAULT_COPY_SETTINGS, pattern)
+  expect(output('{text}\n{translation}')).toBe('نص 2 (۲) ... نص 4 (۴)\nدو (۲) ... چهار (۴)')
+  expect(output('{text} {inline}')).toBe('نص 2 (۲) — دو ... نص 4 (۴) — چهار')
+  expect(output('{inline}')).toBe(output('{text}{inline}'))
+})

@@ -22,7 +22,7 @@ export default function SharePicker({label,value,disabled,multiple,action,childr
   },[open])
   return <div className="share-picker">
     {action}
-    <span id={id}>{label}</span>
+    <span className="sr-only" id={id}>{label}</span>
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="share-picker-trigger" disabled={disabled} aria-labelledby={id+' '+id+'-value'}>
         <span className="truncate" id={id+'-value'} title={value}>{value}</span><ChevronDown size={16}/>

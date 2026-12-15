@@ -22,7 +22,7 @@ export default function ShareTemplateEditor({ value, onChange }: { value: string
     field.focus({preventScroll:true})
   }
   return <div className="share-template">
-    <textarea ref={editor} dir={uiDirection()} rows={2} spellCheck={false} aria-label={t('copy.formatCustom')}
+    <textarea ref={editor} dir={uiDirection()} rows={3} spellCheck={false} aria-label={t('copy.formatCustom')}
       value={display(value)} onChange={event => save(event.target.value)} />
     <div className="flex flex-wrap items-center gap-1">
       {shareVariables.map(key => <button key={key} type="button" className="chip"

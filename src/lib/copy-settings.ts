@@ -14,7 +14,6 @@ export type CopySettings = {
   format: CopyFormat
   custom: CopyCustomFormat
   shareTemplate?: string
-  withTranslation?: boolean
 }
 
 export const DEFAULT_COPY_SETTINGS: CopySettings = {
@@ -30,7 +29,6 @@ export function parseCopySettings(value: unknown): CopySettings {
   return {
     format,
     shareTemplate: typeof saved.shareTemplate === 'string' ? saved.shareTemplate : undefined,
-    withTranslation: saved.withTranslation === true,
     custom: {
       heading: custom.heading === 'start' || custom.heading === 'none' ? custom.heading : 'end',
       translation: !!custom.translation,
@@ -39,23 +37,28 @@ export function parseCopySettings(value: unknown): CopySettings {
   }
 }
 
-export function readCopySettings(): CopySettings {
-  if (typeof window === 'undefined') return DEFAULT_COPY_SETTINGS
-  try { return parseCopySettings(JSON.parse(localStorage.getItem(COPY_SETTINGS_KEY) || '{}')) } catch { return DEFAULT_COPY_SETTINGS }
+export const DEFAULT_SHARE_SETTINGS: CopySettings = {...DEFAULT_COPY_SETTINGS, format:'full'}
+
+export function readCopySettings(fallback = DEFAULT_COPY_SETTINGS): CopySettings {
+  if (typeof window === 'undefined') return fallback
+  try {
+    const raw = localStorage.getItem(COPY_SETTINGS_KEY)
+    return raw ? parseCopySettings(JSON.parse(raw)) : fallback
+  } catch { return fallback }
 }
 
 export function saveCopySettings(settings: CopySettings) {
   try { localStorage.setItem(COPY_SETTINGS_KEY, JSON.stringify(settings)); window.dispatchEvent(new Event('mobarak-copy-settings')) } catch {}
 }
 
-export function useCopySettings() {
-  const [settings, setSettings] = useState(DEFAULT_COPY_SETTINGS)
+export function useCopySettings(fallback = DEFAULT_COPY_SETTINGS) {
+  const [settings, setSettings] = useState(fallback)
   useEffect(() => {
-    const restore = () => setSettings(readCopySettings())
+    const restore = () => setSettings(readCopySettings(fallback))
     restore()
     window.addEventListener('storage', restore)
     window.addEventListener('mobarak-copy-settings', restore)
     return () => { window.removeEventListener('storage', restore); window.removeEventListener('mobarak-copy-settings', restore) }
-  }, [])
+  }, [fallback])
   return settings
 }

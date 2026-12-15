@@ -9,7 +9,7 @@ export type CopyCustomFormat = {
   translation: boolean
   lineBreaks: boolean
 }
-export const DEFAULT_SHARE_TEMPLATE = '{text}\n{surah}، {verses}'
+export const DEFAULT_SHARE_TEMPLATE = '{basmala}\n{text} {translation}\n[{surah}، {verses}] {link}'
 export type CopySettings = {
   format: CopyFormat
   custom: CopyCustomFormat

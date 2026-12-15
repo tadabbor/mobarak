@@ -24,12 +24,14 @@ export default function ShareTemplateEditor({ value, onChange }: { value: string
   return <div className="share-template">
     <textarea ref={editor} dir={uiDirection()} rows={3} spellCheck={false} aria-label={t('copy.formatCustom')}
       value={display(value)} onChange={event => save(event.target.value)} />
-    <div className="flex flex-wrap items-center gap-1">
-      {shareVariables.map(key => <button key={key} type="button" className="chip"
-        onMouseDown={event => event.preventDefault()} onClick={() => insert('{' + t('copy.token.'+key) + '}')}>
-        {t('copy.token.' + key)}
-      </button>)}
-      <button type="button" className="icon-btn sm ms-auto" aria-label={t('copy.resetTemplate')}
+    <div className="flex min-w-0 items-center gap-1">
+      <div className="share-template-chips">
+        {shareVariables.map(key => <button key={key} type="button" className="chip"
+          onMouseDown={event => event.preventDefault()} onClick={() => insert('{' + t('copy.token.'+key) + '}')}>
+          {t(key === 'verses' ? 'copy.versesChip' : 'copy.token.' + key)}
+        </button>)}
+      </div>
+      <button type="button" className="icon-btn sm shrink-0" aria-label={t('copy.resetTemplate')}
         title={t('copy.resetTemplate')} onClick={() => onChange(DEFAULT_SHARE_TEMPLATE)}>
         <RotateCcw size={16} aria-hidden />
       </button>

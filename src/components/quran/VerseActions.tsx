@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
 import SharePicker from './SharePicker'
-import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, Copy, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
+import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Copy, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
 import { formatVerseCopy, quranCopyText, verseRanges } from '@/lib/verse-copy'
 import { AyahMarker } from './Ornaments'
@@ -34,7 +34,7 @@ export async function copyText(text: string) {
 }
 
 const formatIcons = {full:PanelTop, compact:PanelBottom, custom:SquarePen}
-const sectionDefaults = {expanded:true, formatOpen:false, preview:true}
+const sectionDefaults = {expanded:true, formatOpen:false, editorOpen:true, preview:true}
 const sectionKey = 'mobarak.share-sections.v1'
 
 function readSections() {
@@ -43,6 +43,7 @@ function readSections() {
     return {
       expanded:saved.expanded !== false,
       formatOpen:saved.formatOpen === true,
+      editorOpen:saved.editorOpen !== false,
       preview:saved.preview !== false,
     }
   } catch { return sectionDefaults }
@@ -55,7 +56,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const [loading, setLoading] = useState(false)
   const [font, setFont] = useState(19)
   const [sections,setSections] = useState(sectionDefaults)
-  const {expanded,formatOpen,preview} = sections
+  const {expanded,formatOpen,editorOpen,preview} = sections
   const toggleSection = (key:keyof typeof sections) => {
     const next = {...sections,[key]:!sections[key]}
     setSections(next)
@@ -323,12 +324,14 @@ export default function VerseActions({ surah: original, verse, translator, whole
             {(['full','compact','custom'] as const).map(format => {
               const Icon = formatIcons[format]
               return <button key={format} type="button" aria-pressed={copySettings.format === format}
-                onClick={() => update({...copySettings, format})}>
+                aria-expanded={format === 'custom' && custom ? editorOpen : undefined}
+                onClick={() => custom && format === 'custom' ? toggleSection('editorOpen') : update({...copySettings, format})}>
                 <Icon size={15} aria-hidden />{formatLabels[format]}
+                {format === 'custom' && custom && (editorOpen ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />)}
               </button>
             })}
           </div>
-          {custom && <ShareTemplateEditor value={template} onChange={shareTemplate => update({...copySettings, shareTemplate})} />}
+          {custom && editorOpen && <ShareTemplateEditor value={template} onChange={shareTemplate => update({...copySettings, shareTemplate})} />}
         </details>
         <details className="verse-share-preview" open={preview}>
           <summary onClick={e=>{e.preventDefault();toggleSection('preview')}}><Eye size={17} aria-hidden />{t('copy.preview')}<ChevronDown size={17} aria-hidden /></summary>

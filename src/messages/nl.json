@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Van vers",
   "copy.lastVerse": "Tot vers",
+  "copy.onlyTitle": "Verzen kopiëren",
+  "copy.clearAll": "Selectie wissen",
+  "copy.selectAll": "Alle verzen selecteren",
   "copy.choose": "Verzen kiezen",
   "copy.output": "Kies formaat",
   "copy.sourceFirst": "Bron vooraan",

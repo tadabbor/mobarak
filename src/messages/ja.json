@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "節から",
   "copy.lastVerse": "節まで",
+  "copy.onlyTitle": "節をコピー",
+  "copy.clearAll": "選択を解除",
+  "copy.selectAll": "すべての節を選択",
   "copy.choose": "節を選択",
   "copy.output": "形式を選択",
   "copy.sourceFirst": "出典を先頭に",

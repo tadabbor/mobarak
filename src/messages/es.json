@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Desde la aleya",
   "copy.lastVerse": "Hasta la aleya",
+  "copy.onlyTitle": "Copiar aleyas",
+  "copy.clearAll": "Borrar selección",
+  "copy.selectAll": "Seleccionar todas las aleyas",
   "copy.choose": "Seleccionar aleyas",
   "copy.output": "Elegir formato",
   "copy.sourceFirst": "Fuente al inicio",

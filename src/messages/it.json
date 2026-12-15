@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Dal versetto",
   "copy.lastVerse": "Al versetto",
+  "copy.onlyTitle": "Copia versetti",
+  "copy.clearAll": "Deseleziona tutto",
+  "copy.selectAll": "Seleziona tutti i versetti",
   "copy.choose": "Seleziona versetti",
   "copy.output": "Scegli formato",
   "copy.sourceFirst": "Fonte iniziale",

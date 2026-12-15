@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Ayetten",
   "copy.lastVerse": "Ayete kadar",
+  "copy.onlyTitle": "Ayetleri kopyala",
+  "copy.clearAll": "Seçimi temizle",
+  "copy.selectAll": "Tüm ayetleri seç",
   "copy.choose": "Ayet seçimi",
   "copy.output": "Şablon seç",
   "copy.sourceFirst": "Kaynak başta",

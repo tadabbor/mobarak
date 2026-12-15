@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "له آیت",
   "copy.lastVerse": "تر آیت",
+  "copy.onlyTitle": "آیتونه کاپي کړئ",
+  "copy.clearAll": "ټاکنه پاکه کړئ",
+  "copy.selectAll": "ټول آیتونه وټاکئ",
   "copy.choose": "آیتونه وټاکئ",
   "copy.output": "بڼه وټاکئ",
   "copy.sourceFirst": "سرچینه پیل کې",

@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "آيت کان",
   "copy.lastVerse": "آيت تائين",
+  "copy.onlyTitle": "آيتون ڪاپي ڪريو",
+  "copy.clearAll": "چونڊ ختم ڪريو",
+  "copy.selectAll": "سڀ آيتون چونڊيو",
   "copy.choose": "آيتون چونڊيو",
   "copy.output": "قالب چونڊيو",
   "copy.sourceFirst": "حوالو شروع ۾",

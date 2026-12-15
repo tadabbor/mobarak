@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Аятьтән",
   "copy.lastVerse": "Аятькә кадәр",
+  "copy.onlyTitle": "Аятьләрне күчерү",
+  "copy.clearAll": "Сайлауны бетерү",
+  "copy.selectAll": "Барлык аятьләрне сайлау",
   "copy.choose": "Аятьләрне сайлау",
   "copy.output": "Калып сайлау",
   "copy.sourceFirst": "Чыганак башта",

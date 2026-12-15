@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "จากอายะห์",
   "copy.lastVerse": "ถึงอายะห์",
+  "copy.onlyTitle": "คัดลอกโองการ",
+  "copy.clearAll": "ล้างการเลือก",
+  "copy.selectAll": "เลือกทุกโองการ",
   "copy.choose": "เลือกโองการ",
   "copy.output": "เลือกรูปแบบ",
   "copy.sourceFirst": "แหล่งที่มาก่อน",

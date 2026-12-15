@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Od ajeta",
   "copy.lastVerse": "Do ajeta",
+  "copy.onlyTitle": "Kopiraj ajete",
+  "copy.clearAll": "Poništi odabir",
+  "copy.selectAll": "Odaberi sve ajete",
   "copy.choose": "Odabir ajeta",
   "copy.output": "Odabir formata",
   "copy.sourceFirst": "Izvor na početku",

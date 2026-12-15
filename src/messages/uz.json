@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Oyatdan",
   "copy.lastVerse": "Oyatgacha",
+  "copy.onlyTitle": "Oyatlarni nusxalash",
+  "copy.clearAll": "Tanlovni bekor qilish",
+  "copy.selectAll": "Barcha oyatlarni tanlash",
   "copy.choose": "Oyatlarni tanlash",
   "copy.output": "Shaklni tanlang",
   "copy.sourceFirst": "Manba boshida",

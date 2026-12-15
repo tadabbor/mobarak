@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Von Vers",
   "copy.lastVerse": "Bis Vers",
+  "copy.onlyTitle": "Verse kopieren",
+  "copy.clearAll": "Auswahl aufheben",
+  "copy.selectAll": "Alle Verse auswählen",
   "copy.choose": "Verse auswählen",
   "copy.output": "Format wählen",
   "copy.sourceFirst": "Quelle zuerst",

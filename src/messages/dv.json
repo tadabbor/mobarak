@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "އާޔަތުން",
   "copy.lastVerse": "އާޔަތާ ހަމައަށް",
+  "copy.onlyTitle": "އާޔަތްތައް ކޮޕީކުރޭ",
+  "copy.clearAll": "ހޮވިފައިވާތަކެތި ފޮހެލާ",
+  "copy.selectAll": "ހުރިހާ އާޔަތެއް ހޮވާ",
   "copy.choose": "އާޔަތްތައް ހޮވާ",
   "copy.output": "ފޯމެޓް ހޮވާ",
   "copy.sourceFirst": "މަސްދަރު ފުރަތަމަ",

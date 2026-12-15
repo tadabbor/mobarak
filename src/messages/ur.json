@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "آیت سے",
   "copy.lastVerse": "آیت تک",
+  "copy.onlyTitle": "آیات کاپی کریں",
+  "copy.clearAll": "انتخاب ختم کریں",
+  "copy.selectAll": "تمام آیات منتخب کریں",
   "copy.choose": "آیات منتخب کریں",
   "copy.output": "قالب منتخب کریں",
   "copy.sourceFirst": "حوالہ پہلے",

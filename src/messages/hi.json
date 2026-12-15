@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "आयत से",
   "copy.lastVerse": "आयत तक",
+  "copy.onlyTitle": "आयतें कॉपी करें",
+  "copy.clearAll": "चयन हटाएँ",
+  "copy.selectAll": "सभी आयतें चुनें",
   "copy.choose": "आयतें चुनें",
   "copy.output": "प्रारूप चुनें",
   "copy.sourceFirst": "स्रोत पहले",

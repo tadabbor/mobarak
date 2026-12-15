@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "أول آية",
   "copy.lastVerse": "آخر آية",
+  "copy.onlyTitle": "نسخ الآيات",
+  "copy.clearAll": "إلغاء التحديد",
+  "copy.selectAll": "تحديد كل الآيات",
   "copy.choose": "اختيار الآيات",
   "copy.output": "اختيار القالب",
   "copy.sourceFirst": "المصدر أولًا",

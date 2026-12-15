@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "ئايەتتىن",
   "copy.lastVerse": "ئايەتكىچە",
+  "copy.onlyTitle": "ئايەتلەرنى كۆچۈرۈش",
+  "copy.clearAll": "تاللاشنى بىكار قىلىش",
+  "copy.selectAll": "بارلىق ئايەتلەرنى تاللاش",
   "copy.choose": "ئايەت تاللاش",
   "copy.output": "قېلىپ تاللاش",
   "copy.sourceFirst": "مەنبە بېشىدا",

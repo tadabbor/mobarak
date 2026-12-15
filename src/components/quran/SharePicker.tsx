@@ -4,8 +4,8 @@ import {Popover, PopoverTrigger} from '@/components/ui/popover'
 import {Content} from '@radix-ui/react-popover'
 import {uiDirection} from '@/lib/i18n'
 
-export default function SharePicker({label,value,disabled,multiple,children}: {
-  label:string; value:string; disabled:boolean; multiple?:boolean; children:ReactNode
+export default function SharePicker({label,value,disabled,multiple,action,children}: {
+  label:string; value:string; disabled:boolean; multiple?:boolean; action?:ReactNode; children:ReactNode
 }) {
   const [open,setOpen] = useState(false)
   const list = useRef<HTMLDivElement>(null)
@@ -21,9 +21,10 @@ export default function SharePicker({label,value,disabled,multiple,children}: {
     return ()=>cancelAnimationFrame(frame)
   },[open])
   return <div className="share-picker">
+    {action}
     <span id={id}>{label}</span>
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger disabled={disabled} aria-labelledby={id+' '+id+'-value'}>
+      <PopoverTrigger className="share-picker-trigger" disabled={disabled} aria-labelledby={id+' '+id+'-value'}>
         <span className="truncate" id={id+'-value'} title={value}>{value}</span><ChevronDown size={16}/>
       </PopoverTrigger>
       {open && <Content ref={list} dir={uiDirection()} aria-label={label}

@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Från vers",
   "copy.lastVerse": "Till vers",
+  "copy.onlyTitle": "Kopiera verser",
+  "copy.clearAll": "Avmarkera alla",
+  "copy.selectAll": "Markera alla verser",
   "copy.choose": "Välj verser",
   "copy.output": "Välj format",
   "copy.sourceFirst": "Källa först",

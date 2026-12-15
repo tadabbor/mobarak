@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "لە ئایەتی",
   "copy.lastVerse": "بۆ ئایەتی",
+  "copy.onlyTitle": "کۆپیکردنی ئایەتەکان",
+  "copy.clearAll": "هەڵوەشاندنەوەی هەڵبژاردن",
+  "copy.selectAll": "هەڵبژاردنی هەموو ئایەتەکان",
   "copy.choose": "هەڵبژاردنی ئایەتەکان",
   "copy.output": "هەڵبژاردنی قاڵب",
   "copy.sourceFirst": "سەرچاوە لە سەرەتا",

@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Аз ояти",
   "copy.lastVerse": "То ояти",
+  "copy.onlyTitle": "Нусхабардории оятҳо",
+  "copy.clearAll": "Бекор кардани интихоб",
+  "copy.selectAll": "Интихоби ҳамаи оятҳо",
   "copy.choose": "Интихоби оятҳо",
   "copy.output": "Интихоби қолаб",
   "copy.sourceFirst": "Манбаъ аввал",

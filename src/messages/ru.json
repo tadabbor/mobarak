@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "С аята",
   "copy.lastVerse": "По аят",
+  "copy.onlyTitle": "Копировать аяты",
+  "copy.clearAll": "Снять выделение",
+  "copy.selectAll": "Выбрать все аяты",
   "copy.choose": "Выбор аятов",
   "copy.output": "Выбор формата",
   "copy.sourceFirst": "Источник в начале",

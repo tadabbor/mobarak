@@ -103,13 +103,21 @@ test('share selection, range, sample and available actions stay in sync',async({
  await page.locator('[data-reading-scroll] [data-ayah="71"] .quran-word').first().click();
  await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
  const dialog=page.locator('.verse-share-dialog');
- const [surah,verses]=await dialog.locator('.share-picker > button').all();
+ const [surah,verses]=await dialog.locator('.share-picker-trigger').all();
  const list=dialog.locator('.share-options');
  const item=n=>list.getByRole('button',{name:n,exact:true});
  const chosen=dialog.locator('.verse-share-verse[aria-pressed=true]');
  const preview=dialog.locator('.verse-share-preview');
  await expect(dialog.locator('.verse-share-actions button')).toHaveCount(1);
- await expect(preview.locator('p')).toHaveCount(0);
+ await expect(dialog.locator('h2')).toHaveText('کپی آیات');
+ await expect(preview.locator('p')).toBeVisible();
+ await dialog.getByRole('button',{name:'پاک کردن همهٔ انتخاب‌ها'}).click();
+ await expect(chosen).toHaveCount(0);
+ await expect(dialog.locator('.verse-share-actions button')).toBeDisabled();
+ await dialog.getByRole('button',{name:'انتخاب همهٔ آیات'}).click();
+ await expect(chosen).toHaveCount(78);
+ await dialog.locator('.share-bulk').click();
+ await dialog.locator('[data-verse-number="71"] .font-quran').first().click();
  await surah.click();
  await expect(list).toBeVisible();
  await list.hover();
@@ -124,6 +132,7 @@ test('share selection, range, sample and available actions stay in sync',async({
  await expect(chosen).toHaveCount(5);
  await item('۶۹').click();
  await expect(verses).toContainText('۶۷-۶۸، ۷۰-۷۱');
+ await expect(preview).toContainText('(۶۸) ... ');
  await item('۶۹').click();
  await verses.click();
  await chosen.first().locator('.font-quran').click();
@@ -138,8 +147,8 @@ test('share selection, range, sample and available actions stay in sync',async({
  await dialog.locator('.comparison-info').click();
  await expect(page.getByRole('tooltip')).toContainText('نگه‌داشتن');
  await page.keyboard.press('Escape');
- await preview.locator('summary').click();
- await expect(preview).toContainText('[حج، ۶۸-۶۹]');
+ await expect(preview).toContainText('[حج، ۶۸-۷۰]');
+ await expect(preview).not.toContainText('…');
  await dialog.getByRole('button',{name:'کپی',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('[حج، ۶۸-۷۰]');
  await surah.click();
@@ -168,7 +177,7 @@ test('custom template inserts at caret, previews, persists on reload and resets'
  const editor=format.locator('textarea');
  const summary=format.locator('summary');
  await expect(summary).toHaveText('انتخاب قالب: منبع انتها');
- await expect(preview).not.toHaveAttribute('open','');
+ await expect(preview).toHaveAttribute('open','');
  await summary.click();
  await format.getByRole('checkbox',{name:'با ترجمه'}).check();
  await format.getByRole('button',{name:'قالب سفارشی'}).click();
@@ -176,17 +185,21 @@ test('custom template inserts at caret, previews, persists on reload and resets'
  await editor.fill('[]\n{verses}');
  await editor.evaluate(el=>el.setSelectionRange(1,1));
  await format.getByRole('button',{name:'نام سوره'}).click();
- await expect(editor).toHaveValue('[{surah}]\n{verses}');
+ await expect(editor).toHaveValue('[{نام سوره}]\n{شماره آیات}');
  await expect(preview.locator('p')).toHaveText('[حج]\n۶۹');
  await dialog.getByRole('button',{name:'کپی',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe('[حج]\n۶۹');
+ await dialog.locator('.verse-share-heading').click();
+ await preview.locator('summary').click();
  await open();
- await expect(summary).toHaveText('انتخاب قالب: قالب سفارشی');
+ await expect(summary).toHaveText('انتخاب قالب');
+ await expect(dialog.locator('.verse-share-heading')).toHaveAttribute('aria-expanded','false');
  await expect(preview.locator('p')).toHaveCount(0);
- await summary.click();
- await expect(editor).toHaveValue('[{surah}]\n{verses}');
+ await expect(editor).toHaveAttribute('dir','rtl');
+ await expect(editor).toHaveValue('[{نام سوره}]\n{شماره آیات}');
  await format.getByRole('button',{name:'بازنشانی الگو'}).click();
- await expect(editor).toHaveValue('{text}\n{surah}، {verses}');
+ await expect(editor).toHaveValue('{متن آیات}\n{نام سوره}، {شماره آیات}');
+ await expect(preview.locator('p')).toHaveCount(0);
  await format.getByRole('button',{name:'منبع ابتدا'}).click();
  await expect(format.getByRole('checkbox',{name:'با ترجمه'})).toBeChecked();
 });
@@ -204,7 +217,7 @@ test.describe('share touch gestures',()=>{
   expect(await dialog.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
   const session=await context.newCDPSession(page);
   const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
-  for (const trigger of await dialog.locator('.share-picker > button').all()) {
+  for (const trigger of await dialog.locator('.share-picker-trigger').all()) {
     await trigger.tap();
     const list=dialog.locator('.share-options');
     await expect(list.locator('[aria-pressed=true]').first()).toBeInViewport();

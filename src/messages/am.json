@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "ከአንቀጽ",
   "copy.lastVerse": "እስከ አንቀጽ",
+  "copy.onlyTitle": "አንቀጾችን ቅዳ",
+  "copy.clearAll": "ምርጫውን አጽዳ",
+  "copy.selectAll": "ሁሉንም ምረጥ",
   "copy.choose": "አንቀጾችን ይምረጡ",
   "copy.output": "ቅርጽ ይምረጡ",
   "copy.sourceFirst": "ምንጭ መጀመሪያ",

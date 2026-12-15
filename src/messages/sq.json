@@ -1,6 +1,9 @@
 {
   "copy.firstVerse": "Nga ajeti",
   "copy.lastVerse": "Deri te ajeti",
+  "copy.onlyTitle": "Kopjo ajetet",
+  "copy.clearAll": "Pastro përzgjedhjen",
+  "copy.selectAll": "Zgjidh të gjitha ajetet",
   "copy.choose": "Zgjidh ajetet",
   "copy.output": "Zgjidh formatin",
   "copy.sourceFirst": "Burimi në fillim",

@@ -6,7 +6,6 @@ export const COPY_SETTINGS_KEY = 'mubarak.copy-format.v1'
 export type CopyFormat = 'full' | 'compact' | 'custom'
 export type CopyCustomFormat = {
   heading: 'start' | 'end' | 'none'
-  verseNumbers: boolean
   translation: boolean
   lineBreaks: boolean
 }
@@ -20,7 +19,7 @@ export type CopySettings = {
 
 export const DEFAULT_COPY_SETTINGS: CopySettings = {
   format: 'compact',
-  custom: { heading: 'end', verseNumbers: false, translation: false, lineBreaks: false },
+  custom: { heading: 'end', translation: false, lineBreaks: false },
 }
 
 export function parseCopySettings(value: unknown): CopySettings {
@@ -34,7 +33,6 @@ export function parseCopySettings(value: unknown): CopySettings {
     withTranslation: saved.withTranslation === true,
     custom: {
       heading: custom.heading === 'start' || custom.heading === 'none' ? custom.heading : 'end',
-      verseNumbers: !!custom.verseNumbers,
       translation: !!custom.translation,
       lineBreaks: !!custom.lineBreaks,
     },

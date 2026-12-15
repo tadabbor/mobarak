@@ -24,7 +24,6 @@ export function CustomCopyFields({settings, update}: {settings: CopySettings; up
   const custom = settings.custom
   return <fieldset><legend>{t('copy.customTitle')}</legend>
       <label><span>{t('copy.referencePosition')}</span><select aria-label={t('copy.referencePosition')} value={custom.heading} onChange={event => update({ ...settings, custom: { ...custom, heading: event.target.value as typeof custom.heading } })}><option value="start">{t('copy.referenceStart')}</option><option value="end">{t('copy.referenceEnd')}</option><option value="none">{t('copy.referenceNone')}</option></select></label>
-      <label className="choice-row"><input type="checkbox" checked={custom.verseNumbers} onChange={event => update({ ...settings, custom: { ...custom, verseNumbers: event.target.checked } })}/>{t('copy.verseNumbers')}</label>
       <label className="choice-row"><input type="checkbox" checked={custom.translation} onChange={event => update({ ...settings, custom: { ...custom, translation: event.target.checked } })}/>{t('copy.includeTranslation')}</label>
       <label className="choice-row"><input type="checkbox" checked={custom.lineBreaks} onChange={event => update({ ...settings, custom: { ...custom, lineBreaks: event.target.checked } })}/>{t('copy.lineBreaks')}</label>
     </fieldset>

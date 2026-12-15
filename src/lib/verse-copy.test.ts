@@ -8,7 +8,7 @@ beforeEach(async () => { await setUiLanguage('fa', false) })
 const verse = (ayah: number, text = `نص ${ayah}`): CopiedVerse => ({ surah: 2, name: 'بقره', ayah, text })
 describe('copied Quran references', () => {
   test('the default is a paragraph-safe compact reference with no leading line break', () => {
-    expect(formatVerseCopy([verse(5, 'بخشی از آیه')])).toBe('بخشی از آیه [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'بخشی از آیه')])).toBe('بخشی از آیه (۵) [بقره، ۵]')
     expect(formatVerseCopy([verse(2), verse(3)])).toBe('نص 2 (۲) نص 3 (۳) [بقره، ۲-۳]')
   })
   test('the complete preset leads with one reference and keeps each verse number', () => {
@@ -16,20 +16,20 @@ describe('copied Quran references', () => {
   })
   test('gaps stay explicit in the heading and different surahs have separate sections', () => {
     expect(formatVerseCopy([verse(2), verse(3), verse(215), { surah: 3, name: 'آل عمران', ayah: 1, text: 'الم' }], undefined, { ...DEFAULT_COPY_SETTINGS, format: 'full' }))
-      .toBe('سوره بقره، آیات ۲-۳، ۲۱۵: نص 2 (۲) نص 3 (۳) نص 215 (۲۱۵) سوره آل عمران، آیه ۱: الم (۱)')
+      .toBe('سوره بقره، آیات ۲-۳، ۲۱۵: نص 2 (۲) نص 3 (۳) ... نص 215 (۲۱۵) سوره آل عمران، آیه ۱: الم (۱)')
   })
   test('copy omits hidden recitation annotations but retains letters and pronunciation', () => {
-    expect(formatVerseCopy([verse(5, 'ٱتَّقُوا۟ رَبَّكُمْ ۚ عَظِيمٌۭ')])).toBe('ٱتَّقُوا رَبَّكُمْ عَظِيمٌ [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'ْكِتَـٰبُ')])).toBe('كِتَـٰبُ [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'نَادَىٰ وَأَهْلَهُۥ')])).toBe('نَادَى وَأَهْلَهُۥ [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'ٱتَّقُوا۟ رَبَّكُمْ ۚ عَظِيمٌۭ')])).toBe('ٱتَّقُوا رَبَّكُمْ عَظِيمٌ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'ْكِتَـٰبُ')])).toBe('كِتَـٰبُ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'نَادَىٰ وَأَهْلَهُۥ')])).toBe('نَادَى وَأَهْلَهُۥ (۵) [بقره، ۵]')
   })
   test('optional translations and bismillah remain in the body below the heading', () => {
-    expect(formatVerseCopy([{ ...verse(5, 'عَرَبِيّ'), translation: 'ترجمه' }])).toBe('عَرَبِيّ — ترجمه [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'نص')], 'بسم الله')).toBe('بسم الله نص [بقره، ۵]')
+    expect(formatVerseCopy([{ ...verse(5, 'عَرَبِيّ'), translation: 'ترجمه' }])).toBe('عَرَبِيّ (۵) — ترجمه [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'نص')], 'بسم الله')).toBe('بسم الله نص (۵) [بقره، ۵]')
     expect(formatVerseCopy([])).toBe('')
   })
-  test('custom formatting independently controls the reference, verse numbers, translation and line breaks', () => {
-    const settings = { format: 'custom' as const, custom: { heading: 'end' as const, verseNumbers: true, translation: true, lineBreaks: true } }
+  test('custom formatting keeps verse numbers with translation and line breaks', () => {
+    const settings = { format: 'custom' as const, custom: { heading: 'end' as const, translation: true, lineBreaks: true } }
     expect(formatVerseCopy([{ ...verse(2), translation: 'دو' }, { ...verse(3), translation: 'سه' }], undefined, settings)).toBe('نص 2 (۲) — دو\nنص 3 (۳) — سه {بقره، ۲-۳}')
   })
 })
@@ -59,13 +59,13 @@ test('share variables preserve user whitespace and never reinterpret substituted
   const verses = [{...verse(2), translation:'{text}'}, {...verse(4), translation:'دو'}]
   const output = formatVerseCopy(verses, undefined, DEFAULT_COPY_SETTINGS,
     '  {surah} ({verses})\n{text}\n{translation}\n{link} {unknown}  ')
-  expect(output).toBe('  بقره (۲، ۴)\nنص 2 نص 4\n{text} دو\nhttps://mobarak.app/s/2/a/2\nhttps://mobarak.app/s/2/a/4 {unknown}  ')
+  expect(output).toBe('  بقره (۲، ۴)\nنص 2 (۲) ... نص 4 (۴)\n{text} (۲) ... دو (۴)\nhttps://mobarak.app/s/2/a/2\nhttps://mobarak.app/s/2/a/4 {unknown}  ')
   expect(formatVerseCopy(verses, undefined, DEFAULT_COPY_SETTINGS, '{basmala}')).toContain('بِ')
 })
 
 test('selecting the opening and inserting its variable includes it once', () => {
   const opening = formatVerseCopy([verse(1)], undefined, DEFAULT_COPY_SETTINGS, '{basmala}')
-  expect(formatVerseCopy([verse(1)], opening, DEFAULT_COPY_SETTINGS, '{basmala}\n{text}')).toBe(opening+'\nنص 1')
-  expect(formatVerseCopy([verse(1)], opening, DEFAULT_COPY_SETTINGS, '{text}')).toBe(opening+'\nنص 1')
-  expect(formatVerseCopy([{...verse(1, opening),surah:1}], opening, DEFAULT_COPY_SETTINGS, '{basmala}{text}')).toBe(opening)
+  expect(formatVerseCopy([verse(1)], opening, DEFAULT_COPY_SETTINGS, '{basmala}\n{text}')).toBe(opening+'\nنص 1 (۱)')
+  expect(formatVerseCopy([verse(1)], opening, DEFAULT_COPY_SETTINGS, '{text}')).toBe(opening+'\nنص 1 (۱)')
+  expect(formatVerseCopy([{...verse(1, opening),surah:1}], opening, DEFAULT_COPY_SETTINGS, '{basmala}{text}')).toBe(opening+' (۱)')
 })

@@ -679,11 +679,11 @@ test('navigation starts in a side panel and expands the same search field on foc
   await page.goto('/s/10');
   await page.getByRole('button',{name:'منوی برنامه',exact:true}).click();
   await page.locator('.drawer-version-footer').getByRole('button',{name:'تنظیمات',exact:true}).click();
-  await page.getByRole('button',{name:'آموزش',exact:true}).click();
-  const guide=page.locator('.settings-guide');
-  await expect(guide.getByText('صفحه ۴۲')).toBeVisible();
-  await expect(guide.locator('.search-guide-section[open]')).toHaveCount(2);
-  await expect(guide.getByText('اسما الحسنی')).toBeVisible();
+  const settings=page.locator('.settings-screen');
+  await expect(settings).toBeVisible();
+  await expect(settings.getByRole('button',{name:'آموزش',exact:true})).toHaveCount(0);
+  await settings.getByRole('button',{name:'زبان رابط و ترجمه'}).click();
+  await expect(settings.locator('.copy-format-settings,.settings-guide')).toHaveCount(0);
 
 });
 

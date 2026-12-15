@@ -19,8 +19,14 @@ for(const mode of ['flow','mushaf'])test(`native copy: ${mode} keeps partial wor
  });
  await page.keyboard.press('Control+C');
  const copied=await page.evaluate(()=>navigator.clipboard.readText());
- expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\[بقره، ۲-۴\]$/);expect(copied).not.toContain('\n');
+ expect(copied).toMatch(/^سوره بقره، آیات ۲-۴: /);expect(copied).not.toContain('\n');
  expect(copied).not.toMatch(/^[\p{M}]/u);expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
+ await page.evaluate(()=>localStorage.setItem('mubarak.copy-format.v1',JSON.stringify({format:'compact'})));
+ await page.keyboard.press('Control+C');
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).toMatch(/\[بقره، ۲-۴\]$/);
+ await page.evaluate(()=>localStorage.setItem('mubarak.copy-format.v1',JSON.stringify({format:'custom',shareTemplate:'{surah} {verses}\n{inline}\n{link}'})));
+ await page.keyboard.press('Control+C');
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toMatch(/^بقره ۲-۴\n.+\(۲\) — .+\(۴\) — .+\nhttps:/);
  if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
   await expect(surface.locator('.quran-native-selection > span').first()).toBeAttached();
   const bands=await surface.locator('.quran-native-selection > span').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().toJSON()));
@@ -285,4 +291,16 @@ test.describe('share touch gestures',()=>{
   await expect(pane).toBeHidden();
   await expect(dialog.locator('.verse-share-heading')).toContainText('حج ۷۰-۷۳');
  });
+});
+
+test('short surah fits without a scroll spacer and saved custom opens by default',async({page,context})=>{
+ await setup(page,context);
+ await page.setViewportSize({width:1193,height:917});
+ await page.addInitScript(()=>localStorage.setItem('mubarak.copy-format.v1',JSON.stringify({format:'custom'})));
+ await page.goto('/s/107');
+ await page.locator('[data-reading-scroll] [data-ayah="1"] .quran-word').first().click();
+ await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+ await expect(page.locator('.share-template textarea')).toBeVisible();
+ await page.evaluate(()=>document.fonts.ready);
+ await expect.poll(()=>page.locator('.verse-share-scroll').evaluate(el=>el.scrollHeight-el.clientHeight)).toBe(0);
 });

@@ -11,7 +11,7 @@ import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/li
 import { formatVerseCopy, quranCopyText, verseRanges } from '@/lib/verse-copy'
 import { AyahMarker } from './Ornaments'
 import ShareTemplateEditor from './ShareTemplateEditor'
-import { DEFAULT_SHARE_SETTINGS, DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
+import { needsTranslation, DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
 import { quranDisplayText } from '@/lib/quran-display'
 import ComparisonGestureHint from './ComparisonGestureHint'
 import { toFa, loadTrans, loadMeta, loadSurah } from '@/lib/quran'
@@ -37,12 +37,12 @@ const formatIcons = {full:PanelTop, compact:PanelBottom, custom:SquarePen}
 const sectionDefaults = {expanded:true, formatOpen:false, editorOpen:true, preview:true}
 const sectionKey = 'mobarak.share-sections.v1'
 
-function readSections() {
+function readSections(custom: boolean) {
   try {
     const saved = JSON.parse(localStorage.getItem(sectionKey) || '{}')
     return {
       expanded:saved.expanded !== false,
-      formatOpen:saved.formatOpen === true,
+      formatOpen:saved.formatOpen === undefined ? custom : saved.formatOpen === true,
       editorOpen:saved.editorOpen !== false,
       preview:saved.preview !== false,
     }
@@ -67,6 +67,17 @@ export default function VerseActions({ surah: original, verse, translator, whole
   }
   const request = useRef(0)
   const scroll = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const pane = scroll.current
+    const content = pane?.firstElementChild
+    if (!open || !pane || !content) return
+    const observer = new ResizeObserver(() => {
+      pane.toggleAttribute('data-overflow', content.scrollHeight > pane.clientHeight - 8)
+    })
+    observer.observe(pane)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [open])
   const resizeText = (size: number) => {
     const pane = scroll.current
     if (!pane) return
@@ -122,7 +133,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const [translations, setTranslations] = useState<Translations | null>(null)
   const [status, setStatus] = useState('')
   const [failed, setFailed] = useState(false)
-  const stored = useCopySettings(DEFAULT_SHARE_SETTINGS)
+  const stored = useCopySettings()
   const copySettings = draft ?? stored
   const update = (settings: CopySettings) => {
     setDraft(settings)
@@ -146,7 +157,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
     anchor.current = null
     setStatus('')
   }
-  const includeTranslation = custom && (template.includes('{translation}') || template.includes('{inline}'))
+  const includeTranslation = needsTranslation(copySettings)
   const verseEvents = (n:number, fromList=false): React.HTMLAttributes<HTMLElement> => ({
     onContextMenu:e=>e.preventDefault(),
     onPointerDown:e=>{
@@ -171,7 +182,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const format = (verses: Verse[]) => formatVerseCopy(verses.map(v => ({
     surah: surah.n, name: surah.fa, ayah: v.n, text: v.w.map(w => w.t).join(' '),
     translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined,
-  })), bismillah ? BISMILLAH : undefined, copySettings, custom ? template : undefined)
+  })), bismillah ? BISMILLAH : undefined, copySettings)
   const text = !chosen.length && bismillah ? quranCopyText(BISMILLAH) : format(chosen)
   const canShare = open && typeof navigator.share === 'function' &&
     (!navigator.canShare || navigator.canShare({ title: reference, text }))
@@ -221,7 +232,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
     await copy(text)
   }
   const begin = () => {
-    setSections(readSections())
+    setSections(readSections(stored.format === 'custom'))
     setBismillah(false)
     setSurah(original)
     setLoading(false)
@@ -292,6 +303,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
           }}
           onTouchEnd={() => {cancelHold(); pinch.current = null}}
           onTouchCancel={() => {cancelHold(); pinch.current = null}}>
+          <div>
           {separateOpening && <div className="text-center"><button type="button" lang="ar" className="verse-share-verse font-quran"
             aria-pressed={bismillah} onClick={() => {setBismillah(!bismillah); setStatus('')}}>{quranDisplayText(BISMILLAH)}</button></div>}
           {surah.v.map(v => <span key={surah.n + ":" + v.n} ref={v.n === verse.n ? initialVerse : undefined}
@@ -306,6 +318,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
             <span className="font-quran" lang="ar">{v.w.map(w => quranDisplayText(w.t)).join(' ')}</span>
             <AyahMarker n={v.n} /><span className="sr-only"> {surah.fa} {toFa(v.n)}</span>
           </span>)}
+          </div>
         </div>
           <div className="verse-share-zoom" dir="ltr">
             <button type="button" className="icon-btn sm" aria-label={t('ui.8b885c6faa')} disabled={font >= 21} onClick={() => resizeText(font+2)}><Plus size={22} strokeWidth={2.5}/></button>

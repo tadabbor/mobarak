@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, type RefObject } from 'react'
-import type { Meta } from '@/lib/quran'
+import { cachedTranslations, loadTrans, type Meta, type Translator } from '@/lib/quran'
 import { formatVerseCopy, quranCopyText, mergeSelectionRects, type CopiedVerse, type SelectionRect } from '@/lib/verse-copy'
-import { readCopySettings } from '@/lib/copy-settings'
+import { needsTranslation, readCopySettings } from '@/lib/copy-settings'
 
 function intersection(range: Range, element: Element): Range | null {
   if (!range.intersectsNode(element)) return null
@@ -16,7 +16,7 @@ function intersection(range: Range, element: Element): Range | null {
 }
 
 /** Preserve native dragging/context menus while adding references and continuous selection bands. */
-export default function QuranClipboard({ root, meta }: { root: RefObject<HTMLElement | null>; meta: Meta }) {
+export default function QuranClipboard({ root, meta, translator }: { translator: Translator; root: RefObject<HTMLElement | null>; meta: Meta }) {
   useEffect(() => {
     const reader = root.current
     if (!reader) return
@@ -39,7 +39,17 @@ export default function QuranClipboard({ root, meta }: { root: RefObject<HTMLEle
       frame = 0
       clear()
       const selected = ranges()
-      if (!selected.length || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return
+      if (!selected.length) return
+      // Warm the cache for browsers limited to synchronous clipboard events.
+      if (needsTranslation(readCopySettings())) {
+        for (const range of selected) {
+          for (const node of [range.startContainer, range.endContainer]) {
+            const surah = node.parentElement?.closest<HTMLElement>('[data-surah]')?.dataset.surah
+            if (surah) void loadTrans(Number(surah), translator).catch(() => {})
+          }
+        }
+      }
+      if (!window.matchMedia('(hover:hover) and (pointer:fine)').matches) return
       for (const surface of surfaces()) {
         const rows: SelectionRect[] = []
         for (const range of selected) {
@@ -82,7 +92,25 @@ export default function QuranClipboard({ root, meta }: { root: RefObject<HTMLEle
         if (previous?.surah === surah && previous.ayah === ayah) previous.text += ` ${text}`
         else verses.push({ surah, name, ayah, text })
       }
-      const text = formatVerseCopy(verses, undefined, readCopySettings())
+      if (!verses.length) return
+      const settings = readCopySettings()
+      const translate = needsTranslation(settings)
+      const render = () => formatVerseCopy(translate ? verses.map(v => ({
+        ...v, translation: cachedTranslations(v.surah, translator)?.[v.ayah]?.[translator],
+      })) : verses, undefined, settings)
+      if (translate && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        const missing = [...new Set(verses.map(v => v.surah))].filter(n => !cachedTranslations(n, translator))
+        if (missing.length) {
+          // Claim the user gesture now, even when a mushaf translation is still loading.
+          const payload = Promise.allSettled(missing.map(n => loadTrans(n, translator)))
+            .then(() => new Blob([render()], {type:'text/plain'}))
+          void navigator.clipboard.write([new ClipboardItem({'text/plain':payload})])
+            .catch(() => navigator.clipboard.writeText(render()).catch(() => {}))
+          event.preventDefault()
+          return
+        }
+      }
+      const text = render()
       if (!text) return
       event.clipboardData.setData('text/plain', text)
       event.preventDefault()
@@ -101,6 +129,6 @@ export default function QuranClipboard({ root, meta }: { root: RefObject<HTMLEle
       cancelAnimationFrame(frame)
       clear()
     }
-  }, [root, meta])
+  }, [root, meta, translator])
   return null
 }

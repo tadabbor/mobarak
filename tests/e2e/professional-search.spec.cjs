@@ -13,11 +13,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('professional help examples insert and preserve raw syntax', async ({ page }) => {
-  await page.goto('/s/34');
-  await page.getByRole('button',{name:'منوی برنامه',exact:true}).click();
-  await page.locator('.drawer-version-footer').getByRole('button',{name:'تنظیمات',exact:true}).click();
-  await page.getByRole('button',{name:'آموزش',exact:true}).click();
-  const panel=page.locator('.settings-guide');
+  await page.goto('/q?q=صبر&h=0&scope=all&rel=all&sort=mushaf');
+  if (page.viewportSize().width < 1024) await page.locator('[data-phase3-settings] summary').click();
+  await page.locator('.search-pane-footer > button:visible').click();
+  const panel=page.locator('.filter-guide .settings-guide:visible');
+  await expect(panel.getByText('صفحه ۴۲')).toBeVisible();
+  await expect(panel.locator('.search-guide-section[open]')).toHaveCount(2);
+  await expect(panel.getByText('اسما الحسنی')).toBeVisible();
   const guide = panel.getByRole('region', { name: 'جستجوی تخصصی' });
   await expect(guide).toBeVisible();
   await expect(guide.getByRole("button").nth(0)).toHaveText('"ذكر الله"');

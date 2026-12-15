@@ -84,6 +84,11 @@ export function loadSurah(n: number): Promise<SurahData> {
 }
 
 const transCache = new Map<string, Promise<Translations>>()
+// Native copy events must populate clipboardData synchronously.
+const loadedTranslations = new Map<string, Translations>()
+export function cachedTranslations(n: number, translator: Translator) {
+  return loadedTranslations.get(`${n}:${translator}`)
+}
 const extraTransCache = new Map<string,Promise<string[]>>()
 export function loadTrans(n: number,translator:Translator='s'): Promise<Translations> {
   const key=`${n}:${translator}`
@@ -102,7 +107,10 @@ export function loadTrans(n: number,translator:Translator='s'): Promise<Translat
     const offset=meta.surahs.slice(0,n-1).reduce((sum,surah)=>sum+surah.vc,0)
     for(let a=1;a<=meta.surahs[n-1].vc;a++)base[String(a)]={...base[String(a)],[translator]:rows[offset+a-1]}
     return base
-  })().catch(error=>{transCache.delete(key);throw error}))
+  })().then(data => {
+    loadedTranslations.set(key,data)
+    return data
+  }).catch(error=>{transCache.delete(key);throw error}))
   return transCache.get(key)!
 }
 

@@ -7,16 +7,14 @@ import type { Meta, Translator } from '@/lib/quran'
 import { AppearanceColors } from './Appearance'
 import LanguageSettings from './LanguageSettings'
 import CalendarSettings from './CalendarSettings'
-import CopyFormatSettings from './CopyFormatSettings'
 import ReadingScreenSettings from './ReadingScreen'
 import OfflineSettings from './OfflineSettings'
 import DownloadsManager from './DownloadsManager'
 import ReaderDisplayControls from './ReaderDisplayControls'
 import type { ReadingMode } from '@/lib/reading-route'
 
-import SearchGuide from './SearchGuide'
 
-type Tab = 'guide' | 'appearance' | 'language' | 'downloads'
+type Tab = 'appearance' | 'language' | 'downloads'
 
 interface Props {
   meta: Meta
@@ -32,16 +30,14 @@ interface Props {
   onTranslator: (translator: Translator) => void
   scale: number
   onScale: (scale: number) => void
-  onExample: (query: string) => void
   onClose: () => void
 }
 
-export default function SettingsScreen({ onExample, meta, mode, onMode, translator, onTranslator, scale, onScale, onClose }: Props) {
+export default function SettingsScreen({ meta, mode, onMode, translator, onTranslator, scale, onScale, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('appearance')
   const tabs: { id: Tab; label: string }[] = [
     { id: 'appearance', label: t('appearance.title') },
     { id: 'language', label: t('language.settings') },
-    { id: 'guide', label: t('settings.training') },
     { id: 'downloads', label: t('downloads.manage') },
   ]
   return <section className="settings-screen" role="dialog" aria-modal="true" aria-label={t('ui.6badcac8c1')} dir="rtl">
@@ -58,8 +54,7 @@ export default function SettingsScreen({ onExample, meta, mode, onMode, translat
         <ReaderDisplayControls mode={mode} onMode={onMode} scale={scale} onScale={onScale} />
         <ReadingScreenSettings />
       </div>}
-      {tab === 'language' && <div className="settings-stack"><LanguageSettings translator={translator} onTranslation={onTranslator} /><CalendarSettings /><CopyFormatSettings /></div>}
-      {tab === 'guide' && <SearchGuide onExample={onExample} />}
+      {tab === 'language' && <div className="settings-stack"><LanguageSettings translator={translator} onTranslation={onTranslator} /><CalendarSettings /></div>}
       {tab === 'downloads' && <div className="settings-stack"><DownloadsManager meta={meta} /><OfflineSettings /></div>}
     </div>
   </section>

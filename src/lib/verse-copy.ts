@@ -3,7 +3,7 @@ import { versePath } from './verse-link'
 import { t, currentLanguage } from './i18n'
 import { formatDigits } from './locale-numbers'
 import { quranDisplayText } from './quran-display'
-import { DEFAULT_COPY_SETTINGS, type CopySettings } from './copy-settings'
+import { DEFAULT_COPY_SETTINGS, DEFAULT_SHARE_TEMPLATE, type CopySettings } from './copy-settings'
 
 export function quranCopyText(text: string): string {
   return quranDisplayText(text)
@@ -38,11 +38,11 @@ export function verseRanges(verses: number[]) {
   return ranges.map(([from, to]) => from === to ? digits(from) : `${digits(from)}-${digits(to)}`).join('، ')
 }
 
-function verseBody(group: CopiedVerse[], translationOnly=false, separator=' ', withTranslation=false) {
+function verseBody(group: CopiedVerse[], translationOnly=false, withTranslation=false) {
   return group.map((v,i)=>{
     const value = translationOnly ? v.translation : quranCopyText(v.text)
     if (!value) return ''
-    const gap = i && v.ayah !== group[i-1].ayah+1 ? ' ... ' : i ? separator : ''
+    const gap = i && v.ayah !== group[i-1].ayah+1 ? ' ... ' : i ? ' ' : ''
     const translation = withTranslation && v.translation?.trim() ? ' — '+v.translation.trim() : ''
     return gap + value + ' (' + formatDigits(v.ayah,currentLanguage()) + ')' + translation
   }).join('')
@@ -54,7 +54,7 @@ function renderTemplate(template: string, group: CopiedVerse[], address: string,
   if (inline && template.includes('{text}')) {
     template = template.replace(/\{text\}\s*\{inline\}/g, '{text}').replaceAll('{inline}', '')
   }
-  const body = verseBody(group,false,' ',inline)
+  const body = verseBody(group,false,inline)
   const values: Record<ShareVariable, string> = {
     surah: group[0].name,
     verses: address,
@@ -77,9 +77,7 @@ export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings:
     if (group?.[0].surah === verse.surah) group.push(verse)
     else groups.push([verse])
   }
-  const custom = settings.custom
-  const heading = settings.format === 'full' ? 'start' : settings.format === 'compact' ? 'end' : custom.heading
-  const lineBreaks = settings.format === 'custom' && custom.lineBreaks
+  if (settings.format === 'custom') template ??= settings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE
   return groups.map((group, index) => {
     const address = verseRanges(group.map(v => v.ayah))
     const includesOpening = group[0].surah === 1 && group.some(v => v.ayah === 1)
@@ -90,13 +88,11 @@ export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings:
     }
     const fullReference = t(group.length === 1 ? 'copy.verseHeading' : 'copy.versesHeading', { surah: group[0].name, verses: address })
     const shortReference = t('copy.shortReference', { surah: group[0].name, verses: address })
-    const text = verseBody(group,false,lineBreaks ? '\n' : ' ',true)
+    const text = verseBody(group,false,true)
     const body = [prefix, text].filter(Boolean).join(' ')
-    if (heading === 'start') return `${fullReference} ${body}`
-    if (settings.format === 'compact') return `${body} [${shortReference}]`
-    if (heading === 'end') return `${body} {${shortReference}}`
-    return body
-  }).join(lineBreaks ? '\n' : ' ')
+    if (settings.format === 'full') return `${fullReference} ${body}`
+    return `${body} [${shortReference}]`
+  }).join(' ')
 }
 
 export interface SelectionRect { left: number; top: number; right: number; bottom: number }

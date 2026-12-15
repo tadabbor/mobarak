@@ -11,7 +11,6 @@ import {TRANSLATION_IDS} from '@/lib/translations'
 import ResourcePicker from './ResourcePicker'
 import {RESOURCES} from '@/lib/resources'
 import { AppearanceColors, ThemeSelector } from './Appearance'
-import CopyFormatSettings from './CopyFormatSettings'
 import ReadingScreenSettings from './ReadingScreen'
 import UpdateFooter from './UpdateSettings'
 import AboutMobarak from './AboutMobarak'
@@ -309,7 +308,6 @@ export default function NavDrawer(props: Props) {
             <div className="p-4 flex flex-col gap-6">
               <LanguageSettings translator={props.translator} onTranslation={props.onTranslator}/>
               <CalendarSettings/>
-              <CopyFormatSettings />
               <button type="button" className="chip min-h-11" onClick={()=>setTab('downloads')}>{t('downloads.manage')}</button>
               <OfflineSettings />
 

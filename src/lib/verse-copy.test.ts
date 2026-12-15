@@ -5,11 +5,12 @@ import { DEFAULT_COPY_SETTINGS } from './copy-settings'
 import { setUiLanguage } from './i18n'
 beforeEach(async () => { await setUiLanguage('fa', false) })
 
+const compact = {format:'compact'} as const
 const verse = (ayah: number, text = `نص ${ayah}`): CopiedVerse => ({ surah: 2, name: 'بقره', ayah, text })
 describe('copied Quran references', () => {
-  test('the default is a paragraph-safe compact reference with no leading line break', () => {
-    expect(formatVerseCopy([verse(5, 'بخشی از آیه')])).toBe('بخشی از آیه (۵) [بقره، ۵]')
-    expect(formatVerseCopy([verse(2), verse(3)])).toBe('نص 2 (۲) نص 3 (۳) [بقره، ۲-۳]')
+  test('compact uses a paragraph-safe reference with no leading line break', () => {
+    expect(formatVerseCopy([verse(5, 'بخشی از آیه')], undefined, compact)).toBe('بخشی از آیه (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(2), verse(3)], undefined, compact)).toBe('نص 2 (۲) نص 3 (۳) [بقره، ۲-۳]')
   })
   test('the complete preset leads with one reference and keeps each verse number', () => {
     expect(formatVerseCopy([verse(2), verse(3)], undefined, { ...DEFAULT_COPY_SETTINGS, format: 'full' })).toBe('سوره بقره، آیات ۲-۳: نص 2 (۲) نص 3 (۳)')
@@ -19,18 +20,18 @@ describe('copied Quran references', () => {
       .toBe('سوره بقره، آیات ۲-۳، ۲۱۵: نص 2 (۲) نص 3 (۳) ... نص 215 (۲۱۵) سوره آل عمران، آیه ۱: الم (۱)')
   })
   test('copy omits hidden recitation annotations but retains letters and pronunciation', () => {
-    expect(formatVerseCopy([verse(5, 'ٱتَّقُوا۟ رَبَّكُمْ ۚ عَظِيمٌۭ')])).toBe('ٱتَّقُوا رَبَّكُمْ عَظِيمٌ (۵) [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'ْكِتَـٰبُ')])).toBe('كِتَـٰبُ (۵) [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'نَادَىٰ وَأَهْلَهُۥ')])).toBe('نَادَى وَأَهْلَهُۥ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'ٱتَّقُوا۟ رَبَّكُمْ ۚ عَظِيمٌۭ')], undefined, compact)).toBe('ٱتَّقُوا رَبَّكُمْ عَظِيمٌ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'ْكِتَـٰبُ')], undefined, compact)).toBe('كِتَـٰبُ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'نَادَىٰ وَأَهْلَهُۥ')], undefined, compact)).toBe('نَادَى وَأَهْلَهُۥ (۵) [بقره، ۵]')
   })
   test('optional translations and bismillah remain in the body below the heading', () => {
-    expect(formatVerseCopy([{ ...verse(5, 'عَرَبِيّ'), translation: 'ترجمه' }])).toBe('عَرَبِيّ (۵) — ترجمه [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'نص')], 'بسم الله')).toBe('بسم الله نص (۵) [بقره، ۵]')
+    expect(formatVerseCopy([{ ...verse(5, 'عَرَبِيّ'), translation: 'ترجمه' }], undefined, compact)).toBe('عَرَبِيّ (۵) — ترجمه [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'نص')], 'بسم الله',compact)).toBe('بسم الله نص (۵) [بقره، ۵]')
     expect(formatVerseCopy([])).toBe('')
   })
-  test('custom formatting keeps verse numbers with translation and line breaks', () => {
-    const settings = { format: 'custom' as const, custom: { heading: 'end' as const, translation: true, lineBreaks: true } }
-    expect(formatVerseCopy([{ ...verse(2), translation: 'دو' }, { ...verse(3), translation: 'سه' }], undefined, settings)).toBe('نص 2 (۲) — دو\nنص 3 (۳) — سه {بقره، ۲-۳}')
+  test('custom formatting uses the saved share template', () => {
+    const settings = { format: 'custom' as const, shareTemplate: '{surah} {verses}\n{inline}' }
+    expect(formatVerseCopy([{ ...verse(2), translation: 'دو' }, { ...verse(3), translation: 'سه' }], undefined, settings)).toBe('بقره ۲-۳\nنص 2 (۲) — دو نص 3 (۳) — سه')
   })
 })
 test('selection bands bridge word gaps on the same line without joining separate lines', () => {
@@ -49,7 +50,7 @@ test('browser DOMRect getters are copied into each selection band', () => {
 
 test('Taha copy omits Word-incompatible lengthening annotations without removing hamza or vowels', () => {
   const source = ['طه', 'مَآ أَنزَلْنَا عَلَيْكَ ٱلْقُرْءَانَ لِتَشْقَىٰٓ', 'إِلَّا تَذْكِرَةًۭ لِّمَن يَخْشَىٰ']
-  const copied = formatVerseCopy(source.map((text, i) => ({ surah: 20, name: 'طه', ayah: i + 1, text })))
+  const copied = formatVerseCopy(source.map((text, i) => ({ surah: 20, name: 'طه', ayah: i + 1, text })),undefined,compact)
   expect(copied).toBe('طه (۱) مَا أَنزَلْنَا عَلَيْكَ ٱلْقُرْءَانَ لِتَشْقَى (۲) إِلَّا تَذْكِرَةً لِّمَن يَخْشَى (۳) [طه، ۱-۳]')
   expect(copied).not.toMatch(/[\u0653\u06D6-\u06ED]/u)
   expect(quranCopyText('آمَنَ أَحَدٌ إِلَّا سُـِٔلَ الرَّحْمَـٰنُ')).toBe('آمَنَ أَحَدٌ إِلَّا سُـِٔلَ الرَّحْمَـٰنُ')

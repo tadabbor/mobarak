@@ -784,7 +784,7 @@ export default function Home() {
             <button type="button" className="icon-btn mr-auto min-w-[44px] min-h-[44px]" aria-label={t("ui.36fdc8888e")} onClick={() => { comparison.closeSheet(); comparison.dismiss(); route.leaveRelation(); if (!wideReader) setSel(null) }}><X size={22} aria-hidden="true" /></button>
         </div>
       )}
-          <QuranClipboard root={mainRef} meta={meta} />
+          <QuranClipboard translator={translator} root={mainRef} meta={meta} />
           <ReaderSearchHighlights value={search.quickOpen?search.quickHighlights:null}
             verse={search.returnToSearch && !search.quickOpen && !search.advancedOpen && !search.searchAndGoOpen ? search.returnToUnified?.highlight : undefined}>
           {readerFailed && mode === 'flow' ? (
@@ -890,11 +890,7 @@ export default function Home() {
           onScale={setScale}
         />
       )}
-      {settingsOpen && <SettingsScreen onExample={query => {
-        setSettingsOpen(false)
-        setDrawerView(null)
-        openAdvancedSearch({query, mode:'text', surahs:[]})
-      }} meta={meta} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsScreen meta={meta} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
 
       {showComparison && (
         <RangeComparison key={`${comparisonSurah}:${comparison.entryRevision}`} surahN={comparisonSurah} meta={meta}

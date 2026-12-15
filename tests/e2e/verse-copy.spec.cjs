@@ -215,11 +215,15 @@ test.describe('share touch gestures',()=>{
     for(let y=60;y<200;y+=20) await touch('touchMove',finger(y));
     await touch('touchEnd');
     await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBeLessThan(top);
-    await trigger.tap();
+    // A tap during inertial scrolling can stop the fling instead of closing the picker.
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(dialog.locator('[data-verse-number][aria-pressed=true]')).toHaveCount(1);
   }
   const target=dialog.locator('[data-verse-number="73"] .font-quran').first();
   await target.evaluate(el=>el.scrollIntoView({block:'center'}));
   const point=await target.evaluate(el=>{const r=el.getClientRects()[0];return {x:r.x+r.width/2,y:r.y+r.height/2}});
+  await expect.poll(()=>page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-verse-number]')?.dataset.verseNumber,point)).toBe('73');
   await touch('touchStart',point);
   await page.waitForTimeout(650);
   await touch('touchEnd');

@@ -35,6 +35,15 @@ export async function copyText(text: string) {
 
 export default function VerseActions({ surah: original, verse, translator, wholeSurah = false }: { wholeSurah?: boolean; surah: SurahData; verse: Verse; translator: Translator }) {
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open || !CSS.supports('selector(select:open)')) return
+    // Let the browser dismiss the picker before Radix handles dialog Escape.
+    const dismissPicker = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && document.querySelector('.verse-share-range select:open')) event.stopPropagation()
+    }
+    window.addEventListener('keydown', dismissPicker, true)
+    return () => window.removeEventListener('keydown', dismissPicker, true)
+  }, [open])
   const [surah, setSurah] = useState(original)
   const [options, setOptions] = useState<SurahMeta[]>([])
   const [loading, setLoading] = useState(false)

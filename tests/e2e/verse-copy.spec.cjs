@@ -108,6 +108,11 @@ test('share selection, range, sample and available actions stay in sync',async({
  const preview=dialog.locator('.verse-share-preview');
  await expect(dialog.locator('.verse-share-actions button')).toHaveCount(1);
  await expect(preview.locator('p')).toHaveCount(0);
+ if (await page.evaluate(()=>CSS.supports('appearance:base-select'))) {
+  await surah.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+ }
  await expect(start).toHaveValue('71');
  await expect(end).toHaveValue('71');
  await start.selectOption('67');

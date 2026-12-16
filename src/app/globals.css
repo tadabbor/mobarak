@@ -1609,11 +1609,13 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .verse-share-verse[aria-pressed="true"] { background:var(--word-active); }
 .verse-share-verse .ayah-marker { margin-inline: .45em; }
 .verse-share-verse:focus-visible { outline: 1px solid var(--sage); }
-.verse-share-footer { padding-bottom:env(safe-area-inset-bottom); }
+.verse-share-footer { position:relative; padding-bottom:env(safe-area-inset-bottom); }
 .verse-share-footer button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:36px; }
 .verse-share-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; }
 .verse-share-actions button { min-height:44px; border:1px solid var(--line-strong); border-radius:10px; font-size:14px; font-weight:600; }
-.verse-share-actions button:last-child { background:var(--sage); color:var(--paper); border-color:var(--sage); }
+.verse-share-error:not(:empty) { position:absolute; bottom:100%; inset-inline:0; background:var(--sheet); padding:6px; font-size:13px; text-align:center; }
+.verse-share-actions button { min-width:0; overflow-wrap:anywhere; transition:background-color .2s,color .2s; }
+.verse-share-actions button[data-done=true] { background:var(--sage); color:var(--paper); border-color:var(--sage); }
 .verse-share-footer button:disabled { opacity:.5; }
 @media(max-height:650px) { .verse-share-reader { min-height:96px; } }
 @media(max-height:860px) {

@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
 import SharePicker from './SharePicker'
-import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Copy, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
+import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Check, ImageIcon, Link2, TextQuote, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
-import { formatVerseCopy, quranCopyText, verseRanges } from '@/lib/verse-copy'
+import { formatVerseCopy, quranCopyText, verseLinks, verseRanges } from '@/lib/verse-copy'
+import { verseImage } from '@/lib/verse-image'
 import { AyahMarker } from './Ornaments'
 import ShareTemplateEditor from './ShareTemplateEditor'
 import { needsTranslation, DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
@@ -131,6 +132,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const [draft, setDraft] = useState<CopySettings | null>(null)
   const [bismillah, setBismillah] = useState(false)
   const [translations, setTranslations] = useState<Translations | null>(null)
+  const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [failed, setFailed] = useState(false)
   const stored = useCopySettings()
@@ -184,8 +186,13 @@ export default function VerseActions({ surah: original, verse, translator, whole
     translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined,
   })), bismillah ? BISMILLAH : undefined, copySettings)
   const text = !chosen.length && bismillah ? quranCopyText(BISMILLAH) : format(chosen)
-  const canShare = open && typeof navigator.share === 'function' &&
-    (!navigator.canShare || navigator.canShare({ title: reference, text }))
+  const canShare = open && typeof navigator.share === 'function'
+  const actions = [
+    {key:'text', label:t('ui.0f4147fe60'), Icon:TextQuote},
+    {key:'link', label:t('search.linkShort'), Icon:Link2},
+    {key:'image', label:t('copy.image'), Icon:ImageIcon},
+  ] as const
+  const copied = actions.some(action => action.key === status)
   const ready = !!text.trim() && !loading && (chosen.length > 0 || bismillah) && (!includeTranslation || chosen.every(v => translations?.[String(v.n)]?.[translator]))
   useEffect(() => {
     if (!status) return
@@ -221,15 +228,37 @@ export default function VerseActions({ surah: original, verse, translator, whole
       if (request.current === id) setLoading(false)
     }
   }
-  const copy = async (value: string) => {
-    try { await copyText(value); setStatus(t("ui.2d3a29b875")) } catch { setStatus(t("ui.fe0cbd12e3")) }
-  }
-  const share = async () => {
-    if (navigator.share) {
-      try { await navigator.share({ title: reference, text }); return }
-      catch (error) { if (error instanceof Error && error.name === 'AbortError') return }
+  const send = async (kind: typeof actions[number]['key']) => {
+    setBusy(true)
+    setStatus('')
+    try {
+      const value = kind === 'link' ? verseLinks(surah.n,chosen.map(v => v.n)) : text
+      const png = kind === 'image' ? verseImage(text,chosen) : null
+      if (canShare) {
+        const payload: ShareData = png
+          ? {files:[new File([await png], 'mobarak-'+surah.n+'.png', {type:'image/png'})]}
+          : kind === 'link' && chosen.length === 1 ? {url:value} : {text:value}
+        payload.title = reference
+        if (!navigator.canShare || navigator.canShare(payload)) {
+          try {
+            await navigator.share(payload)
+            return
+          } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') return
+          }
+        }
+      }
+      if (png) {
+        await navigator.clipboard.write([new ClipboardItem({'image/png':png})])
+      } else {
+        await copyText(value)
+      }
+      setStatus(kind)
+    } catch {
+      setStatus(t('ui.fe0cbd12e3'))
+    } finally {
+      setBusy(false)
     }
-    await copy(text)
   }
   const begin = () => {
     setSections(readSections(stored.format === 'custom'))
@@ -257,7 +286,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
           initialVerse.current?.scrollIntoView({block:'center'})
         }} className="verse-share-dialog">
         <div className="flex items-center justify-between gap-3">
-          <DialogTitle className="font-bold">{t(canShare ? "ui.a0fd1de31c" : "copy.onlyTitle")}</DialogTitle>
+          <DialogTitle className="font-bold">{t(canShare ? "ui.f910f3eee6" : "ui.5573893bf6")}</DialogTitle>
           <DialogClose className="icon-btn" aria-label={t("ui.8911c7385c")}><X size={20} /></DialogClose>
         </div>
         <button type="button" className="verse-share-heading" aria-expanded={expanded} onClick={() => toggleSection('expanded')}>
@@ -353,9 +382,16 @@ export default function VerseActions({ surah: original, verse, translator, whole
             : text}</p>}
         </details>
         <div className="verse-share-footer">
-          <div className="verse-share-actions">
-            <button disabled={!ready} onClick={() => copy(text)}><Copy size={17} /><span aria-live="polite">{status || t("ui.5573893bf6")}</span></button>
-            {canShare && <button disabled={!ready} onClick={share}><Share2 size={17} />{t("ui.f910f3eee6")}</button>}
+          <div className="verse-share-actions" aria-busy={busy}>
+            {actions.map(({key,label,Icon}) =>
+              <button key={key} type="button" aria-label={label} data-done={status === key}
+                disabled={busy || (key === 'link' ? loading || !chosen.length : !ready)}
+                onClick={() => send(key)}>
+                {status === key ? <Check size={18} /> : <Icon size={18} />}{label}
+              </button>)}
+          </div>
+          <div role="status" className={copied ? 'sr-only' : 'verse-share-error'}>
+            {copied ? t('ui.2d3a29b875') : status}
           </div>
         </div>
       </DialogContentPrimitive>

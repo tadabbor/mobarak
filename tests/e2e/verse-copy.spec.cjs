@@ -42,17 +42,36 @@ test('share dialog copies consecutive and separate verses without hidden glyphs'
  await dialog.locator('.verse-share-format summary').click();
  await dialog.getByRole('button',{name:'منبع انتها'}).click();
  await dialog.locator('.verse-share-verse .font-quran').nth(1).click();
- await dialog.getByRole('button',{name:'کپی',exact:true}).click();
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
  let copied=await page.evaluate(()=>navigator.clipboard.readText());
  expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\[حج، ۱-۲\]$/);expect(copied).not.toContain('\n');expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
  await dialog.locator('.verse-share-verse .font-quran').nth(1).click();await dialog.locator('.verse-share-verse .font-quran').nth(2).click();
- await dialog.getByRole('button',{name:'کپی',exact:true}).click();
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
  copied=await page.evaluate(()=>navigator.clipboard.readText());expect(copied).toMatch(/\[حج، ۱، ۳\]$/);expect(copied).not.toContain('\n');
+ await dialog.getByRole('button',{name:'لینک',exact:true}).click();
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe('https://mobarak.app/s/22/a/1\nhttps://mobarak.app/s/22/a/3');
+ const image=dialog.getByRole('button',{name:'تصویر',exact:true});
+ const fontSize=await words.first().evaluate(el=>getComputedStyle(el).fontSize);
+ await page.evaluate(()=>{
+  window.drawn=[];
+  const draw=CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+   window.drawn.push([text,this.font]);
+   return draw.call(this,text,...args);
+  };
+ });
+ await image.click();
+ await expect(image).toHaveAttribute('data-done','true');
+ expect(await page.evaluate(async()=> (await navigator.clipboard.read())[0].types)).toContain('image/png');
+ const drawn=await page.evaluate(()=>window.drawn);
+ expect(drawn.filter(([text])=>['۱','...','۳'].includes(text)).map(([text])=>text)).toEqual(['۱','...','۳']);
+ expect(drawn.some(([,font])=>font.includes('Hafs') && font.includes(fontSize))).toBe(true);
+
 });
 
 test('share preview uses the reader font compatibility rules and native share exports clean text',async({page,context})=>{
  await setup(page,context);
- await page.addInitScript(()=>{window.sharedText=null;Object.defineProperty(navigator,'share',{configurable:true,value:async value=>{window.sharedText=value.text}})});
+ await page.addInitScript(()=>{window.sharedText=null;Object.defineProperty(navigator,'share',{configurable:true,value:async value=>{window.sharedText=value.text;window.sharedUrl=value.url;window.sharedFile=value.files?.[0]}})});
  await page.goto('/s/20',{waitUntil:'domcontentloaded'});
  const word=page.locator('[data-reading-scroll] [data-surah="20"][data-ayah="2"] .quran-word').first();
  await expect(word).toBeVisible();await word.click();
@@ -64,11 +83,16 @@ test('share preview uses the reader font compatibility rules and native share ex
  // Preview must use the same audited compatibility rendering as the reader.
  expect(await preview.allTextContents()).not.toEqual([]);
  for(const text of await preview.allTextContents())expect(text).not.toMatch(/[\u06D6-\u06DC\u06DE\u06DF\u06E2\u06E3\u06E9\u06EB\u06ED\u25CC\uFFFD]/u);
- await dialog.getByRole('button',{name:'کپی',exact:true}).click();
- const copied=await page.evaluate(()=>navigator.clipboard.readText());
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
+ await expect(dialog.locator('h2')).toHaveText('اشتراک‌گذاری');
+ const copied=await page.evaluate(()=>window.sharedText);
  expect(copied).toContain('لِتَشْقَى');expect(copied).not.toMatch(/[\u0653\u25CC\uFFFD]/u);
- await dialog.getByRole('button',{name:'اشتراک‌گذاری',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>window.sharedText)).toBe(copied);
+ await dialog.getByRole('button',{name:'لینک',exact:true}).click();
+ expect(await page.evaluate(()=>window.sharedUrl)).toBe('https://mobarak.app/s/20/a/2');
+ await dialog.getByRole('button',{name:'تصویر',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.sharedFile?.type)).toBe('image/png');
+ expect(await page.evaluate(()=>window.sharedFile.size)).toBeGreaterThan(1000);
+
 });
 
 test('hold selects and removes an inclusive range from the last touched verse',async({page,context})=>{
@@ -96,11 +120,11 @@ test('hold selects and removes an inclusive range from the last touched verse',a
  await format.getByRole('button',{name:'سفارشی'}).click();
  const editor=format.locator('textarea');
  await editor.fill('{verses}\n{text}');
- await dialog.getByRole('button',{name:'کپی',exact:true}).click();
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toMatch(/^۹-۱۶\n/);
  await format.getByRole('button',{name:'منبع ابتدا'}).click();
  await expect(editor).toHaveCount(0);
- await dialog.getByRole('button',{name:'کپی',exact:true}).click();
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toMatch(/^سوره/);
 });
 
@@ -116,12 +140,12 @@ test('share selection, range, sample and available actions stay in sync',async({
  const item=n=>list.getByRole('button',{name:n,exact:true});
  const chosen=dialog.locator('.verse-share-verse[aria-pressed=true]');
  const preview=dialog.locator('.verse-share-preview');
- await expect(dialog.locator('.verse-share-actions button')).toHaveCount(1);
- await expect(dialog.locator('h2')).toHaveText('کپی آیات');
+ await expect(dialog.locator('.verse-share-actions button')).toHaveCount(3);
+ await expect(dialog.locator('h2')).toHaveText('کپی');
  await expect(preview.locator('p')).toBeVisible();
  await dialog.getByRole('button',{name:'پاک کردن همهٔ انتخاب‌ها'}).click();
  await expect(chosen).toHaveCount(0);
- await expect(dialog.locator('.verse-share-actions button')).toBeDisabled();
+ await expect(dialog.locator('.verse-share-actions button:disabled')).toHaveCount(3);
  await dialog.getByRole('button',{name:'انتخاب همهٔ آیات'}).click();
  await expect(chosen).toHaveCount(78);
  await dialog.locator('.share-bulk').click();
@@ -157,7 +181,7 @@ test('share selection, range, sample and available actions stay in sync',async({
  await page.keyboard.press('Escape');
  await expect(preview).toContainText('سوره حج، آیات ۶۸-۷۰');
  await expect(preview).not.toContainText('…');
- await dialog.getByRole('button',{name:'کپی',exact:true}).click();
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('سوره حج، آیات ۶۸-۷۰');
  await surah.click();
  await list.getByRole('button').first().click();
@@ -225,7 +249,7 @@ test('custom template inserts at caret, previews, persists on reload and resets'
  await format.getByRole('button',{name:'سوره'}).click();
  await expect(editor).toHaveValue('[{سوره}]\n{شماره آیه}');
  await expect(preview.locator('p')).toHaveText('[حج]\n۶۹');
- await dialog.getByRole('button',{name:'کپی',exact:true}).click();
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe('[حج]\n۶۹');
  await dialog.locator('.verse-share-heading').click();
  await preview.locator('summary').click();

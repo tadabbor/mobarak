@@ -48,6 +48,10 @@ function verseBody(group: CopiedVerse[], translationOnly=false, withTranslation=
   }).join('')
 }
 
+export function verseLinks(surah: number, verses: number[]) {
+  return verses.map(a => 'https://mobarak.app' + versePath({s:surah, a, pos:1})).join('\n')
+}
+
 function renderTemplate(template: string, group: CopiedVerse[], address: string, includesOpening: boolean) {
   // The inline token modifies the verse block. It can also stand alone.
   const inline = template.includes('{inline}')
@@ -62,7 +66,7 @@ function renderTemplate(template: string, group: CopiedVerse[], address: string,
     inline: body,
     translation: verseBody(group,true),
     basmala: includesOpening ? '' : quranCopyText(BISMILLAH),
-    link: group.map(v => 'https://mobarak.app' + versePath({s:v.surah, a:v.ayah, pos:1})).join('\n'),
+    link: verseLinks(group[0].surah, group.map(v => v.ayah)),
   }
   return template.replace(/\{([a-z]+)\}/g, (literal, key: string) =>
     Object.hasOwn(values, key) ? values[key as ShareVariable] : literal)

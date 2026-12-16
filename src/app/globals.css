@@ -1609,6 +1609,10 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .verse-share-verse[aria-pressed="true"] { background:var(--word-active); }
 .verse-share-verse .ayah-marker { margin-inline: .45em; }
 .verse-share-verse:focus-visible { outline: 1px solid var(--sage); }
+.verse-share-dialog.verse-image-preview { z-index:10003; }
+.verse-image-preview > .nice-scroll { flex:1 1 auto; min-height:0; overflow:auto; }
+.verse-image-preview img { width:100%; -webkit-touch-callout:default; }
+.verse-image-preview a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:10px; background:var(--sage); color:var(--paper); }
 .verse-share-footer { position:relative; padding-bottom:env(safe-area-inset-bottom); }
 .verse-share-footer button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:36px; }
 .verse-share-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; }

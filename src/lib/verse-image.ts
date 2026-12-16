@@ -123,3 +123,35 @@ export async function verseImage(text:string, verses:Verse[]):Promise<Blob> {
     layout.remove()
   }
 }
+
+// Safari needs write() inside the original tap. Older ClipboardItem implementations
+// only accept a resolved Blob, so reuse the same PNG if the promise is rejected.
+export async function deliverVerseImage(png:Promise<Blob>, name:string, title:string, share:boolean) {
+  if (share) {
+    const blob = await png
+    try {
+      const payload = {title, files:[new File([blob],name,{type:'image/png'})]}
+      if (!navigator.canShare || navigator.canShare(payload)) {
+        await navigator.share(payload)
+        return 'shared'
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return 'cancelled'
+    }
+  }
+  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png':share ? await png : png})])
+      return 'copied'
+    } catch (error) {
+      if (!share && !(error instanceof Error && error.name === 'NotAllowedError')) {
+        const blob = await png
+        try {
+          await navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
+          return 'copied'
+        } catch { /* Offer the rendered file below. */ }
+      }
+    }
+  }
+  return 'preview'
+}

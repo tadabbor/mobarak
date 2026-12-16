@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
 import SharePicker from './SharePicker'
-import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Check, ImageIcon, Link2, TextQuote, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
+import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Check, Download, ImageIcon, Link2, TextQuote, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
 import { formatVerseCopy, quranCopyText, verseLinks, verseRanges } from '@/lib/verse-copy'
-import { verseImage } from '@/lib/verse-image'
+import { deliverVerseImage, verseImage } from '@/lib/verse-image'
 import { AyahMarker } from './Ornaments'
 import ShareTemplateEditor from './ShareTemplateEditor'
 import { needsTranslation, DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
@@ -132,6 +132,10 @@ export default function VerseActions({ surah: original, verse, translator, whole
   const [draft, setDraft] = useState<CopySettings | null>(null)
   const [bismillah, setBismillah] = useState(false)
   const [translations, setTranslations] = useState<Translations | null>(null)
+  const [imageFile,setImageFile] = useState<{url:string;name:string} | null>(null)
+  useEffect(() => {
+    if (imageFile) return () => URL.revokeObjectURL(imageFile.url)
+  }, [imageFile])
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [failed, setFailed] = useState(false)
@@ -232,12 +236,17 @@ export default function VerseActions({ surah: original, verse, translator, whole
     setBusy(true)
     setStatus('')
     try {
+      if (kind === 'image') {
+        const name = 'mobarak-'+surah.n+'.png'
+        const png = verseImage(text,chosen)
+        const result = await deliverVerseImage(png,name,reference,canShare)
+        if (result === 'copied') setStatus(kind)
+        if (result === 'preview') setImageFile({name,url:URL.createObjectURL(await png)})
+        return
+      }
       const value = kind === 'link' ? verseLinks(surah.n,chosen.map(v => v.n)) : text
-      const png = kind === 'image' ? verseImage(text,chosen) : null
       if (canShare) {
-        const payload: ShareData = png
-          ? {files:[new File([await png], 'mobarak-'+surah.n+'.png', {type:'image/png'})]}
-          : kind === 'link' && chosen.length === 1 ? {url:value} : {text:value}
+        const payload: ShareData = kind === 'link' && chosen.length === 1 ? {url:value} : {text:value}
         payload.title = reference
         if (!navigator.canShare || navigator.canShare(payload)) {
           try {
@@ -248,14 +257,10 @@ export default function VerseActions({ surah: original, verse, translator, whole
           }
         }
       }
-      if (png) {
-        await navigator.clipboard.write([new ClipboardItem({'image/png':png})])
-      } else {
-        await copyText(value)
-      }
+      await copyText(value)
       setStatus(kind)
     } catch {
-      setStatus(t('ui.fe0cbd12e3'))
+      setStatus(kind === 'image' ? t('copy.image')+' · '+t('ui.be9b8b4f2b') : t('ui.fe0cbd12e3'))
     } finally {
       setBusy(false)
     }
@@ -394,6 +399,22 @@ export default function VerseActions({ surah: original, verse, translator, whole
             {copied ? t('ui.2d3a29b875') : status}
           </div>
         </div>
+        {imageFile && <Dialog open onOpenChange={show => { if (!show) setImageFile(null) }}>
+          <DialogPortal>
+            <DialogOverlay style={{zIndex:10002}} />
+            <DialogContentPrimitive className="verse-share-dialog verse-image-preview" dir={uiDirection()} aria-describedby={undefined}>
+              <div className="flex items-center justify-between">
+                <DialogTitle>{t('copy.image')}</DialogTitle>
+                <DialogClose className="icon-btn" aria-label={t('ui.313cbecb4d')}><X size={20} /></DialogClose>
+              </div>
+              <div className="nice-scroll">
+                {/* A local blob URL also allows native long-press saving. */}
+                <img src={imageFile.url} alt={reference} />
+              </div>
+              <a href={imageFile.url} download={imageFile.name}><Download size={18}/>{t('copy.saveImage')}</a>
+            </DialogContentPrimitive>
+          </DialogPortal>
+        </Dialog>}
       </DialogContentPrimitive>
     </DialogPortal>}
   </Dialog>

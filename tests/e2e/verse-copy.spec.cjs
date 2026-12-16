@@ -328,3 +328,25 @@ test('short surah fits without a scroll spacer and saved custom opens by default
  await page.evaluate(()=>document.fonts.ready);
  await expect.poll(()=>page.locator('.verse-share-scroll').evaluate(el=>el.scrollHeight-el.clientHeight)).toBe(0);
 });
+
+test('blocked image clipboard offers the original PNG and keeps the selected verses',async({page,context})=>{
+ await setup(page,context);
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'share',{value:undefined});
+  Object.defineProperty(navigator.clipboard,'write',{value:async()=>{throw new DOMException('blocked','NotAllowedError')}});
+ });
+ await page.goto('/s/22/a/63');
+ await page.locator('[data-reading-scroll] [data-ayah="63"] .quran-word').first().click();
+ await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+ await page.getByRole('button',{name:'تصویر',exact:true}).click();
+ const preview=page.locator('.verse-image-preview');
+ await expect(preview).toBeVisible();
+ await expect.poll(()=>preview.locator('img').evaluate(el=>el.naturalWidth)).toBeGreaterThan(0);
+ const download=page.waitForEvent('download');
+ await preview.getByRole('link',{name:'ذخیرهٔ تصویر'}).click();
+ const file=await download;
+ expect(file.suggestedFilename()).toBe('mobarak-22.png');
+ expect(require('node:fs').readFileSync(await file.path()).subarray(1,4).toString()).toBe('PNG');
+ await preview.getByRole('button',{name:'بستن'}).click();
+ await expect(page.locator('.verse-share-dialog [data-verse-number="63"]')).toHaveAttribute('aria-pressed','true');
+});

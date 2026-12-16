@@ -3,7 +3,7 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
-  version:'0.6.5',date:'2026-12-16',title:'چند آیه را یک‌جا به اشتراک بگذارید',changeKinds:['feature','feature','improvement'],changes:[
+  version:'0.7.0',date:'2026-12-16',title:'چند آیه را یک‌جا به اشتراک بگذارید',changeKinds:['feature','feature','improvement'],changes:[
     'آیات پیوسته یا پراکندهٔ یک سوره را انتخاب کنید و متن، پیوند یا تصویر PNG آن‌ها را بفرستید. شماره‌ها و نشانهٔ فاصله میان آیات، ترتیب گزیده را روشن می‌کنند.',
     'جای نشانی آیات و ترجمه را در قالب اشتراک‌گذاری تغییر دهید و نتیجه را در پیش‌نمایش ببینید. قالب شما برای دفعات بعد ذخیره می‌شود.',
     'در نمایشگرهای بزرگ، ابزارهای مطالعه و فیلترهای جست‌وجو هنگام پیمایش در دسترس می‌مانند. جست‌وجوهای تکراری هم در سابقه یک‌بار نمایش داده می‌شوند.',

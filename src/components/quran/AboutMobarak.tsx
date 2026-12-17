@@ -1,5 +1,6 @@
 'use client'
 
+import { canShareOnMobile } from '@/lib/mobile-share'
 import { useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, Braces, Heart, Network, Lightbulb, Share2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -30,7 +31,7 @@ export default function AboutMobarak() {
   async function openAction(event: React.MouseEvent<HTMLButtonElement>, next: 'share' | 'develop' | 'support') {
     actionButton.current = event.currentTarget
     setCopyStatus('')
-    if (next === 'share' && window.matchMedia('(pointer: coarse)').matches && navigator.share) {
+    if (next === 'share' && canShareOnMobile()) {
       try {
         await navigator.share({ title: t('about.shareTitle'), text: t('about.shareMessage'), url: website })
         return

@@ -1,4 +1,5 @@
 'use client'
+import { canShareOnMobile } from '@/lib/mobile-share'
 import {t,uiDirection} from '@/lib/i18n'
 import {BISMILLAH} from '@/lib/branding'
 
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogClose } from '@/components/ui/dialog'
 import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
 import SharePicker from './SharePicker'
-import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Check, Download, ImageIcon, Link2, TextQuote, Eye, Minus, PanelsTopLeft, Plus, Share2, X } from 'lucide-react'
+import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Check, Download, ImageIcon, Link2, TextQuote, Eye, Minus, PanelsTopLeft, Plus, Share2, Copy, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
 import { formatVerseCopy, quranCopyText, verseLinks, verseRanges } from '@/lib/verse-copy'
 import { deliverVerseImage, verseImage } from '@/lib/verse-image'
@@ -190,7 +191,9 @@ export default function VerseActions({ surah: original, verse, translator, whole
     translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined,
   })), bismillah ? BISMILLAH : undefined, copySettings)
   const text = !chosen.length && bismillah ? quranCopyText(BISMILLAH) : format(chosen)
-  const canShare = open && typeof navigator.share === 'function'
+  const canShare = typeof navigator !== 'undefined' && canShareOnMobile()
+  const ActionIcon = canShare ? Share2 : Copy
+  const actionLabel = canShare ? t(wholeSurah ? 'surah.share' : 'ui.f23b76eb4e') : t('ui.5573893bf6')
   const actions = [
     {key:'text', label:t('ui.0f4147fe60'), Icon:TextQuote},
     {key:'link', label:t('search.linkShort'), Icon:Link2},
@@ -280,7 +283,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
     readTranslation(original.n, ++request.current)
   }
   return <Dialog open={open} onOpenChange={setOpen}>
-    <button className="icon-btn sm" aria-label={t(wholeSurah ? "surah.share" : "ui.f23b76eb4e")} title={t(wholeSurah ? "surah.share" : "ui.f23b76eb4e")} onClick={begin}><Share2 size={18} /></button>
+    <button className="icon-btn sm" aria-label={actionLabel} title={actionLabel} onClick={begin}><ActionIcon size={18} /></button>
     {open && <DialogPortal>
       <DialogOverlay style={{ zIndex: 10000 }} />
       <DialogContentPrimitive dir={uiDirection()} aria-describedby={undefined}

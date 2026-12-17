@@ -37,7 +37,7 @@ for(const mode of ['flow','mushaf'])test(`native copy: ${mode} keeps partial wor
 test('share dialog copies consecutive and separate verses without hidden glyphs',async({page,context})=>{
  await setup(page,context);await page.goto('/s/22',{waitUntil:'domcontentloaded'});
  const words=page.locator('[data-reading-scroll] [data-surah="22"][data-ayah="1"] .quran-word');await expect(words.first()).toBeVisible();await words.first().click();
- await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+ await page.getByRole('button',{name:'کپی',exact:true}).click();
  const dialog=page.locator('.verse-share-dialog');await expect(dialog).toBeVisible();
  await dialog.locator('.verse-share-format summary').click();
  await dialog.getByRole('button',{name:'منبع انتها'}).click();
@@ -71,7 +71,7 @@ test('share dialog copies consecutive and separate verses without hidden glyphs'
 
 test('share preview uses the reader font compatibility rules and native share exports clean text',async({page,context})=>{
  await setup(page,context);
- await page.addInitScript(()=>{window.sharedText=null;Object.defineProperty(navigator,'share',{configurable:true,value:async value=>{window.sharedText=value.text;window.sharedUrl=value.url;window.sharedFile=value.files?.[0]}})});
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'userAgent',{value:'Android'});window.sharedText=null;Object.defineProperty(navigator,'share',{configurable:true,value:async value=>{window.sharedText=value.text;window.sharedUrl=value.url;window.sharedFile=value.files?.[0]}})});
  await page.goto('/s/20',{waitUntil:'domcontentloaded'});
  const word=page.locator('[data-reading-scroll] [data-surah="20"][data-ayah="2"] .quran-word').first();
  await expect(word).toBeVisible();await word.click();
@@ -99,7 +99,7 @@ test('hold selects and removes an inclusive range from the last touched verse',a
  await setup(page,context);
  await page.goto('/s/22/a/16');
  await page.locator('[data-reading-scroll] [data-ayah="16"] .quran-word').first().click();
- await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+ await page.getByRole('button',{name:'کپی',exact:true}).click();
  const dialog=page.locator('.verse-share-dialog');
  const verse=n=>dialog.locator(`[data-verse-number="${n}"]`);
  const chosen=dialog.locator('.verse-share-verse[aria-pressed=true]');
@@ -130,10 +130,13 @@ test('hold selects and removes an inclusive range from the last touched verse',a
 
 test('share selection, range, sample and available actions stay in sync',async({page,context})=>{
  await setup(page,context);
- await page.addInitScript(()=>Object.defineProperty(navigator,'share',{value:undefined}));
+ await page.addInitScript(()=>{
+   Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'});
+   Object.defineProperty(navigator,'share',{value:async()=>{window.unexpectedShare=true}});
+ });
  await page.goto('/s/22/a/71');
  await page.locator('[data-reading-scroll] [data-ayah="71"] .quran-word').first().click();
- await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+ await page.getByRole('button',{name:'کپی',exact:true}).click();
  const dialog=page.locator('.verse-share-dialog');
  const [surah,verses]=await dialog.locator('.share-picker-trigger').all();
  const list=dialog.locator('.share-options');
@@ -183,6 +186,7 @@ test('share selection, range, sample and available actions stay in sync',async({
  await expect(preview).not.toContainText('…');
  await dialog.getByRole('button',{name:'متن',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('سوره حج، آیات ۶۸-۷۰');
+ expect(await page.evaluate(()=>window.unexpectedShare)).toBeUndefined();
  await surah.click();
  await list.getByRole('button').first().click();
  await expect(verses).toHaveText('۱');
@@ -200,7 +204,7 @@ test('custom template inserts at caret, previews, persists on reload and resets'
  const open=async()=>{
   await page.goto('/s/22/a/69');
   await page.locator('[data-reading-scroll] [data-ayah="69"] .quran-word').first().click();
-  await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+  await page.getByRole('button',{name:'کپی',exact:true}).click();
  };
  await open();
  const dialog=page.locator('.verse-share-dialog');
@@ -273,7 +277,7 @@ test.describe('share touch gestures',()=>{
   await setup(page,context);
   await page.goto('/s/22/a/70');
   await page.locator('[data-reading-scroll] [data-ayah="70"] .quran-word').first().click();
-  await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+  await page.getByRole('button',{name:'کپی',exact:true}).click();
   const dialog=page.locator('.verse-share-dialog');
   const pane=dialog.locator('.verse-share-scroll');
   expect(await dialog.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
@@ -323,7 +327,7 @@ test('short surah fits without a scroll spacer and saved custom opens by default
  await page.addInitScript(()=>localStorage.setItem('mubarak.copy-format.v1',JSON.stringify({format:'custom'})));
  await page.goto('/s/107');
  await page.locator('[data-reading-scroll] [data-ayah="1"] .quran-word').first().click();
- await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+ await page.getByRole('button',{name:'کپی',exact:true}).click();
  await expect(page.locator('.share-template textarea')).toBeVisible();
  await page.evaluate(()=>document.fonts.ready);
  await expect.poll(()=>page.locator('.verse-share-scroll').evaluate(el=>el.scrollHeight-el.clientHeight)).toBe(0);
@@ -337,7 +341,7 @@ test('blocked image clipboard offers the original PNG and keeps the selected ver
  });
  await page.goto('/s/22/a/63');
  await page.locator('[data-reading-scroll] [data-ayah="63"] .quran-word').first().click();
- await page.getByRole('button',{name:'کپی و اشتراک آیات',exact:true}).click();
+ await page.getByRole('button',{name:'کپی',exact:true}).click();
  await page.getByRole('button',{name:'تصویر',exact:true}).click();
  const preview=page.locator('.verse-image-preview');
  await expect(preview).toBeVisible();

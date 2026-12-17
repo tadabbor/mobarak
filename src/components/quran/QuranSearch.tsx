@@ -1,4 +1,5 @@
 'use client'
+import { canShareOnMobile } from '@/lib/mobile-share'
 import { useReaderDesktop } from './useReaderDesktop'
 import QuranHighlight from './QuranHighlight'
 import {DictationInput} from './DictationInput'
@@ -416,7 +417,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
     } catch { setCopyStatus(t("ui.7087c79136")) }
   }
   const shareLink = async () => {
-    if (!navigator.share) return copyLink()
+    if (!canShareOnMobile()) return copyLink()
     try {
       await navigator.share({ url: searchLink(window.location.href, linkState).href })
     } catch (error) {
@@ -425,7 +426,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   }
   const shareAction = <section className="phase3-settings-actions">
     <button type="button" className="chip" onClick={shareLink} data-copied={copyStatus === t('ui.2d3a29b875') || undefined}>
-      <Share2 size={16} />
+      {typeof navigator !== 'undefined' && canShareOnMobile() ? <Share2 size={16} /> : <Link size={16} />}
       {copyStatus ? <span role="status">{copyStatus}</span> : <>
         <span className="footer-full">{t('search.shareLink')}</span>
         <span className="footer-short">{t('search.linkShort')}</span>

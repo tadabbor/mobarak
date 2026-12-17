@@ -20,9 +20,9 @@ describe('copied Quran references', () => {
       .toBe('سوره بقره، آیات ۲-۳، ۲۱۵: نص 2 (۲) نص 3 (۳) ... نص 215 (۲۱۵) سوره آل عمران، آیه ۱: الم (۱)')
   })
   test('copy omits hidden recitation annotations but retains letters and pronunciation', () => {
-    expect(formatVerseCopy([verse(5, 'ٱتَّقُوا۟ رَبَّكُمْ ۚ عَظِيمٌۭ')], undefined, compact)).toBe('ٱتَّقُوا رَبَّكُمْ عَظِيمٌ (۵) [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'ْكِتَـٰبُ')], undefined, compact)).toBe('كِتَـٰبُ (۵) [بقره، ۵]')
-    expect(formatVerseCopy([verse(5, 'نَادَىٰ وَأَهْلَهُۥ')], undefined, compact)).toBe('نَادَى وَأَهْلَهُۥ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'ٱتَّقُوا۟ رَبَّكُمْ ۚ عَظِيمٌۭ')], undefined, compact)).toBe('اتَّقُوا رَبَّكُمْ عَظِيمٌ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'ْكِتَـٰبُ')], undefined, compact)).toBe('كِتَابُ (۵) [بقره، ۵]')
+    expect(formatVerseCopy([verse(5, 'نَادَىٰ وَأَهْلَهُۥ')], undefined, compact)).toBe('نَادَى وَأَهْلَهُ (۵) [بقره، ۵]')
   })
   test('optional translations and bismillah remain in the body below the heading', () => {
     expect(formatVerseCopy([{ ...verse(5, 'عَرَبِيّ'), translation: 'ترجمه' }], undefined, compact)).toBe('عَرَبِيّ (۵) — ترجمه [بقره، ۵]')
@@ -51,9 +51,9 @@ test('browser DOMRect getters are copied into each selection band', () => {
 test('Taha copy omits Word-incompatible lengthening annotations without removing hamza or vowels', () => {
   const source = ['طه', 'مَآ أَنزَلْنَا عَلَيْكَ ٱلْقُرْءَانَ لِتَشْقَىٰٓ', 'إِلَّا تَذْكِرَةًۭ لِّمَن يَخْشَىٰ']
   const copied = formatVerseCopy(source.map((text, i) => ({ surah: 20, name: 'طه', ayah: i + 1, text })),undefined,compact)
-  expect(copied).toBe('طه (۱) مَا أَنزَلْنَا عَلَيْكَ ٱلْقُرْءَانَ لِتَشْقَى (۲) إِلَّا تَذْكِرَةً لِّمَن يَخْشَى (۳) [طه، ۱-۳]')
+  expect(copied).toBe('طه (۱) مَا أَنزَلْنَا عَلَيْكَ الْقُرْءَانَ لِتَشْقَى (۲) إِلَّا تَذْكِرَةً لِّمَن يَخْشَى (۳) [طه، ۱-۳]')
   expect(copied).not.toMatch(/[\u0653\u06D6-\u06ED]/u)
-  expect(quranCopyText('آمَنَ أَحَدٌ إِلَّا سُـِٔلَ الرَّحْمَـٰنُ')).toBe('آمَنَ أَحَدٌ إِلَّا سُـِٔلَ الرَّحْمَـٰنُ')
+  expect(quranCopyText('آمَنَ أَحَدٌ إِلَّا سُـِٔلَ الرَّحْمَـٰنُ')).toBe('آمَنَ أَحَدٌ إِلَّا سُئِلَ الرَّحْمَنُ')
 })
 
 test('share variables preserve user whitespace and never reinterpret substituted text', () => {
@@ -77,4 +77,10 @@ test('custom translation placement preserves verse order and gaps', () => {
   expect(output('{text}\n{translation}')).toBe('نص 2 (۲) ... نص 4 (۴)\nدو (۲) ... چهار (۴)')
   expect(output('{text} {inline}')).toBe('نص 2 (۲) — دو ... نص 4 (۴) — چهار')
   expect(output('{inline}')).toBe(output('{text}{inline}'))
+})
+
+test('Hajj copy expands missing letters without leaving unsupported marks', () => {
+  expect(quranCopyText('يُجَـٰدِلُ شَيْطَـٰنٍۢ خَلَقْنَـٰكُم شَيْـًۭٔا')).toBe('يُجَادِلُ شَيْطَانٍ خَلَقْنَاكُم شَيْئًا')
+  expect(quranCopyText('لَهُۥ ٱلسَّمَـٰوَٰتِ ٱلصَّـٰلِحَـٰتِ لِإِبْرَٰهِيمَ')).toBe('لَهُ السَّمَاوَاتِ الصَّالِحَاتِ لِإِبْرَاهِيمَ')
+  expect(quranCopyText('عَلَىٰٓ هَـٰذَا ذَٰلِكَ ٱلصَّلَوٰةِ أَتَىٰهَا')).toBe('عَلَى هَذَا ذَلِكَ الصَّلَاةِ أَتَاهَا')
 })

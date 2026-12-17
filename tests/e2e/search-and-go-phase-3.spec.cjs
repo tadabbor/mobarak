@@ -742,6 +742,7 @@ test('desktop search offers the scope, roots and guide before entering text', as
   await expect(pane.locator('.phase3-scope-tabs')).toBeVisible()
   await pane.locator('[data-phase3-scope] summary').click()
   await expect(pane.locator('[data-phase3-roots]')).toHaveCount(0)
+  await page.evaluate(() => Object.defineProperty(navigator, 'userAgent', {value:'Android'}))
   await page.evaluate(() => Object.defineProperty(navigator, 'share', {value: async data => { window.shared = data.url }}))
   await pane.getByRole('button', {name: labels['search.shareLink']}).click()
   await expect.poll(() => page.evaluate(() => window.shared)).toContain('/q?')

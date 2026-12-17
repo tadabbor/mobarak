@@ -7,11 +7,28 @@ import { DEFAULT_COPY_SETTINGS, DEFAULT_SHARE_TEMPLATE, type CopySettings } from
 
 export function quranCopyText(text: string): string {
   return quranDisplayText(text)
-    // Lengthening annotations can render as boxes or dotted circles in Word.
-    // Keep real hamza letters (آ/أ/إ) and combining hamza; only omit the
-    // recitation maddah and the redundant dagger alef on alef maksura.
+    // Plain text travels without the Hafs font. Expand small letters before
+    // discarding recitation marks, keeping the real final alif maqsurah.
+    .replace(/ٱ/g, 'ا')
     .replace(/\u0653/g, '')
-    .replace(/ى\u0670/g, 'ى')
+    .replace(/(هُ)ۥ|(هِ)ۦ/g, '$1$2')
+    .replace(/ۥ/g, 'و').replace(/[ۦۧ]/g, 'ي').replace(/ۨ/g, 'ن')
+    .replace(/[\u06D6-\u06ED]/g, '')
+    .replace(/ىٰ(?=\p{L})/gu, 'ا').replace(/ىٰ/g, 'ى')
+    .replace(/وٰا?/g, 'ا')
+    .replace(/يَـٰ(?=أَيُّهَا)/g, 'يَا ')
+    // Conventional spellings without a full alif, e.g. هذا and الرحمن.
+    .replace(/(هَ)ـٰ(?=ذ|ؤ)/g, '$1')
+    .replace(/(ذَ)ٰ(?=لِ)/g, '$1')
+    .replace(/رَّحْمَـٰن/g, 'رَّحْمَن').replace(/إِلَـٰه/g, 'إِلَه')
+    .replace(/أُولَـٰئِكَ/g, 'أُولَئِكَ')
+    .replace(/(لَّ|لَ)ـٰ(?=كِن)/g, '$1')
+    .replace(/ـ?ٰ/g, 'ا')
+    // Seat combining hamza before removing its stretching carrier.
+    .replace(/أ/g, 'أ').replace(/َـْٔ/g, 'َأْ').replace(/ُـْٔ/g, 'ُؤْ')
+    .replace(/يْـٔ/g, 'يْئ').replace(/ِـٔ/g, 'ِئ').replace(/ـِٔ/g, 'ئِ')
+    .replace(/ـٔ/g, 'ء')
+    .replace(/ـ/g, '')
     .replace(/^\p{M}+/u, '').replace(/\s+/g, ' ').trim()
 }
 

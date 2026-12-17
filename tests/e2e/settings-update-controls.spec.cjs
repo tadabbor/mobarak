@@ -117,6 +117,7 @@ test('About invokes the system share sheet on touch devices with Web Share', asy
   await page.addInitScript(() => {
     const matchMedia = window.matchMedia.bind(window);
     window.matchMedia = query => query === '(pointer: coarse)' ? { matches: true } : matchMedia(query);
+    Object.defineProperty(navigator, 'userAgent', {value:'iPhone'});
     navigator.share = async payload => { window.sharedMobarak = payload; };
   });
   await page.goto('/s/1');

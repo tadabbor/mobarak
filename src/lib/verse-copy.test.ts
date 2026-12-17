@@ -1,3 +1,4 @@
+import { BISMILLAH } from './branding'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { quranCopyText, formatVerseCopy, mergeSelectionRects, type CopiedVerse } from './verse-copy'
 import { DEFAULT_COPY_SETTINGS } from './copy-settings'
@@ -83,4 +84,8 @@ test('Hajj copy expands missing letters without leaving unsupported marks', () =
   expect(quranCopyText('يُجَـٰدِلُ شَيْطَـٰنٍۢ خَلَقْنَـٰكُم شَيْـًۭٔا')).toBe('يُجَادِلُ شَيْطَانٍ خَلَقْنَاكُم شَيْئًا')
   expect(quranCopyText('لَهُۥ ٱلسَّمَـٰوَٰتِ ٱلصَّـٰلِحَـٰتِ لِإِبْرَٰهِيمَ')).toBe('لَهُ السَّمَاوَاتِ الصَّالِحَاتِ لِإِبْرَاهِيمَ')
   expect(quranCopyText('عَلَىٰٓ هَـٰذَا ذَٰلِكَ ٱلصَّلَوٰةِ أَتَىٰهَا')).toBe('عَلَى هَذَا ذَلِكَ الصَّلَاةِ أَتَاهَا')
+})
+
+test('the template opening and first verse use the same conventional spelling', () => {
+  expect(quranCopyText(BISMILLAH).normalize()).toBe(quranCopyText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ').normalize())
 })

@@ -20,7 +20,7 @@ export function quranCopyText(text: string): string {
     // Conventional spellings without a full alif, e.g. هذا and الرحمن.
     .replace(/(هَ)ـٰ(?=ذ|ؤ)/g, '$1')
     .replace(/(ذَ)ٰ(?=لِ)/g, '$1')
-    .replace(/رَّحْمَـٰن/g, 'رَّحْمَن').replace(/إِلَـٰه/g, 'إِلَه')
+    .replace(/(ر[َّ]{2}حْمَ)ـ?ٰن/g, '$1ن').replace(/إِلَـٰه/g, 'إِلَه')
     .replace(/أُولَـٰئِكَ/g, 'أُولَئِكَ')
     .replace(/(لَّ|لَ)ـٰ(?=كِن)/g, '$1')
     .replace(/ـ?ٰ/g, 'ا')

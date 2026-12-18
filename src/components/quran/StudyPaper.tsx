@@ -4,7 +4,11 @@ import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import {
-  Heading1,Heading2,StickyNote,Eye,EyeOff,
+  Heading1,
+  Heading2,
+  StickyNote,
+  Eye,
+  EyeOff,
   Bold,
   List,
   ListOrdered,
@@ -20,7 +24,7 @@ import { studyT as st } from "@/lib/study-messages";
 import { studyDocument } from "@/lib/study-document";
 import type { SurahData } from "@/lib/quran";
 import "./study-paper.css";
-import {structure,intact,insertBlock} from "./study-structure"
+import { structure, intact, insertBlock } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
   if (editor.isActive("listItem")) {
@@ -67,9 +71,9 @@ const indentation = Extension.create({
   },
 });
 const controls = [
- ["chapter",Heading1,(e:Editor)=>insertBlock(e,1)],
- ["section",Heading2,(e:Editor)=>insertBlock(e,2)],
- ["addNote",StickyNote,(e:Editor)=>insertBlock(e,0)],
+  ["chapter", Heading1, (e: Editor) => insertBlock(e, 1)],
+  ["section", Heading2, (e: Editor) => insertBlock(e, 2)],
+  ["addNote", StickyNote, (e: Editor) => insertBlock(e, 0)],
   ["undo", Undo2, (e: Editor) => e.commands.undo()],
   ["redo", Redo2, (e: Editor) => e.commands.redo()],
   ["bold", Bold, (e: Editor) => e.commands.toggleBold()],
@@ -95,8 +99,8 @@ export default function StudyPaper({
   storageKey: string;
   onChange: (done: boolean) => void;
 }) {
-  const [hide,setHide]=useState(false);
- const host = useRef<HTMLDivElement>(null);
+  const [hide, setHide] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
   const instance = useRef<Editor | null>(null);
   const [status, setStatus] = useState<
     "saved" | "storageError" | "failed" | "unchanged"
@@ -104,7 +108,7 @@ export default function StudyPaper({
   const [table, setTable] = useState(false);
   const notify = useEffectEvent(onChange);
   useEffect(() => {
-    const {doc:original,words}=studyDocument(data);
+    const { doc: original, words } = studyDocument(data);
     try {
       const saved = localStorage.getItem(storageKey);
       const editor = new Editor({
@@ -112,7 +116,8 @@ export default function StudyPaper({
         extensions: [
           StarterKit.configure({ link: false }),
           TableKit,
-          indentation,...structure(words),
+          indentation,
+          ...structure(words),
         ],
         content: saved ? JSON.parse(saved) : original,
         enableContentCheck: true,
@@ -140,7 +145,10 @@ export default function StudyPaper({
           }
         },
       });
-      if(!intact(editor.state.doc,words.length)){editor.destroy();throw new Error("Invalid verse order")}
+      if (!intact(editor.state.doc, words.length)) {
+        editor.destroy();
+        throw new Error("Invalid verse order");
+      }
       const baseline = JSON.stringify(
         editor.schema.nodeFromJSON(original).toJSON(),
       );
@@ -181,10 +189,20 @@ export default function StudyPaper({
             <Icon size={18} />
           </button>
         ))}
-        <button title={st(hide?"showNotes":"hideNotes")} aria-label={st(hide?"showNotes":"hideNotes")} onClick={()=>setHide(!hide)}>{hide?<Eye/>:<EyeOff/>}</button>
+        <button
+          title={st(hide ? "showNotes" : "hideNotes")}
+          aria-label={st(hide ? "showNotes" : "hideNotes")}
+          onClick={() => setHide(!hide)}
+        >
+          {hide ? <Eye /> : <EyeOff />}
+        </button>
         <span role="status">{st(status)}</span>
       </div>
-      <div ref={host} className={"study-paper font-quran"+(hide?" hide-notes":"")} dir="rtl" />
+      <div
+        ref={host}
+        className={"study-paper font-quran" + (hide ? " hide-notes" : "")}
+        dir="rtl"
+      />
     </>
   );
 }

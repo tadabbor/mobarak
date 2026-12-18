@@ -8,11 +8,16 @@ test("all surahs keep every word in order with breaks only at context starts", a
     const s: SurahData = await Bun.file(
       "public/data/surah/" + n + ".json",
     ).json();
-    const {words,doc}=studyDocument(s); const paragraphs=doc.content;
+    const { words, doc } = studyDocument(s);
+    const paragraphs = doc.content;
     expect(paragraphs.length).toBe(
       getSourceSurahContexts(n)?.ranges.length || 1,
     );
-    expect(paragraphs.flatMap(p=>p.content.map(w=>words[w.attrs.index])).join(" ")).toBe(
+    expect(
+      paragraphs
+        .flatMap((p) => p.content.map((w) => words[w.attrs.index]))
+        .join(" "),
+    ).toBe(
       s.v
         .map(
           (v) =>

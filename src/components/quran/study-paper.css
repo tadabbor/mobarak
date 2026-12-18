@@ -35,10 +35,16 @@
   list-style: disc;
 }
 .study-paper ol {
-  list-style: arabic-indic;
+  list-style: persian;
+}
+.study-paper ol > li::marker {
+  font-family: Vazirmatn, sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
 }
 .study-paper [data-heading-number]::before {
   content: attr(data-heading-number) ".";
+  font-family: Vazirmatn, sans-serif;
   display: inline-block;
   direction: rtl;
   unicode-bidi: isolate;
@@ -79,7 +85,7 @@
 .study-paper h1,
 .study-paper h2 {
   font-weight: 700;
-  padding-inline-start: 48px;
+  padding-inline-end: 48px;
   font-size: 20px;
 }
 .study-paper h2 {
@@ -87,13 +93,15 @@
   margin-inline-start: 10px;
 }
 .study-paper .fold-toggle {
-  float: right;
+  float: left;
   position: relative;
   z-index: 1;
 }
 .study-paper .note-toggle {
   float: none;
-  width: auto;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
   font-size: 14px;
   font-family: Vazirmatn, sans-serif;
 }

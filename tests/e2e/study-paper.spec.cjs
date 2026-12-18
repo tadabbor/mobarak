@@ -204,7 +204,7 @@ test("a jump during font loading takes precedence over the saved position", asyn
   await expect(verse).toBeInViewport();
 });
 
-test("Arabic list markers and chapter-first outline survive folding and reload", async ({
+test("Persian list markers and chapter-first outline survive folding and reload", async ({
   page,
 }) => {
   await page.goto("/study/taha?s=1");
@@ -225,14 +225,11 @@ test("Arabic list markers and chapter-first outline survive folding and reload",
   const outline = editor.locator("[data-heading-number]");
   const numbers = () =>
     outline.evaluateAll((nodes) => nodes.map((n) => n.dataset.headingNumber));
-  const expected = ["١", "١-١", "١-٢", "١-٣", "٢", "٢-١"];
+  const expected = ["۱", "۱-۱", "۱-۲", "۱-۳", "۲", "۲-۱"];
   await expect.poll(numbers).toEqual(expected);
   await page.keyboard.insertText("فهرست");
   await page.getByTitle("فهرست شماره‌دار").click();
-  await expect(editor.locator("ol li")).toHaveCSS(
-    "list-style-type",
-    "arabic-indic",
-  );
+  await expect(editor.locator("ol li")).toHaveCSS("list-style-type", "persian");
   await editor.locator(".fold-toggle").first().click();
   await expect(editor.locator("h2").first()).toBeHidden();
   await expect.poll(numbers).toEqual(expected);
@@ -240,4 +237,29 @@ test("Arabic list markers and chapter-first outline survive folding and reload",
   await expect.poll(numbers).toEqual(expected);
   await editor.locator(".fold-toggle").first().click();
   await expect(outline.nth(3)).toHaveText("هدینگ");
+});
+
+test("heading commands convert the entire current line, including inside notes", async ({
+  page,
+}) => {
+  await page.goto("/study/taha?s=1");
+  const editor = page.locator(".study-paper .tiptap");
+  await editor.locator(".verse-word").nth(2).click();
+  await page.getByTitle("درج یادداشت").click();
+  await page.keyboard.insertText("متن کامل عنوان");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.getByTitle("عنوان فصل").click();
+  const heading = editor.locator("aside h1");
+  await expect(heading).toHaveText("متن کامل عنوان");
+  await expect(heading).toHaveAttribute("data-heading-number", "۱");
+  await expect(editor.locator("aside p")).toHaveCount(0);
+  await page.getByTitle("عنوان بخش").click();
+  await expect(editor.locator("aside h2")).toHaveText("متن کامل عنوان");
+  await expect(editor.locator("aside .fold-toggle")).toHaveCSS("float", "left");
+  await page.reload();
+  await expect(editor.locator("aside h2")).toHaveAttribute(
+    "data-heading-number",
+    "۱",
+  );
 });

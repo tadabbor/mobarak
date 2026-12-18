@@ -1,3 +1,4 @@
+import { formatDigits } from "@/lib/locale-numbers";
 import { quranDisplayText } from "@/lib/quran-display";
 import { displayWordText } from "@/lib/word-parts";
 
@@ -106,18 +107,28 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
           decorations(state) {
             const decorations: Decoration[] = [];
             const counters: number[] = [];
-            let hiddenLevel = 0;
-            state.doc.forEach((node, pos) => {
+            // Each nested container folds independently of the outer document.
+            const hidden = new Map<DocNode, number>();
+            state.doc.descendants((node, pos, parent) => {
+              if (!parent || !node.isBlock) return false;
+              const top = parent === state.doc;
+              let hiddenLevel = hidden.get(parent) ?? 0;
               const heading = node.type.name === "heading";
               const note = node.type.name === "studyNote";
-              if (heading && node.attrs.level <= hiddenLevel) hiddenLevel = 0;
+              if (heading && node.attrs.level <= hiddenLevel) {
+                hiddenLevel = 0;
+                hidden.delete(parent);
+              }
               const end = pos + node.nodeSize;
               // Count folded headings too. Only decorate the view, never saved text.
               if (heading) {
                 const level = node.attrs.level;
                 counters.length = level;
                 counters[level - 1] = (counters[level - 1] ?? 0) + 1;
-                const number = counters.filter(Boolean).map(studyDigits).join("-");
+                const number = counters
+                  .filter(Boolean)
+                  .map((n) => formatDigits(n, "fa"))
+                  .join("-");
                 decorations.push(
                   Decoration.node(pos, end, { "data-heading-number": number }),
                 );
@@ -129,6 +140,7 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                 return;
               }
               if (!heading && !note) {
+                if (!top) return;
                 let hasWord = false;
                 node.descendants((child) => {
                   if (child.type.name === "verseWord") hasWord = true;
@@ -141,7 +153,7 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                 return;
               }
               const folded = node.attrs.folded;
-              if (heading && folded) hiddenLevel = node.attrs.level;
+              if (heading && folded) hidden.set(parent, node.attrs.level);
               if (note && folded)
                 decorations.push(
                   Decoration.node(pos, end, { class: "folded-section" }),
@@ -156,8 +168,10 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                     button.type = "button";
                     button.title = st(folded ? "unfold" : "fold");
                     button.setAttribute("aria-expanded", String(!folded));
-                    button.textContent =
-                      (folded ? "◂" : "▾") + (note ? " " + st("notes") : "");
+                    if (note) button.append(st("notes"));
+                    const arrow = document.createElement("span");
+                    arrow.textContent = folded ? "◂" : "▾";
+                    button.append(arrow);
                     button.onmousedown = (e) => e.preventDefault();
                     button.onclick = () => {
                       const tr = view.state.tr.setNodeMarkup(pos, undefined, {
@@ -181,10 +195,36 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
   return [word, note, layout];
 }
 
-export function insertBlock(editor: Editor, level: number) {
+export function insertBlock(editor: Editor, level: number): boolean {
   const { state, view } = editor;
   const { $from } = state.selection;
-  if ($from.depth !== 1 || !$from.parent.isTextblock) return false;
+  if (!$from.parent.isTextblock) return false;
+  if (
+    level &&
+    !$from.parent.content.content.some(
+      (child) => child.type.name === "verseWord",
+    )
+  ) {
+    const type = state.schema.nodes.heading;
+    const container = $from.node(-1);
+    const index = $from.index(-1);
+    if (!container.canReplaceWith(index, index + 1, type)) {
+      if (
+        editor.isActive("listItem") &&
+        editor.commands.liftListItem("listItem")
+      )
+        return insertBlock(editor, level);
+      return false;
+    }
+    const tr = state.tr.setNodeMarkup($from.before(), type, {
+      level,
+      folded: $from.parent.attrs.folded ?? false,
+    });
+    view.dispatch(tr.scrollIntoView());
+    view.focus();
+    return true;
+  }
+  if ($from.depth !== 1) return false;
   const block = level
     ? state.schema.nodes.heading.create({ level })
     : state.schema.nodes.studyNote.createAndFill()!;

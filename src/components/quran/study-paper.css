@@ -1,0 +1,210 @@
+.paper-tools {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  max-width: 900px;
+  margin-inline: auto;
+  padding-inline: 8px;
+  z-index: 7;
+  background: var(--paper);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.paper-tools button:disabled {
+  opacity: 0.4;
+}
+.paper-tools span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.study-paper .tiptap {
+  outline: none;
+  min-height: 60vh;
+  font-size: var(--study-font, 22px);
+  line-height: 2.05;
+  overflow-wrap: anywhere;
+  padding: 12px 0 30vh;
+}
+.study-paper p {
+  margin-block: 0.45em;
+  scroll-margin-top: 165px;
+}
+.study-paper ul,
+.study-paper ol {
+  padding-inline-start: 1.4em;
+  list-style: disc;
+}
+.study-paper ol {
+  list-style: persian;
+}
+.study-paper ol > li::marker {
+  font-family: Vazirmatn, sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.study-paper [data-heading-number]::before {
+  content: attr(data-heading-number) ".";
+  font-family: Vazirmatn, sans-serif;
+  display: inline-block;
+  direction: rtl;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  margin-inline-end: 0.3em;
+}
+.study-paper table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.study-paper td,
+.study-paper th {
+  border: 1px solid var(--line-strong);
+  vertical-align: top;
+  padding: 4px;
+}
+.study-paper .selectedCell {
+  background: var(--paper-2);
+}
+.study-header select {
+  max-width: 55%;
+}
+.study-paper .folded-section,
+.hide-notes .personal-note,
+.hide-notes .note-toggle {
+  display: none !important;
+}
+.study-paper .personal-note,
+.study-paper h1,
+.study-paper h2 {
+  font-family: Vazirmatn, sans-serif;
+  padding: 6px 14px;
+  background: var(--paper-2);
+  border-inline-start: 3px solid var(--gold-deep);
+  font-size: 17px;
+}
+.study-paper h1,
+.study-paper h2 {
+  font-weight: 700;
+  padding-inline-end: 48px;
+  font-size: 20px;
+}
+.study-paper h2 {
+  font-size: 17px;
+  margin-inline-start: 10px;
+}
+.study-paper .fold-toggle {
+  float: left;
+  position: relative;
+  z-index: 1;
+}
+.study-paper .note-toggle {
+  float: none;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 14px;
+  font-family: Vazirmatn, sans-serif;
+}
+.study-paper .verse-word {
+  white-space: normal;
+}
+.study-paper {
+  max-width: calc(var(--reader-text-width, 720px) - 32px);
+  margin-inline: auto;
+}
+.study-paper p:has(.verse-word) {
+  text-align: justify;
+  text-align-last: start;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.verse-word .quran-word {
+  white-space: nowrap;
+  cursor: text;
+  user-select: text;
+}
+.verse-word[data-found] {
+  background: var(--word-hover);
+  box-shadow: 0 2px var(--gold-deep);
+}
+.study-paper {
+  touch-action: pan-y;
+}
+.study-actions-row {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  width: 100%;
+}
+.study-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
+}
+.study-navigation .study-header {
+  min-height: 50px;
+  gap: 6px;
+}
+.study-navigation .study-header h1 {
+  font-size: clamp(13px, 4vw, 18px);
+}
+.study-paper :is(ol, ul).personal-note {
+  padding-inline-start: 2.5em;
+}
+
+.study-navigation .study-header .quick-surah-search {
+  flex: 1;
+  min-width: 0;
+}
+.study-navigation .study-header > div:has(h1) {
+  flex: 0 0 auto;
+  margin-inline-end: auto;
+}
+.study-paper .verse-word[data-quick-search-match] {
+  background: var(--word-selected);
+}
+.study-paper .verse-word[data-quick-search-match="active"] {
+  background: var(--word-root);
+}
+.study-paper .tiptap {
+  scroll-padding-bottom: 96px;
+}
+.paper-tools .study-actions-row button {
+  flex-shrink: 0;
+}
+.study-desk {
+  max-width: 900px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: env(safe-area-inset-top) 16px 96px;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    14px/1.9 Vazirmatn,
+    sans-serif;
+}
+.study-desk :is(.study-actions-row, .study-tabs) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.study-desk .study-tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.study-desk .study-actions-row button:active {
+  background: var(--word-selected);
+}

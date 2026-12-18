@@ -1870,7 +1870,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .study-header h1 { display:flex; align-items:center; gap:8px; font-weight:700; font-size:18px; }
 .study-header p,.study-save-status { color:var(--ink-soft); font-size:11px; }
 .study-tabs { display:flex; gap:6px; overflow-x:auto; padding-block:12px; border-bottom:1px solid var(--line); }
-.study-page button:not(.icon-btn):not(.dictation-button),.study-page select { min-height:44px; border:1px solid var(--line-strong); border-radius:9px; padding:7px 11px; color:var(--ink); background:var(--paper-2); cursor:pointer; }
+.study-page button:not(.icon-btn):not(.dictation-button):not(.chip),.study-page select { min-height:44px; border:1px solid var(--line-strong); border-radius:9px; padding:7px 11px; color:var(--ink); background:var(--paper-2); cursor:pointer; }
 .study-tabs button { white-space:nowrap; }
 .study-page button[aria-pressed="true"],.study-page .study-primary { background:var(--ink)!important; color:var(--paper)!important; }
 .study-page label { display:block; margin-block:12px; }

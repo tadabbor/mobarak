@@ -179,7 +179,7 @@ export default function NavDrawer(props: Props) {
           </section>
           <section className="drawer-tool-section" aria-labelledby="drawer-study-heading">
             <h3 id="drawer-study-heading">{t('ui.2e49f1d53a')}</h3>
-            <StudyEntry className="drawer-tool-row" />
+            <StudyEntry number={currentSurah} className="drawer-tool-row" />
           </section>
           </div>
           <UpdateFooter historyOpen={historyOpen} onHistoryOpenChange={setHistoryOpen}>

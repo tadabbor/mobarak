@@ -22,7 +22,8 @@ import { usePinPress } from './usePinPress'
 
 const searchExamples = ['س 20', 'اسما الحسنی', 'طه 40', 'صبر', 'صفحه 42', 'جزء 30', 'لا تخف', 'سیاق طه:3']
 
-export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogglePin, onRecentSurah, onDestination: navigate, onPick, onClose, start, field, translator, onSearchStateChange, onClearOccurrenceFilter, onReplay, history, onRecordSearch, onToggleHistoryPin, wide = false, docked = false, desktopPaneWidth, onActivate, onBrowse }: {
+export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned, recent, onTogglePin, onRecentSurah, onDestination: navigate, onPick, onClose, start, field, translator, onSearchStateChange, onClearOccurrenceFilter, onReplay, history, onRecordSearch, onToggleHistoryPin, wide = false, docked = false, desktopPaneWidth, onActivate, onBrowse }: {
+  surahListProps?: Pick<React.ComponentProps<typeof SurahNavigationList>, "badge" | "digits">
   wide?: boolean
   docked?: boolean
   desktopPaneWidth: number
@@ -45,7 +46,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
   onReplay?: (state: SearchLinkState) => void
   history?: SearchOperationEntry[]
   onRecordSearch?: (operation: SearchOperation, source: SearchHistorySource) => void
-  onToggleHistoryPin: (id: string) => void
+  onToggleHistoryPin?: (id: string) => void
 }) {
   const [query, setQuery] = useState(start?.query ?? '')
   const [searchActive, setSearchActive] = useState(!!start)
@@ -135,9 +136,11 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
   const value = query.trim()
   const syntax = parseProfessionalQuery(value).status
   const professional = syntax !== 'ordinary'
-  const options = mode === 'text' && !occurrence && !professional
+  const suggestionsForNavigation = mode === 'text' && !occurrence && !professional
     ? destinationSuggestions(meta, value, start?.state?.contextSurah ?? currentSurah, { exactSurahNames: SEARCH_AND_GO_PHASE_3 })
     : []
+  const digits = surahListProps?.digits
+  const options = digits ? suggestionsForNavigation.map(item => ({...item,label:digits(item.label)})) : suggestionsForNavigation
   const letters = /\p{L}/u.test(value)
   const text = professional || (SEARCH_AND_GO_PHASE_2
     ? !!occurrence || letters && (mode !== 'text' || !isExplicitDestinationQuery(value, options))
@@ -308,7 +311,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
           {!empty && <>
             {!text && !options.length && <p role="status" className="search-and-go-no-destination">{t('ui.68f830ec5c')}</p>}
           </>}
-          {browse && <SurahNavigationList meta={meta} currentSurah={currentSurah} query="" showEmpty={false}
+          {browse && <SurahNavigationList {...surahListProps} meta={meta} currentSurah={currentSurah} query="" showEmpty={false}
             onGoSurah={s => onDestination({ kind: 'surah', s })} />}
           {empty && !browse && <section className="search-and-go-empty nice-scroll">
             {!!history?.length ? <>
@@ -325,7 +328,7 @@ export default function SearchAndGo({ meta, currentSurah, pinned, recent, onTogg
                       if (op.type === 'navigation') navigate(op.destination, op.word)
                       else if (state) onReplay?.(state)
                     }, () => {
-                      onToggleHistoryPin(entry.id)
+                      onToggleHistoryPin?.(entry.id)
                       setPinStatus(t(entry.pinned ? 'ui.7c631348f5' : 'ui.4fdcf22559', { p0: label ?? '' }))
                     })}><Icon size={14} aria-hidden="true" /><span>{label}</span></button>
                 </li>

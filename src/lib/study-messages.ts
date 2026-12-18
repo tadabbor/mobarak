@@ -4,6 +4,7 @@ import en from "@/messages/study/en.json";
 import { currentLanguage } from "./i18n";
 import { formatDigits } from "./locale-numbers";
 /** Preview UI is reviewed in Persian/English first; content is never machine-rewritten. */
+export const studyDigits = (n: number | string) => formatDigits(n, "ar");
 export function studyT(
   key: keyof typeof fa,
   values: Record<string, string | number> = {},
@@ -14,7 +15,7 @@ export function studyT(
     messages[key].replace(/\{(\w+)\}/g, (match, name) =>
       Object.hasOwn(values, name) ? String(values[name]) : match,
     ),
-    language,
+    "ar",
   );
 }
 export const studyDirection = () =>

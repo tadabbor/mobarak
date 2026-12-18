@@ -44,7 +44,7 @@ export interface CopiedVerse {
 export const shareVariables = ['surah', 'verses', 'text', 'translation', 'inline', 'basmala', 'link'] as const
 type ShareVariable = typeof shareVariables[number]
 
-export function verseRanges(verses: number[]) {
+function groupedRanges(verses: number[]) {
   const digits = (number: number) => formatDigits(number, currentLanguage())
   const ranges: number[][] = []
   for (const verse of verses) {
@@ -52,7 +52,13 @@ export function verseRanges(verses: number[]) {
     if (previous && verse === previous[1] + 1) previous[1] = verse
     else ranges.push([verse, verse])
   }
-  return ranges.map(([from, to]) => from === to ? digits(from) : `${digits(from)}-${digits(to)}`).join('، ')
+  return ranges.map(([from,to]) => ({
+    from, label: from === to ? digits(from) : `${digits(from)}-${digits(to)}`,
+  }))
+}
+
+export function verseRanges(verses: number[]) {
+  return groupedRanges(verses).map(r => r.label).join('، ')
 }
 
 function verseBody(group: CopiedVerse[], translationOnly=false, withTranslation=false) {
@@ -65,8 +71,12 @@ function verseBody(group: CopiedVerse[], translationOnly=false, withTranslation=
   }).join('')
 }
 
+function rangeUrl(s: number, a: number) {
+  return 'https://mobarak.app' + versePath({s, a, pos:1})
+}
+
 export function verseLinks(surah: number, verses: number[]) {
-  return verses.map(a => 'https://mobarak.app' + versePath({s:surah, a, pos:1})).join('\n')
+  return groupedRanges(verses).map(r => rangeUrl(surah, r.from)).join('\n')
 }
 
 function renderTemplate(template: string, group: CopiedVerse[], address: string, includesOpening: boolean) {
@@ -90,7 +100,7 @@ function renderTemplate(template: string, group: CopiedVerse[], address: string,
 }
 
 /** Formats both clipboard and native-share text without an accidental leading line break. */
-export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS, template?: string): string {
+function renderCopy(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS, template?: string, addressFor?: (s: number, verses: number[]) => string): string {
   const groups: CopiedVerse[][] = []
   for (const verse of verses) {
     if (!quranCopyText(verse.text)) continue
@@ -99,21 +109,52 @@ export function formatVerseCopy(verses: CopiedVerse[], intro?: string, settings:
     else groups.push([verse])
   }
   if (settings.format === 'custom') template ??= settings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE
+  template = template?.replace(/\{surah\}،\s*\{verses\}/g, '{surah} {verses}')
   return groups.map((group, index) => {
-    const address = verseRanges(group.map(v => v.ayah))
+    const numbers = group.map(v => v.ayah)
+    const address = addressFor ? addressFor(group[0].surah, numbers) : verseRanges(numbers)
     const includesOpening = group[0].surah === 1 && group.some(v => v.ayah === 1)
     const prefix = index === 0 && intro && !includesOpening ? quranCopyText(intro) : ''
     if (template !== undefined) {
       const rendered = renderTemplate(template, group, address, includesOpening && (template.includes('{text}') || template.includes('{inline}')))
       return prefix && !template.includes('{basmala}') ? prefix + '\n' + rendered : rendered
     }
-    const fullReference = t(group.length === 1 ? 'copy.verseHeading' : 'copy.versesHeading', { surah: group[0].name, verses: address })
-    const shortReference = t('copy.shortReference', { surah: group[0].name, verses: address })
+    const fullReference = t(group.length === 1 ? 'copy.verseHeading' : 'copy.versesHeading', { surah: group[0].name, verses: address }).replace(group[0].name + '،', group[0].name)
+    const shortReference = t('copy.shortReference', { surah: group[0].name, verses: address }).replace(group[0].name + '،', group[0].name)
     const text = verseBody(group,false,true)
     const body = [prefix, text].filter(Boolean).join(' ')
     if (settings.format === 'full') return `${fullReference} ${body}`
     return `${body} [${shortReference}]`
   }).join(' ')
+}
+
+export function formatVerseCopy(...args: Parameters<typeof renderCopy>) {
+  return renderCopy(...args)
+}
+
+function escapeHtml(text: string) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}
+
+export function verseClipboard(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS) {
+  const pattern = settings.format === 'custom'
+    ? (settings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE).replace(/[ \t]*\{link\}/g, '').trimEnd()
+    : undefined
+  const text = renderCopy(verses, intro, settings, pattern)
+  // Keep markers distinct from all literal text, including user templates.
+  let marker = '\uE000'
+  while (text.includes(marker)) marker += '\uE000'
+  const links: {label:string; href:string}[] = []
+  const marked = renderCopy(verses, intro, settings, pattern, (s, numbers) =>
+    groupedRanges(numbers).map(({from,label}) => {
+      const index = links.push({label, href:rangeUrl(s, from)}) - 1
+      return marker + index + marker
+    }).join('، '))
+  const parts = marked.split(new RegExp(marker + '(\\d+)' + marker, 'g'))
+    .map((value,i) => i % 2 ? links[Number(value)] : value)
+  const html = parts.map(part => typeof part === 'string' ? escapeHtml(part)
+    : `<a href="${part.href}">${escapeHtml(part.label)}</a>`).join('').replace(/\r?\n/g, '<br>')
+  return {text, parts, html: `<div dir="auto" style="white-space:pre-wrap">${html}</div>`}
 }
 
 export interface SelectionRect { left: number; top: number; right: number; bottom: number }

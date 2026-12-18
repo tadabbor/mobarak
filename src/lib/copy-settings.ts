@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 export const COPY_SETTINGS_KEY = 'mubarak.copy-format.v1'
 export type CopyFormat = 'full' | 'compact' | 'custom'
-export const DEFAULT_SHARE_TEMPLATE = '{basmala}\n{text} {translation}\n[{surah}، {verses}] {link}'
+export const DEFAULT_SHARE_TEMPLATE = '{basmala}\n{text} {translation}\n[{surah} {verses}]'
 export type CopySettings = {
   format: CopyFormat
   shareTemplate?: string

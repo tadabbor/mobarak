@@ -2,7 +2,7 @@
 
 import { useEffect, type RefObject } from 'react'
 import { cachedTranslations, loadTrans, type Meta, type Translator } from '@/lib/quran'
-import { formatVerseCopy, quranCopyText, mergeSelectionRects, type CopiedVerse, type SelectionRect } from '@/lib/verse-copy'
+import { verseClipboard, quranCopyText, mergeSelectionRects, type CopiedVerse, type SelectionRect } from '@/lib/verse-copy'
 import { needsTranslation, readCopySettings } from '@/lib/copy-settings'
 
 function intersection(range: Range, element: Element): Range | null {
@@ -95,7 +95,7 @@ export default function QuranClipboard({ root, meta, translator }: { translator:
       if (!verses.length) return
       const settings = readCopySettings()
       const translate = needsTranslation(settings)
-      const render = () => formatVerseCopy(translate ? verses.map(v => ({
+      const render = () => verseClipboard(translate ? verses.map(v => ({
         ...v, translation: cachedTranslations(v.surah, translator)?.[v.ayah]?.[translator],
       })) : verses, undefined, settings)
       if (translate && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
@@ -103,16 +103,20 @@ export default function QuranClipboard({ root, meta, translator }: { translator:
         if (missing.length) {
           // Claim the user gesture now, even when a mushaf translation is still loading.
           const payload = Promise.allSettled(missing.map(n => loadTrans(n, translator)))
-            .then(() => new Blob([render()], {type:'text/plain'}))
-          void navigator.clipboard.write([new ClipboardItem({'text/plain':payload})])
-            .catch(() => navigator.clipboard.writeText(render()).catch(() => {}))
+            .then(render)
+          void navigator.clipboard.write([new ClipboardItem({
+            'text/plain':payload.then(v => new Blob([v.text], {type:'text/plain'})),
+            'text/html':payload.then(v => new Blob([v.html], {type:'text/html'})),
+          })])
+            .catch(() => navigator.clipboard.writeText(render().text).catch(() => {}))
           event.preventDefault()
           return
         }
       }
-      const text = render()
+      const {text,html} = render()
       if (!text) return
       event.clipboardData.setData('text/plain', text)
+      event.clipboardData.setData('text/html', html)
       event.preventDefault()
     }
     reader.addEventListener('copy', copy)

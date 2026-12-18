@@ -91,3 +91,42 @@ test("reader typography and jump by number or phrase", async ({ page }) => {
   await expect(hit).toHaveAttribute("data-ayah", "2");
   await expect(hit).toBeInViewport();
 });
+test("pinch controls text size and floating heading acts at the tapped word", async ({
+  page,
+}) => {
+  await page.goto("/study/taha?s=1");
+  const paper = page.locator(".study-paper");
+  const word = paper.locator(".verse-word").nth(5);
+  await word.click();
+  await page
+    .locator(".study-floating")
+    .getByRole("button", { name: "عنوان بخش" })
+    .click();
+  await page.keyboard.insertText("بخش من");
+  await expect(paper.locator("h2")).toHaveText("بخش من");
+  await paper.evaluate((el) => {
+    const send = (type, d) =>
+      el.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          touches: d
+            ? [0, d].map(
+                (x, i) =>
+                  new Touch({
+                    target: el,
+                    identifier: i,
+                    clientX: 80 + x,
+                    clientY: 400,
+                  }),
+              )
+            : [],
+        }),
+      );
+    send("touchstart", 100);
+    send("touchmove", 150);
+    send("touchend", 0);
+  });
+  await expect(paper.locator(".tiptap")).toHaveCSS("font-size", "33px");
+  await page.reload();
+  await expect(paper.locator(".tiptap")).toHaveCSS("font-size", "33px");
+});

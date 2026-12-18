@@ -25,8 +25,12 @@ import { studyDocument } from "@/lib/study-document";
 import type { SurahData } from "@/lib/quran";
 import "./study-paper.css";
 import StudyJump from "./StudyJump";
-import { readStored } from "@/lib/reader-storage";
-import { initialReaderScales, readerFontSize } from "@/lib/reader-settings";
+import { readStored, writeStored } from "@/lib/reader-storage";
+import {
+  clampScale,
+  initialReaderScales,
+  readerFontSize,
+} from "@/lib/reader-settings";
 import { structure, intact, insertBlock } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
@@ -104,6 +108,30 @@ export default function StudyPaper({
 }) {
   const [hide, setHide] = useState(false);
   const host = useRef<HTMLDivElement>(null);
+  const [popup, place] = useState<{ left: number; top: number } | null>(null);
+  const scale = useRef(1);
+  const pinch = useRef<{
+    distance: number;
+    start: number;
+    anchor: Element | null;
+    y: number;
+  } | null>(null);
+  const distance = (t: React.TouchList) =>
+    Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  useEffect(() => {
+    const dismiss = () => place(null);
+    const outside = (event: PointerEvent) => {
+      if (!(event.target as HTMLElement).closest(".study-floating")) dismiss();
+    };
+    window.addEventListener("scroll", dismiss);
+    window.addEventListener("resize", dismiss);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      window.removeEventListener("scroll", dismiss);
+      window.removeEventListener("resize", dismiss);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, []);
   const instance = useRef<Editor | null>(null);
   const [status, setStatus] = useState<
     "saved" | "storageError" | "failed" | "unchanged"
@@ -115,9 +143,12 @@ export default function StudyPaper({
       readStored("mushaf.scale", 1),
       readStored("mushaf.scales.v1", null),
     );
+    const stored = readStored("mushaf.study.scale.v1", scales.flow);
+    scale.current =
+      typeof stored === "number" ? clampScale(stored) : scales.flow;
     host.current?.style.setProperty(
       "--study-font",
-      readerFontSize(scales.flow) + "px",
+      readerFontSize(scale.current) + "px",
     );
     const { doc: original, words } = studyDocument(data);
     try {
@@ -212,41 +243,130 @@ export default function StudyPaper({
           }}
         />
 
-        {controls.map(([name, Icon, act]) => (
-          <button
-            key={name}
-            type="button"
-            title={st(name)}
-            aria-label={st(name)}
-            disabled={
-              table ? name === "grid" : name === "row" || name === "removeGrid"
-            }
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              const editor = instance.current;
-              if (editor) {
-                editor.commands.focus();
-                act(editor);
+        <div className="study-actions-row">
+          {controls.map(([name, Icon, act]) => (
+            <button
+              key={name}
+              type="button"
+              title={st(name)}
+              aria-label={st(name)}
+              disabled={
+                table
+                  ? name === "grid"
+                  : name === "row" || name === "removeGrid"
               }
-            }}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                const editor = instance.current;
+                if (editor) {
+                  editor.commands.focus();
+                  act(editor);
+                }
+              }}
+            >
+              <Icon size={18} />
+            </button>
+          ))}
+          <button
+            title={st(hide ? "showNotes" : "hideNotes")}
+            aria-label={st(hide ? "showNotes" : "hideNotes")}
+            onClick={() => setHide(!hide)}
           >
-            <Icon size={18} />
+            {hide ? <Eye /> : <EyeOff />}
           </button>
-        ))}
-        <button
-          title={st(hide ? "showNotes" : "hideNotes")}
-          aria-label={st(hide ? "showNotes" : "hideNotes")}
-          onClick={() => setHide(!hide)}
-        >
-          {hide ? <Eye /> : <EyeOff />}
-        </button>
+        </div>
         <span role="status">{st(status)}</span>
       </div>
       <div
         ref={host}
+        onTouchStart={(event) => {
+          const t = event.touches;
+          if (t.length !== 2) return;
+          const anchor =
+            document
+              .elementFromPoint(
+                (t[0].clientX + t[1].clientX) / 2,
+                (t[0].clientY + t[1].clientY) / 2,
+              )
+              ?.closest(".verse-word") ?? null;
+          pinch.current = {
+            distance: Math.max(distance(t), 1),
+            start: scale.current,
+            anchor,
+            y: anchor?.getBoundingClientRect().top ?? 0,
+          };
+          place(null);
+        }}
+        onTouchMove={(event) => {
+          const gesture = pinch.current;
+          if (!gesture || event.touches.length !== 2) return;
+          const next = clampScale(
+            (gesture.start * distance(event.touches)) / gesture.distance,
+          );
+          if (next === scale.current) return;
+          scale.current = next;
+          event.currentTarget.style.setProperty(
+            "--study-font",
+            readerFontSize(next) + "px",
+          );
+          if (gesture.anchor)
+            window.scrollBy(
+              0,
+              gesture.anchor.getBoundingClientRect().top - gesture.y,
+            );
+        }}
+        onTouchEnd={() => {
+          if (pinch.current)
+            writeStored("mushaf.study.scale.v1", scale.current);
+          pinch.current = null;
+        }}
+        onTouchCancel={() => {
+          pinch.current = null;
+        }}
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest(".verse-word")) return;
+          const limit =
+            document.querySelector(".paper-tools")?.getBoundingClientRect()
+              .bottom ?? 0;
+          place({
+            left: Math.max(8, Math.min(innerWidth - 240, event.clientX - 116)),
+            top:
+              event.clientY > limit + 90
+                ? event.clientY - 84
+                : event.clientY + 32,
+          });
+        }}
         className={"study-paper font-quran" + (hide ? " hide-notes" : "")}
         dir="rtl"
       />
+      {popup && (
+        <div className="study-floating" style={popup}>
+          {controls
+            .filter(([key]) =>
+              ["chapter", "section", "addNote", "deeper", "shallower"].includes(
+                key,
+              ),
+            )
+            .map(([key, Icon, action]) => (
+              <button
+                type="button"
+                key={key}
+                aria-label={st(key)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const editor = instance.current;
+                  if (editor) {
+                    if (key === "addNote") setHide(false);
+                    action(editor);
+                  }
+                  place(null);
+                }}
+              >
+                <Icon size={18} />
+              </button>
+            ))}
+        </div>
+      )}
     </>
   );
 }

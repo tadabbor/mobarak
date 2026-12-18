@@ -24,6 +24,9 @@ import { studyT as st } from "@/lib/study-messages";
 import { studyDocument } from "@/lib/study-document";
 import type { SurahData } from "@/lib/quran";
 import "./study-paper.css";
+import StudyJump from "./StudyJump";
+import { readStored } from "@/lib/reader-storage";
+import { initialReaderScales, readerFontSize } from "@/lib/reader-settings";
 import { structure, intact, insertBlock } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
@@ -108,6 +111,14 @@ export default function StudyPaper({
   const [table, setTable] = useState(false);
   const notify = useEffectEvent(onChange);
   useEffect(() => {
+    const scales = initialReaderScales(
+      readStored("mushaf.scale", 1),
+      readStored("mushaf.scales.v1", null),
+    );
+    host.current?.style.setProperty(
+      "--study-font",
+      readerFontSize(scales.flow) + "px",
+    );
     const { doc: original, words } = studyDocument(data);
     try {
       const saved = localStorage.getItem(storageKey);
@@ -168,6 +179,39 @@ export default function StudyPaper({
     <>
       <p>{st("hint")}</p>
       <div className="paper-tools">
+        <StudyJump
+          data={data}
+          jump={(ayah) => {
+            const editor = instance.current;
+            if (!editor) return;
+            const root = editor.view.dom;
+            root
+              .querySelectorAll("[data-found]")
+              .forEach((el) => el.removeAttribute("data-found"));
+            if (!ayah) return;
+            const selector = '[data-ayah="' + ayah + '"]';
+            const target = root.querySelector(selector);
+            if (target?.closest(".folded-section")) {
+              const stack = new Map<number, number>();
+              const tr = editor.state.tr;
+              const limit = editor.view.posAtDOM(target, 0);
+              tr.doc.forEach((node, pos) => {
+                if (pos >= limit || node.type.name !== "heading") return;
+                for (const level of stack.keys())
+                  if (level >= node.attrs.level) stack.delete(level);
+                if (node.attrs.folded) stack.set(node.attrs.level, pos);
+              });
+              for (const pos of stack.values())
+                tr.setNodeAttribute(pos, "folded", false);
+              editor.view.dispatch(tr);
+            }
+            root
+              .querySelectorAll(selector)
+              .forEach((el) => el.setAttribute("data-found", ""));
+            root.querySelector(selector)?.scrollIntoView({ block: "center" });
+          }}
+        />
+
         {controls.map(([name, Icon, act]) => (
           <button
             key={name}

@@ -1,3 +1,7 @@
+import { quranDisplayText } from "@/lib/quran-display";
+import { displayWordText } from "@/lib/word-parts";
+import { toFa } from "@/lib/quran";
+import type { studyDocument } from "@/lib/study-document";
 import { Extension, Node, type Editor } from "@tiptap/core";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import type { Node as DocNode } from "@tiptap/pm/model";
@@ -23,7 +27,7 @@ export function intact(doc: DocNode, count: number) {
   return valid && index === count;
 }
 
-export function structure(words: string[]) {
+export function structure(words: ReturnType<typeof studyDocument>["words"]) {
   const word = Node.create({
     name: "verseWord",
     inline: true,
@@ -31,12 +35,38 @@ export function structure(words: string[]) {
     atom: true,
     selectable: false,
     addAttributes: () => ({ index: { default: null } }),
-    renderHTML: ({ node }) => [
-      "span",
-      { class: "verse-word", contenteditable: "false", lang: "ar" },
-      words[node.attrs.index] + " ",
-    ],
-    renderText: ({ node }) => words[node.attrs.index] + " ",
+    renderHTML: ({ node }) => {
+      const { word, ayah } = words[node.attrs.index];
+      const attrs = {
+        class: "verse-word",
+        contenteditable: "false",
+        lang: "ar",
+        "data-ayah": ayah,
+      };
+      return word
+        ? [
+            "span",
+            attrs,
+            [
+              "span",
+              { class: "quran-word" },
+              quranDisplayText(displayWordText(word)),
+            ],
+            " ",
+          ]
+        : [
+            "span",
+            attrs,
+            ["span", { class: "ayah-marker" }, ["span", {}, toFa(ayah)]],
+            " ",
+          ];
+    },
+    renderText: ({ node }) => {
+      const { word, ayah } = words[node.attrs.index];
+      return (
+        (word ? quranDisplayText(displayWordText(word)) : toFa(ayah)) + " "
+      );
+    },
   });
   const note = Node.create({
     name: "studyNote",

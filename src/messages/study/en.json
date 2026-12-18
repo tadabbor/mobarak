@@ -87,5 +87,9 @@
   "hideNotes": "Hide notes",
   "showNotes": "Show notes",
   "fold": "Collapse",
-  "unfold": "Expand"
+  "unfold": "Expand",
+  "jump": "Verse number or phrase in this surah",
+  "previousHit": "Previous match",
+  "nextHit": "Next match",
+  "noHit": "No matches"
 }

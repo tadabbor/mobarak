@@ -6,7 +6,7 @@ test("personal text, structure and progress follow the selected surah", async ({
   const editor = page.locator(".study-paper .tiptap");
   const choose = page.locator("header select");
   await expect(choose.locator("option")).toHaveCount(114);
-  await expect(editor).toContainText("﴿٧﴾");
+  await expect(editor.locator(".ayah-marker")).toHaveCount(7);
   await editor.click();
   await page.keyboard.press("Control+End");
   await page.keyboard.press("Enter");
@@ -16,7 +16,7 @@ test("personal text, structure and progress follow the selected surah", async ({
   await page.getByTitle("جدول شرط و جواب").click();
   await expect(editor.locator("td")).toHaveCount(6);
   await choose.selectOption("114");
-  await expect(editor).toContainText("﴿٦﴾");
+  await expect(editor.locator(".ayah-marker")).toHaveCount(6);
   await expect(editor).not.toContainText("شرط");
   await page.reload();
   await expect(choose.locator('option[value="1"]')).toContainText("✅");
@@ -32,9 +32,9 @@ test("split a verse and format the new paragraph", async ({ page }) => {
   await editor.locator(".verse-word").nth(1).click();
   await page.keyboard.press("Enter");
   await page.getByTitle("فهرست نشانه‌دار").click();
-  await expect(editor.locator("ul li")).toContainText("﴿١﴾");
+  await expect(editor.locator("ul li .ayah-marker").first()).toHaveText("۱");
   await page.getByTitle("فهرست شماره‌دار").click();
-  await expect(editor.locator("ol li")).toContainText("﴿١﴾");
+  await expect(editor.locator("ol li .ayah-marker").first()).toHaveText("۱");
 });
 
 test("verse lock, nested headings and collapsible notes", async ({ page }) => {
@@ -71,4 +71,23 @@ test("verse lock, nested headings and collapsible notes", async ({ page }) => {
   await page.reload();
   await expect(editor.locator("aside")).toContainText("توضیح من");
   expect(await words.allTextContents()).toEqual(original);
+});
+
+test("reader typography and jump by number or phrase", async ({ page }) => {
+  await page.goto("/study/taha?s=2");
+  const search = page.getByRole("searchbox");
+  await search.fill("۲۵۵");
+  const hit = page.locator(".verse-word[data-found]").first();
+  await expect(hit).toHaveAttribute("data-ayah", "255");
+  await expect(hit).toBeInViewport();
+  const paragraph = page.locator(".study-paper p").first();
+  await expect(paragraph).toHaveCSS("text-align", "justify");
+  await expect(paragraph).toHaveCSS("font-size", "22px");
+  await expect(paragraph).toHaveCSS("line-height", "45.1px");
+  await expect(page.locator(".study-paper")).not.toContainText(
+    /[\u06D6-\u06DC\u06DE\u06E9\u06DF\u06E3\u06EB\u06E2\u06ED]/,
+  );
+  await search.fill("لا ريب فيه");
+  await expect(hit).toHaveAttribute("data-ayah", "2");
+  await expect(hit).toBeInViewport();
 });

@@ -14,19 +14,12 @@ test("all surahs keep every word in order with breaks only at context starts", a
       getSourceSurahContexts(n)?.ranges.length || 1,
     );
     expect(
-      paragraphs
-        .flatMap((p) => p.content.map((w) => words[w.attrs.index]))
-        .join(" "),
-    ).toBe(
-      s.v
-        .map(
-          (v) =>
-            v.w.map((w) => w.t).join(" ") +
-            " ﴿" +
-            String(v.n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]) +
-            "﴾",
-        )
-        .join(" "),
+      paragraphs.flatMap((p) => p.content.map((w) => words[w.attrs.index])),
+    ).toEqual(
+      s.v.flatMap((v) => [
+        ...v.w.map((word) => ({ ayah: v.n, word })),
+        { ayah: v.n },
+      ]),
     );
   }
 });

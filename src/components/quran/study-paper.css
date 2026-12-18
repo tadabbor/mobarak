@@ -1,14 +1,19 @@
 .paper-tools {
-  position: sticky;
-  top: 0;
-  z-index: 3;
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  max-width: 900px;
+  margin-inline: auto;
+  padding-inline: 8px;
+  z-index: 7;
   background: var(--paper);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   align-items: center;
   padding-block: 8px;
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
 }
 .paper-tools button:disabled {
   opacity: 0.4;
@@ -127,20 +132,6 @@
   background: var(--word-hover);
   box-shadow: 0 2px var(--gold-deep);
 }
-.study-jump {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-.study-jump input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--paper-2);
-}
 .study-paper {
   touch-action: pan-y;
 }
@@ -150,23 +141,6 @@
   overflow-x: auto;
   width: 100%;
 }
-.study-floating {
-  position: fixed;
-  z-index: 6;
-  display: flex;
-  gap: 3px;
-  padding: 5px;
-  background: var(--paper);
-  border-radius: 13px;
-  border: 1px solid var(--line);
-  box-shadow: 0 4px 18px #0003;
-}
-.study-floating button {
-  width: 41px;
-}
-.study-floating button:nth-child(n + 4) svg {
-  transform: scaleX(-1);
-}
 .study-navigation {
   position: sticky;
   top: 0;
@@ -174,25 +148,63 @@
   background: var(--paper);
 }
 .study-navigation .study-header {
-  height: 50px;
+  min-height: 50px;
   gap: 6px;
 }
 .study-navigation .study-header h1 {
   font-size: clamp(13px, 4vw, 18px);
 }
-.study-navigation .study-pins {
-  height: 38px;
-  overflow: auto;
-}
-.study-navigation .drawer-recent-shortcuts {
-  padding: 3px 0;
-}
-.study-navigation ~ .paper-tools {
-  top: 50px;
-}
-.study-navigation:has(.study-pins) ~ .paper-tools {
-  top: 88px;
-}
 .study-paper :is(ol, ul).personal-note {
   padding-inline-start: 2.5em;
+}
+
+.study-navigation .study-header .quick-surah-search {
+  flex: 1;
+  min-width: 0;
+}
+.study-navigation .study-header > div:has(h1) {
+  flex: 0 0 auto;
+  margin-inline-end: auto;
+}
+.study-paper .verse-word[data-quick-search-match] {
+  background: var(--word-selected);
+}
+.study-paper .verse-word[data-quick-search-match="active"] {
+  background: var(--word-root);
+}
+.study-paper .tiptap {
+  scroll-padding-bottom: 96px;
+}
+.paper-tools .study-actions-row button {
+  flex-shrink: 0;
+}
+.study-desk {
+  max-width: 900px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: env(safe-area-inset-top) 16px 96px;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    14px/1.9 Vazirmatn,
+    sans-serif;
+}
+.study-desk :is(.study-actions-row, .study-tabs) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.study-desk .study-tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.study-desk .study-actions-row button:active {
+  background: var(--word-selected);
 }

@@ -1,4 +1,15 @@
 const { test, expect } = require("@playwright/test");
+async function quick(page, query) {
+  await page.locator(".reader-quick-search-trigger").click();
+  const input = page.locator(".quick-surah-search input[type=search]");
+  await input.fill(query);
+  if (/^[٠-٩۰-۹]+$/.test(query))
+    await page
+      .locator(".quick-destination-chips button")
+      .filter({ hasText: "آیه" })
+      .first()
+      .click();
+}
 test("personal text, structure and progress follow the selected surah", async ({
   page,
 }) => {
@@ -78,8 +89,7 @@ test("verse lock, nested headings and collapsible notes", async ({ page }) => {
 
 test("reader typography and jump by number or phrase", async ({ page }) => {
   await page.goto("/study/taha?s=2");
-  const search = page.getByRole("searchbox");
-  await search.fill("۲۵۵");
+  await quick(page, "۲۵۵");
   const hit = page.locator(".verse-word[data-found]").first();
   await expect(hit).toHaveAttribute("data-ayah", "255");
   await expect(hit).toBeInViewport();
@@ -90,11 +100,11 @@ test("reader typography and jump by number or phrase", async ({ page }) => {
   await expect(page.locator(".study-paper")).not.toContainText(
     /[\u06D6-\u06DC\u06DE\u06E9\u06DF\u06E3\u06EB\u06E2\u06ED]/,
   );
-  await search.fill("لا ريب فيه");
+  await quick(page, "لا ريب فيه");
   await expect(hit).toHaveAttribute("data-ayah", "2");
   await expect(hit).toBeInViewport();
 });
-test("pinch controls text size and floating heading acts at the tapped word", async ({
+test("pinch controls text size and bottom toolbar heading acts at the tapped word", async ({
   page,
 }) => {
   await page.goto("/study/taha?s=1");
@@ -102,7 +112,7 @@ test("pinch controls text size and floating heading acts at the tapped word", as
   const word = paper.locator(".verse-word").nth(5);
   await word.click();
   await page
-    .locator(".study-floating")
+    .locator(".study-actions-row")
     .getByRole("button", { name: "عنوان بخش" })
     .click();
   await page.keyboard.insertText("بخش من");
@@ -139,13 +149,19 @@ test("resume Hajj from the notebook entry and reuse pinned surah chips", async (
 }) => {
   await page.goto("/study/taha?s=22");
   const go = page.locator("[data-study-go]");
-  await expect(go).toContainText("٢٢");
-  await page.locator("header button[aria-pressed]").click();
-  await page.getByRole("searchbox").fill("٥٥");
+  await expect(go).toHaveText("حج");
+  await go.click();
+  await page
+    .locator("[data-search-and-go] .drawer-recent-shortcuts:not([inert]) .chip")
+    .filter({ hasText: "حج" })
+    .first()
+    .click({ delay: 700 });
+  await page.keyboard.press("Escape");
+  await quick(page, "٥٥");
   const verse = page.locator('.verse-word[data-ayah="55"]').first();
   await expect(verse).toBeInViewport();
   await page.goto("/study/taha?fallback=1");
-  await expect(go).toContainText("٢٢");
+  await expect(go).toHaveText("حج");
   await expect(verse).toBeInViewport();
   await go.click();
   await expect(
@@ -153,8 +169,9 @@ test("resume Hajj from the notebook entry and reuse pinned surah chips", async (
   ).toBeVisible();
   await page.locator('[data-surah-row="1"]').click();
   await expect(go).toContainText("فاتحه");
-  await page.locator(".study-pins .chip[data-pinned]").first().click();
-  await expect(go).toContainText("٢٢");
+  await go.click();
+  await page.locator("[data-search-and-go] .chip[data-pinned]").first().click();
+  await expect(go).toHaveText("حج");
   await expect(verse).toBeInViewport();
 });
 
@@ -189,7 +206,7 @@ test("a jump during font loading takes precedence over the saved position", asyn
     Object.defineProperty(document.fonts, "ready", { value: ready });
   });
   await page.goto("/study/taha?s=22");
-  await page.getByRole("searchbox").fill("٥٥");
+  await quick(page, "٥٥");
   const verse = page.locator('.verse-word[data-ayah="55"]').first();
   await expect(verse).toBeInViewport();
   await page.evaluate(() => window.finishFonts());
@@ -262,4 +279,39 @@ test("heading commands convert the entire current line, including inside notes",
     "data-heading-number",
     "۱",
   );
+});
+
+test("one bottom bar follows the keyboard, with help and the reader search settings", async ({
+  page,
+}) => {
+  await page.goto("/study/taha?s=1");
+  const bar = page.locator(".paper-tools");
+  await expect(bar).toHaveCount(1);
+  await expect(page.locator(".study-floating,.study-pins")).toHaveCount(0);
+  await expect(page.getByText(/واژه‌های قرآن قفل/)).toHaveCount(0);
+  await page.getByRole("button", { name: "راهنمای دفتر مطالعه" }).click();
+  await expect(page.getByText(/واژه‌های قرآن قفل/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, "height", {
+      value: innerHeight - 260,
+      configurable: true,
+    });
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await expect(bar).toHaveCSS("bottom", "260px");
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await expect(bar).toHaveCSS("bottom", "0px");
+  await page.locator(".reader-quick-search-trigger").click();
+  await expect(page.locator(".quick-search-mode button")).toHaveCount(3);
+  await expect(page.locator(".quick-search-scope button")).toHaveCount(2);
+  await page.locator(".quick-search-scope button").last().click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("mushaf.quick-search-scope")),
+    )
+    .toBe('"quran"');
 });

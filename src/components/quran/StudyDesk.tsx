@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { loadMeta, loadSurah, type Meta, type SurahData } from "@/lib/quran";
 import { useUiLanguage } from "@/lib/i18n";
 import {
@@ -11,7 +11,17 @@ import { useStudyWorkspace } from "@/lib/study-store";
 import StudyNotebook from "./StudyNotebook";
 import StudyPaper from "./StudyPaper";
 import SearchAndGo from "./SearchAndGo";
-import SurahShortcuts from "./SurahShortcuts";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import QuickSurahSearch from "./QuickSurahSearch";
+import QuranSearch from "./QuranSearch";
+import { QuickSearchIcon } from "./ReaderSearchIcon";
+import { useReaderDesktop } from "./useReaderDesktop";
+import { useSearchNavigation } from "./useSearchNavigation";
+import type { Destination } from "@/lib/navigation";
 import { readStored, writeStored } from "@/lib/reader-storage";
 import {
   rememberSurah,
@@ -19,7 +29,7 @@ import {
   resolveInitialTranslator,
 } from "@/lib/reader-settings";
 import { t } from "@/lib/i18n";
-import { ArrowRight, Pin, PinOff } from "lucide-react";
+import { ArrowRight, ChevronDown, Info } from "lucide-react";
 
 const key = (n: number) => "mushaf.study.document.v1." + n;
 export default function StudyDesk() {
@@ -32,8 +42,32 @@ export default function StudyDesk() {
   const [recent, setRecent] = useState<number[]>(() =>
     readStored("mushaf.recent-surahs", []),
   );
-  const [browse, setBrowse] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
+  const [translator, setTranslator] = useState(() =>
+    resolveInitialTranslator(
+      readStored("mushaf.tr", "s"),
+      readStored("mushaf.safavi-default.v1", false),
+    ),
+  );
+  const desktop = useReaderDesktop();
+  const search = useSearchNavigation({
+    onReveal: go,
+    onTranslator: setTranslator,
+    operationMeta: meta ?? null,
+  });
+  const [results, setResults] = useState<HTMLDivElement | null>(null);
+  const [options, setOptions] = useState<HTMLDivElement | null>(null);
+  function navigate(d: Destination) {
+    search.setQuickOpen(false);
+    search.close();
+    if (d.kind === "page") {
+      const first = meta?.pages[d.p - 1]?.[0];
+      if (first) go(first.s, first.f);
+    } else
+      go(
+        d.s,
+        d.kind === "verse" ? d.a : d.kind === "context" ? d.from : undefined,
+      );
+  }
   const [destination, setDestination] = useState<{ ayah?: number }>({});
   function pin(n: number) {
     const next = togglePinnedSurah(pinned, n);
@@ -41,8 +75,8 @@ export default function StudyDesk() {
     writeStored("mushaf.pinned-surahs", next);
   }
   function go(n: number, ayah?: number) {
-    setBrowse(false);
-    history.replaceState(history.state, "", "?s=" + n);
+    search.setSearchAndGoOpen(false);
+    if (n !== number) history.replaceState(history.state, "", "?s=" + n);
     select(n);
     setDestination({ ayah });
     fail(false);
@@ -119,79 +153,133 @@ export default function StudyDesk() {
       work.overview.trim() ||
       work.contexts.some((c) => c.body.trim() || c.title.trim()));
   return (
-    <main className="study-page" dir={studyDirection()}>
+    <main className="study-desk" dir={studyDirection()}>
       <div className="study-navigation">
-        <header className="study-header">
-          <a
-            className="icon-btn"
-            aria-label={st("back")}
-            href={
-              process.env.NEXT_PUBLIC_DESKTOP === "1"
-                ? `/?s=${number}`
-                : `/s/${number}`
-            }
-          >
-            <ArrowRight />
-          </a>
-          <div>
-            <h1>{st("entry")}</h1>
-          </div>
-          {meta && (
+        <header dir="rtl" className="study-header reader-toolbar relative z-10">
+          {(!search.quickOpen || desktop) && (
             <>
-              <button
-                type="button"
-                data-study-go
-                aria-haspopup="dialog"
-                aria-expanded={browse}
-                onClick={() => setBrowse(true)}
-              >
-                {t("ui.f06ccf3d9b")} ۔ {studyDigits(number)}{" "}
-                {meta.surahs[number - 1].fa}
-              </button>
-              <button
+              <a
                 className="icon-btn"
-                type="button"
-                aria-label={st(pinned.includes(number) ? "unpin" : "pin")}
-                aria-pressed={pinned.includes(number)}
-                onClick={() => pin(number)}
+                aria-label={st("back")}
+                href={
+                  process.env.NEXT_PUBLIC_DESKTOP === "1"
+                    ? `/?s=${number}`
+                    : `/s/${number}`
+                }
               >
-                {pinned.includes(number) ? (
-                  <PinOff size={18} />
-                ) : (
-                  <Pin size={18} />
-                )}
-              </button>
+                <ArrowRight />
+              </a>
+              <div>
+                <h1>{st("entry")}</h1>
+              </div>
+              {meta && (
+                <button
+                  type="button"
+                  data-study-go
+                  className="reader-surah-link"
+                  aria-haspopup="dialog"
+                  aria-expanded={search.searchAndGoOpen}
+                  onClick={() => search.showUnified(null)}
+                >
+                  {meta.surahs[number - 1].fa}
+                  <ChevronDown size={16} />
+                </button>
+              )}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="icon-btn" aria-label={st("help")}>
+                    <Info size={18} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  dir={studyDirection()}
+                  className="text-sm leading-7"
+                >
+                  {st("hint")}
+                </PopoverContent>
+              </Popover>
             </>
           )}
+          {meta &&
+            (search.quickOpen || desktop ? (
+              <QuickSurahSearch
+                active={search.quickOpen}
+                onActivate={search.openQuick}
+                meta={meta}
+                optionsBar={options}
+                resultsBar={results}
+                onNavigate={navigate}
+                surah={meta.surahs[number - 1]}
+                onClose={() => search.setQuickOpen(false)}
+                scope={search.quickScope}
+                onScopeChange={search.changeQuickScope}
+                onHighlights={search.setQuickHighlights}
+                onPick={(s, a) => go(s, a)}
+                onAdvanced={search.advance}
+              />
+            ) : (
+              <button
+                className="icon-btn reader-quick-search-trigger"
+                aria-label={t("ui.cd32ebbeba")}
+                title={t("quickSearch.tooltip")}
+                onClick={search.openQuick}
+              >
+                <QuickSearchIcon />
+              </button>
+            ))}
         </header>
-        {meta && pinned.length > 0 && (
-          <div className="study-pins">
-            <SurahShortcuts
-              meta={meta}
-              pinned={pinned}
-              recent={[]}
-              onTogglePin={pin}
-              onGo={(n) => go(n)}
-            />
+        {desktop && (
+          <div dir="rtl" className="reader-quick-options" ref={setOptions} />
+        )}
+        {search.quickOpen && (
+          <div
+            className="reader-search-band reader-search-width quick-search-return"
+            dir="rtl"
+          >
+            <div className="quick-search-results-slot" ref={setResults} />
           </div>
         )}
       </div>
-      {meta && browse && (
+      {meta && search.advancedOpen && (
+        <QuranSearch
+          onNavigate={navigate}
+          initialSearch={search.start}
+          translator={translator}
+          open
+          onOpenChange={search.setAdvancedOpen}
+          meta={meta}
+          currentSurah={number}
+          onPick={(s, a) => {
+            search.close();
+            search.setQuickOpen(false);
+            go(s, a);
+          }}
+        />
+      )}
+      {meta && search.searchAndGoOpen && (
         <SearchAndGo
           meta={meta}
           currentSurah={number}
-          field={field}
+          field={search.searchAndGoInput}
           desktopPaneWidth={420}
           pinned={pinned}
           recent={recent}
           onTogglePin={pin}
           onRecentSurah={(n) => go(n)}
-          onClose={() => setBrowse(false)}
-          start={null}
-          translator={resolveInitialTranslator(
-            readStored("mushaf.tr", "s"),
-            readStored("mushaf.safavi-default.v1", false),
-          )}
+          onClose={() => search.setSearchAndGoOpen(false)}
+          key={search.unifiedRevision}
+          start={search.unifiedStart}
+          translator={translator}
+          history={search.operations}
+          onToggleHistoryPin={search.toggleHistoryPin}
+          onRecordSearch={search.recordOperation}
+          onReplay={(state) =>
+            search.showUnified({
+              state,
+              query: state.query,
+              position: { scrollTop: 0, visible: 20 },
+            })
+          }
           surahListProps={{
             digits: studyDigits,
             badge: (n) =>
@@ -200,20 +288,7 @@ export default function StudyDesk() {
               ) : null,
           }}
           onPick={(s, a) => go(s, a)}
-          onDestination={(d) => {
-            if (d.kind === "page") {
-              const first = meta.pages[d.p - 1]?.[0];
-              if (first) go(first.s, first.f);
-            } else
-              go(
-                d.s,
-                d.kind === "verse"
-                  ? d.a
-                  : d.kind === "context"
-                    ? d.from
-                    : undefined,
-              );
-          }}
+          onDestination={navigate}
         />
       )}
       {number === 20 && (
@@ -230,6 +305,7 @@ export default function StudyDesk() {
           key={number}
           data={data}
           destination={destination}
+          highlights={search.quickOpen ? search.quickHighlights : null}
           storageKey={key(number)}
           onChange={(done) =>
             mark((old) => {

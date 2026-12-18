@@ -178,3 +178,28 @@ test("shared Go accepts a surah name and Arabic verse digits", async ({
     page.locator(".verse-word[data-found]").first(),
   ).toBeInViewport();
 });
+
+test("a jump during font loading takes precedence over the saved position", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const ready = new Promise((resolve) => {
+      window.finishFonts = resolve;
+    });
+    Object.defineProperty(document.fonts, "ready", { value: ready });
+  });
+  await page.goto("/study/taha?s=22");
+  await page.getByRole("searchbox").fill("٥٥");
+  const verse = page.locator('.verse-word[data-ayah="55"]').first();
+  await expect(verse).toBeInViewport();
+  await page.evaluate(() => window.finishFonts());
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("mushaf.study.position.v1.22"))?.y,
+      ),
+    )
+    .toBeGreaterThan(1000);
+  await expect(verse).toBeInViewport();
+});

@@ -208,7 +208,9 @@ export default function StudyPaper({
       queueMicrotask(() => setStatus("failed"));
     }
   }, [data, storageKey]);
+  const pendingJump = useRef<number | undefined>(undefined);
   function jump(ayah?: number) {
+    pendingJump.current = ayah;
     const editor = instance.current;
     if (!editor) return;
     const root = editor.view.dom;
@@ -241,11 +243,12 @@ export default function StudyPaper({
     const root = instance.current?.view.dom;
     if (!root) return;
     const key = "mushaf.study.position.v1." + data.n;
+    pendingJump.current = destination.ayah;
     let ready = false,
       active = true,
       frame = 0;
     const remember = () => {
-      if (!ready || !root.isConnected) return;
+      if ((!ready && !pendingJump.current) || !root.isConnected) return;
       const center = window.innerHeight / 2;
       const word = document
         .elementFromPoint(window.innerWidth / 2, center)
@@ -269,7 +272,7 @@ export default function StudyPaper({
         key,
         { y: 0 },
       );
-      if (destination.ayah) jump(destination.ayah);
+      if (pendingJump.current) jump(pendingJump.current);
       else {
         const word =
           position?.index && /^\d+$/.test(position.index)

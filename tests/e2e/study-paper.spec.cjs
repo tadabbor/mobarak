@@ -203,3 +203,41 @@ test("a jump during font loading takes precedence over the saved position", asyn
     .toBeGreaterThan(1000);
   await expect(verse).toBeInViewport();
 });
+
+test("Arabic list markers and chapter-first outline survive folding and reload", async ({
+  page,
+}) => {
+  await page.goto("/study/taha?s=1");
+  const editor = page.locator(".study-paper .tiptap");
+  await editor.locator(".verse-word").nth(1).click();
+  for (const label of [
+    "عنوان فصل",
+    "عنوان بخش",
+    "عنوان بخش",
+    "عنوان بخش",
+    "عنوان فصل",
+    "عنوان بخش",
+  ]) {
+    await page.getByTitle(label).click();
+    await page.keyboard.insertText("هدینگ");
+    await page.keyboard.press("Enter");
+  }
+  const outline = editor.locator("[data-heading-number]");
+  const numbers = () =>
+    outline.evaluateAll((nodes) => nodes.map((n) => n.dataset.headingNumber));
+  const expected = ["١", "١-١", "١-٢", "١-٣", "٢", "٢-١"];
+  await expect.poll(numbers).toEqual(expected);
+  await page.keyboard.insertText("فهرست");
+  await page.getByTitle("فهرست شماره‌دار").click();
+  await expect(editor.locator("ol li")).toHaveCSS(
+    "list-style-type",
+    "arabic-indic",
+  );
+  await editor.locator(".fold-toggle").first().click();
+  await expect(editor.locator("h2").first()).toBeHidden();
+  await expect.poll(numbers).toEqual(expected);
+  await page.reload();
+  await expect.poll(numbers).toEqual(expected);
+  await editor.locator(".fold-toggle").first().click();
+  await expect(outline.nth(3)).toHaveText("هدینگ");
+});

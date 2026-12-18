@@ -35,7 +35,15 @@
   list-style: disc;
 }
 .study-paper ol {
-  list-style: decimal;
+  list-style: arabic-indic;
+}
+.study-paper [data-heading-number]::before {
+  content: attr(data-heading-number) ".";
+  display: inline-block;
+  direction: rtl;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  margin-inline-end: 0.3em;
 }
 .study-paper table {
   width: 100%;
@@ -176,4 +184,7 @@
 }
 .study-navigation:has(.study-pins) ~ .paper-tools {
   top: 88px;
+}
+.study-paper :is(ol, ul).personal-note {
+  padding-inline-start: 2.5em;
 }

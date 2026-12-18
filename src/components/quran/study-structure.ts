@@ -105,12 +105,23 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
           },
           decorations(state) {
             const decorations: Decoration[] = [];
+            const counters: number[] = [];
             let hiddenLevel = 0;
             state.doc.forEach((node, pos) => {
               const heading = node.type.name === "heading";
               const note = node.type.name === "studyNote";
               if (heading && node.attrs.level <= hiddenLevel) hiddenLevel = 0;
               const end = pos + node.nodeSize;
+              // Count folded headings too. Only decorate the view, never saved text.
+              if (heading) {
+                const level = node.attrs.level;
+                counters.length = level;
+                counters[level - 1] = (counters[level - 1] ?? 0) + 1;
+                const number = counters.filter(Boolean).map(studyDigits).join("-");
+                decorations.push(
+                  Decoration.node(pos, end, { "data-heading-number": number }),
+                );
+              }
               if (hiddenLevel) {
                 decorations.push(
                   Decoration.node(pos, end, { class: "folded-section" }),

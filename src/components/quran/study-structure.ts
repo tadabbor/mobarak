@@ -1,12 +1,12 @@
 import { quranDisplayText } from "@/lib/quran-display";
 import { displayWordText } from "@/lib/word-parts";
-import { toFa } from "@/lib/quran";
+
 import type { studyDocument } from "@/lib/study-document";
 import { Extension, Node, type Editor } from "@tiptap/core";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import type { Node as DocNode } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { studyT as st } from "@/lib/study-messages";
+import { studyDigits, studyT as st } from "@/lib/study-messages";
 
 export function intact(doc: DocNode, count: number) {
   let index = 0,
@@ -42,6 +42,7 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
         contenteditable: "false",
         lang: "ar",
         "data-ayah": ayah,
+        "data-index": node.attrs.index,
       };
       return word
         ? [
@@ -57,14 +58,15 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
         : [
             "span",
             attrs,
-            ["span", { class: "ayah-marker" }, ["span", {}, toFa(ayah)]],
+            ["span", { class: "ayah-marker" }, ["span", {}, studyDigits(ayah)]],
             " ",
           ];
     },
     renderText: ({ node }) => {
       const { word, ayah } = words[node.attrs.index];
       return (
-        (word ? quranDisplayText(displayWordText(word)) : toFa(ayah)) + " "
+        (word ? quranDisplayText(displayWordText(word)) : studyDigits(ayah)) +
+        " "
       );
     },
   });

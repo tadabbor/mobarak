@@ -7,7 +7,9 @@ import { searchSurahs } from '@/lib/navigation'
 import { toFa, type Meta } from '@/lib/quran'
 import JuzRail from './JuzRail'
 
-export default function SurahNavigationList({ meta, currentSurah, query: q, showEmpty, onGoSurah }: {
+export default function SurahNavigationList({ badge, digits = toFa, meta, currentSurah, query: q, showEmpty, onGoSurah }: {
+  badge?: (s:number) => React.ReactNode
+  digits?: (n:number|string) => string
   meta: Meta
   currentSurah: number
   query: string
@@ -89,14 +91,14 @@ export default function SurahNavigationList({ meta, currentSurah, query: q, show
                           color: isActive ? 'var(--sage)' : 'var(--gold-deep)',
                           background: isActive ? 'var(--word-root)' : 'var(--gold-faint)',
                         }}>
-                        {toFa(s.n)}
+                        {digits(s.n)}
                       </span>
                       <span className="flex-1">
-                        <span className="block font-bold text-[15px] font-quran" style={{ color: 'var(--ink)' }}>{s.ar}</span>
+                        <span className="block font-bold text-[15px] font-quran" style={{ color: 'var(--ink)' }}>{s.ar} {badge?.(s.n)}</span>
                         <span className="block text-xs mt-0.5" style={{ color: 'var(--ink-faint)' }}>
-                          <span>{toFa(s.vc)} {t("ui.b1b168c791")}</span>{' . '}
+                          <span>{digits(s.vc)} {t("ui.b1b168c791")}</span>{' . '}
                           <span>{s.rev === 'makkah' ? t("ui.039e791597") : t("ui.40f14b2806")}</span>{' . '}
-                          <span className="nav-surah-juz-range">{t('ui.f74f9b04c7')}{' '}<bdi dir="ltr">{toFa(juzRanges.get(s.n)!.from)}{juzRanges.get(s.n)!.to!==juzRanges.get(s.n)!.from&&<>–{toFa(juzRanges.get(s.n)!.to)}</>}</bdi></span>
+                          <span className="nav-surah-juz-range">{t('ui.f74f9b04c7')}{' '}<bdi dir="ltr">{digits(juzRanges.get(s.n)!.from)}{juzRanges.get(s.n)!.to!==juzRanges.get(s.n)!.from&&<>–{digits(juzRanges.get(s.n)!.to)}</>}</bdi></span>
                         </span>
                       </span>
                     </button>

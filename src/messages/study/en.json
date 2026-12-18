@@ -91,5 +91,7 @@
   "jump": "Verse number or phrase in this surah",
   "previousHit": "Previous match",
   "nextHit": "Next match",
-  "noHit": "No matches"
+  "noHit": "No matches",
+  "pin": "Pin surah",
+  "unpin": "Unpin surah"
 }

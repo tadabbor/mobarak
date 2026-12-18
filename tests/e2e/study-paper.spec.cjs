@@ -4,8 +4,8 @@ test("personal text, structure and progress follow the selected surah", async ({
 }) => {
   await page.goto("/study/taha?s=1");
   const editor = page.locator(".study-paper .tiptap");
-  const choose = page.locator("header select");
-  await expect(choose.locator("option")).toHaveCount(114);
+  const choose = page.locator("[data-study-go]");
+
   await expect(editor.locator(".ayah-marker")).toHaveCount(7);
   await editor.click();
   await page.keyboard.press("Control+End");
@@ -15,12 +15,15 @@ test("personal text, structure and progress follow the selected surah", async ({
   await expect(editor.locator("p").last()).toHaveAttribute("style", /3.75em/);
   await page.getByTitle("جدول شرط و جواب").click();
   await expect(editor.locator("td")).toHaveCount(6);
-  await choose.selectOption("114");
+  await choose.click();
+  await expect(page.locator("[data-surah-row]")).toHaveCount(114);
+  await page.locator('[data-surah-row="114"]').click();
   await expect(editor.locator(".ayah-marker")).toHaveCount(6);
   await expect(editor).not.toContainText("شرط");
   await page.reload();
-  await expect(choose.locator('option[value="1"]')).toContainText("✅");
-  await choose.selectOption("1");
+  await choose.click();
+  await expect(page.locator('[data-surah-row="1"]')).toContainText("✅");
+  await page.locator('[data-surah-row="1"]').click();
   await expect(editor).toContainText("شرط");
   await expect(editor.locator("td")).toHaveCount(6);
 });
@@ -32,9 +35,9 @@ test("split a verse and format the new paragraph", async ({ page }) => {
   await editor.locator(".verse-word").nth(1).click();
   await page.keyboard.press("Enter");
   await page.getByTitle("فهرست نشانه‌دار").click();
-  await expect(editor.locator("ul li .ayah-marker").first()).toHaveText("۱");
+  await expect(editor.locator("ul li .ayah-marker").first()).toHaveText("١");
   await page.getByTitle("فهرست شماره‌دار").click();
-  await expect(editor.locator("ol li .ayah-marker").first()).toHaveText("۱");
+  await expect(editor.locator("ol li .ayah-marker").first()).toHaveText("١");
 });
 
 test("verse lock, nested headings and collapsible notes", async ({ page }) => {
@@ -129,4 +132,49 @@ test("pinch controls text size and floating heading acts at the tapped word", as
   await expect(paper.locator(".tiptap")).toHaveCSS("font-size", "33px");
   await page.reload();
   await expect(paper.locator(".tiptap")).toHaveCSS("font-size", "33px");
+});
+
+test("resume Hajj from the notebook entry and reuse pinned surah chips", async ({
+  page,
+}) => {
+  await page.goto("/study/taha?s=22");
+  const go = page.locator("[data-study-go]");
+  await expect(go).toContainText("٢٢");
+  await page.locator("header button[aria-pressed]").click();
+  await page.getByRole("searchbox").fill("٥٥");
+  const verse = page.locator('.verse-word[data-ayah="55"]').first();
+  await expect(verse).toBeInViewport();
+  await page.goto("/study/taha?fallback=1");
+  await expect(go).toContainText("٢٢");
+  await expect(verse).toBeInViewport();
+  await go.click();
+  await expect(
+    page.locator("[data-search-and-go] .chip[data-pinned]").first(),
+  ).toBeVisible();
+  await page.locator('[data-surah-row="1"]').click();
+  await expect(go).toContainText("فاتحه");
+  await page.locator(".study-pins .chip[data-pinned]").first().click();
+  await expect(go).toContainText("٢٢");
+  await expect(verse).toBeInViewport();
+});
+
+test("shared Go accepts a surah name and Arabic verse digits", async ({
+  page,
+}) => {
+  await page.goto("/study/taha?s=1");
+  await page.locator("[data-study-go]").click();
+  const panel = page.locator("[data-search-and-go]");
+  await panel.getByRole("combobox").fill("حج ٥٥");
+  const option = panel
+    .locator(".drawer-destination-options button")
+    .filter({ hasText: "٥٥" })
+    .first();
+  await option.click();
+  await expect(page.locator(".verse-word[data-found]").first()).toHaveAttribute(
+    "data-ayah",
+    "55",
+  );
+  await expect(
+    page.locator(".verse-word[data-found]").first(),
+  ).toBeInViewport();
 });

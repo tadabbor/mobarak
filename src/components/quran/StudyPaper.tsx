@@ -99,10 +99,12 @@ const controls = [
 ] as const;
 export default function StudyPaper({
   data,
+  destination,
   storageKey,
   onChange,
 }: {
   data: SurahData;
+  destination: { ayah?: number };
   storageKey: string;
   onChange: (done: boolean) => void;
 }) {
@@ -206,42 +208,98 @@ export default function StudyPaper({
       queueMicrotask(() => setStatus("failed"));
     }
   }, [data, storageKey]);
+  function jump(ayah?: number) {
+    const editor = instance.current;
+    if (!editor) return;
+    const root = editor.view.dom;
+    root
+      .querySelectorAll("[data-found]")
+      .forEach((el) => el.removeAttribute("data-found"));
+    if (!ayah) return;
+    const selector = '[data-ayah="' + ayah + '"]';
+    const target = root.querySelector(selector);
+    if (target?.closest(".folded-section")) {
+      const stack = new Map<number, number>();
+      const tr = editor.state.tr;
+      const limit = editor.view.posAtDOM(target, 0);
+      tr.doc.forEach((node, pos) => {
+        if (pos >= limit || node.type.name !== "heading") return;
+        for (const level of stack.keys())
+          if (level >= node.attrs.level) stack.delete(level);
+        if (node.attrs.folded) stack.set(node.attrs.level, pos);
+      });
+      for (const pos of stack.values())
+        tr.setNodeAttribute(pos, "folded", false);
+      editor.view.dispatch(tr);
+    }
+    root
+      .querySelectorAll(selector)
+      .forEach((el) => el.setAttribute("data-found", ""));
+    root.querySelector(selector)?.scrollIntoView({ block: "center" });
+  }
+  useEffect(() => {
+    const root = instance.current?.view.dom;
+    if (!root) return;
+    const key = "mushaf.study.position.v1." + data.n;
+    let ready = false,
+      active = true,
+      frame = 0;
+    const remember = () => {
+      if (!ready || !root.isConnected) return;
+      const center = window.innerHeight / 2;
+      const word = document
+        .elementFromPoint(window.innerWidth / 2, center)
+        ?.closest<HTMLElement>(".verse-word");
+      writeStored(key, {
+        y: window.scrollY,
+        index: word?.dataset.index,
+        top: word?.getBoundingClientRect().top,
+      });
+    };
+    const scroll = () => {
+      if (frame || !ready) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        remember();
+      });
+    };
+    document.fonts.ready.then(() => {
+      if (!active) return;
+      const position = readStored<{ y: number; index?: string; top?: number }>(
+        key,
+        { y: 0 },
+      );
+      if (destination.ayah) jump(destination.ayah);
+      else {
+        const word =
+          position?.index && /^\d+$/.test(position.index)
+            ? root.querySelector('[data-index="' + position.index + '"]')
+            : null;
+        const y =
+          word &&
+          word.getClientRects().length &&
+          typeof position.top === "number"
+            ? window.scrollY + word.getBoundingClientRect().top - position.top
+            : position?.y;
+        window.scrollTo(0, Number.isFinite(y) ? y : 0);
+      }
+      ready = true;
+      remember();
+    });
+    window.addEventListener("scroll", scroll);
+    window.addEventListener("pagehide", remember);
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("pagehide", remember);
+    };
+  }, [data.n, destination]);
   return (
     <>
       <p>{st("hint")}</p>
       <div className="paper-tools">
-        <StudyJump
-          data={data}
-          jump={(ayah) => {
-            const editor = instance.current;
-            if (!editor) return;
-            const root = editor.view.dom;
-            root
-              .querySelectorAll("[data-found]")
-              .forEach((el) => el.removeAttribute("data-found"));
-            if (!ayah) return;
-            const selector = '[data-ayah="' + ayah + '"]';
-            const target = root.querySelector(selector);
-            if (target?.closest(".folded-section")) {
-              const stack = new Map<number, number>();
-              const tr = editor.state.tr;
-              const limit = editor.view.posAtDOM(target, 0);
-              tr.doc.forEach((node, pos) => {
-                if (pos >= limit || node.type.name !== "heading") return;
-                for (const level of stack.keys())
-                  if (level >= node.attrs.level) stack.delete(level);
-                if (node.attrs.folded) stack.set(node.attrs.level, pos);
-              });
-              for (const pos of stack.values())
-                tr.setNodeAttribute(pos, "folded", false);
-              editor.view.dispatch(tr);
-            }
-            root
-              .querySelectorAll(selector)
-              .forEach((el) => el.setAttribute("data-found", ""));
-            root.querySelector(selector)?.scrollIntoView({ block: "center" });
-          }}
-        />
+        <StudyJump data={data} jump={jump} />
 
         <div className="study-actions-row">
           {controls.map(([name, Icon, act]) => (

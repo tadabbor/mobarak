@@ -151,3 +151,29 @@
 .study-floating button:nth-child(n + 4) svg {
   transform: scaleX(-1);
 }
+.study-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
+}
+.study-navigation .study-header {
+  height: 50px;
+  gap: 6px;
+}
+.study-navigation .study-header h1 {
+  font-size: clamp(13px, 4vw, 18px);
+}
+.study-navigation .study-pins {
+  height: 38px;
+  overflow: auto;
+}
+.study-navigation .drawer-recent-shortcuts {
+  padding: 3px 0;
+}
+.study-navigation ~ .paper-tools {
+  top: 50px;
+}
+.study-navigation:has(.study-pins) ~ .paper-tools {
+  top: 88px;
+}

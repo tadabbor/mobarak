@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { ChevronUp, ChevronDown } from "lucide-react";
-import { studyT as st } from "@/lib/study-messages";
+import { studyDigits, studyT as st } from "@/lib/study-messages";
 import { normalizeDigits } from "@/lib/locale-numbers";
 import { quranSearchKeys } from "@/lib/quran-search";
-import { toFa, type SurahData } from "@/lib/quran";
+import { type SurahData } from "@/lib/quran";
 
 export default function StudyJump({
   data,
@@ -68,7 +68,7 @@ export default function StudyJump({
         <>
           <output dir="ltr">
             {hits.length
-              ? toFa(index + 1) + "/" + toFa(hits.length)
+              ? studyDigits(index + 1) + "/" + studyDigits(hits.length)
               : st("noHit")}
           </output>
           {hits.length > 1 && (

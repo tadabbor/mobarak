@@ -1,0 +1,94 @@
+import {Extension,Node,type Editor} from "@tiptap/core"
+import {Plugin,TextSelection} from "@tiptap/pm/state"
+import type {Node as DocNode} from "@tiptap/pm/model"
+import {Decoration,DecorationSet} from "@tiptap/pm/view"
+import {studyT as st} from "@/lib/study-messages"
+
+export function intact(doc:DocNode,count:number){
+ let index=0,valid=true
+ doc.descendants(node=>{
+ if(node.type.name==="verseWord" && node.attrs.index!==index++) valid=false
+ if(node.isTextblock){
+ let words=false
+ node.forEach(child=>{if(child.type.name==="verseWord")words=true})
+ if(words&&(node.textContent||node.type.name!=="paragraph"))valid=false
+ }
+ return valid
+ })
+ return valid&&index===count
+}
+
+export function structure(words:string[]){
+ const word=Node.create({
+ name:"verseWord",inline:true,group:"inline",atom:true,selectable:false,
+ addAttributes:()=>({index:{default:null}}),
+ renderHTML:({node})=>["span",{class:"verse-word",contenteditable:"false",lang:"ar"},words[node.attrs.index]+" "],
+ renderText:({node})=>words[node.attrs.index]+" "
+ })
+ const note=Node.create({
+ name:"studyNote",group:"block",content:"block+",isolating:true,
+ renderHTML:()=>["aside",{class:"personal-note"},0]
+ })
+ const layout=Extension.create({
+ name:"studyLayout",
+ addGlobalAttributes:()=>[{types:["heading","studyNote"],attributes:{folded:{default:false,rendered:false}}}],
+ addProseMirrorPlugins:()=>[new Plugin({
+ filterTransaction:tr=>!tr.docChanged||intact(tr.doc,words.length),
+ props:{decorations(state){
+ const decorations:Decoration[]=[]
+ let hiddenLevel=0
+ state.doc.forEach((node,pos)=>{
+ const heading=node.type.name==="heading"
+ const note=node.type.name==="studyNote"
+ if(heading&&node.attrs.level<=hiddenLevel)hiddenLevel=0
+ const end=pos+node.nodeSize
+ if(hiddenLevel){
+ decorations.push(Decoration.node(pos,end,{class:"folded-section"}))
+ return
+ }
+ if(!heading&&!note){
+ let hasWord=false
+ node.descendants(child=>{if(child.type.name==="verseWord")hasWord=true;return !hasWord})
+ if(!hasWord&&node.textContent)decorations.push(Decoration.node(pos,end,{class:"personal-note"}))
+ return
+ }
+ const folded=node.attrs.folded
+ if(heading&&folded)hiddenLevel=node.attrs.level
+ if(note&&folded)decorations.push(Decoration.node(pos,end,{class:"folded-section"}))
+ decorations.push(Decoration.widget(pos,view=>{
+ const button=document.createElement("button")
+ button.className="icon-btn fold-toggle"+(note?" note-toggle":"")
+ button.type="button"
+ button.title=st(folded?"unfold":"fold")
+ button.setAttribute("aria-expanded",String(!folded))
+ button.textContent=(folded?"◂":"▾")+(note?" "+st("notes"):"")
+ button.onmousedown=e=>e.preventDefault()
+ button.onclick=()=>{
+ const tr=view.state.tr.setNodeMarkup(pos,undefined,{...node.attrs,folded:!folded})
+ view.dispatch(tr)
+ }
+ return button
+ },{side:-1}))
+ })
+ return DecorationSet.create(state.doc,decorations)
+ }}
+ })]
+ })
+ return [word,note,layout]
+}
+
+export function insertBlock(editor:Editor,level:number){
+ const {state,view}=editor
+ const { $from }=state.selection
+ if($from.depth!==1||!$from.parent.isTextblock)return false
+ const block=level?state.schema.nodes.heading.create({level}):state.schema.nodes.studyNote.createAndFill()!
+ const tr=state.tr
+ let pos=$from.before()
+ if($from.parentOffset===$from.parent.content.size)pos=$from.after()
+ else if($from.parentOffset){tr.split($from.pos);pos=$from.pos+1}
+ tr.insert(pos,block)
+ tr.setSelection(TextSelection.create(tr.doc,pos+(level?1:2)))
+ view.dispatch(tr.scrollIntoView())
+ view.focus()
+ return true
+}

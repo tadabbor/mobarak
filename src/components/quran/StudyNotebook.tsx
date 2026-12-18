@@ -36,12 +36,12 @@ function download(name: string, text: string, type: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export default function StudyNotebook() {
+export default function StudyNotebook({initialTab,close}: {initialTab:"reader"|"notes";close:()=>void}) {
   useUiLanguage();
   const { work, storageError, saving } = useStudyWorkspace(),
     [surah, setSurah] = useState<SurahData | null>(null);
   const [tab, setTab] = useState<"reader" | "editor" | "notes" | "report">(
-      "reader",
+      initialTab,
     ),
     [editing, setEditing] = useState(false),
     [selected, setSelected] = useState("p20:1");
@@ -251,6 +251,7 @@ export default function StudyNotebook() {
             : st("saved")}
       </p>
       <nav className="study-tabs" aria-label={st("title")}>
+        <button onClick={close}>{st("free")}</button>
         {(["reader", "editor", "notes", "report"] as const).map((key) => (
           <button
             key={key}

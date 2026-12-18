@@ -1,0 +1,63 @@
+.paper-tools {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--paper);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.paper-tools button:disabled {
+  opacity: 0.4;
+}
+.paper-tools span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.study-paper .tiptap {
+  outline: none;
+  min-height: 60vh;
+  font-size: clamp(19px, 3vw, 25px);
+  line-height: 2.2;
+  overflow-wrap: anywhere;
+  padding: 12px 4px 30vh;
+}
+.study-paper p {
+  margin-block: 0.45em;
+  scroll-margin-top: 165px;
+}
+.study-paper ul,
+.study-paper ol {
+  padding-inline-start: 1.4em;
+  list-style: disc;
+}
+.study-paper ol {
+  list-style: decimal;
+}
+.study-paper table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.study-paper td,
+.study-paper th {
+  border: 1px solid var(--line-strong);
+  vertical-align: top;
+  padding: 4px;
+}
+.study-paper .selectedCell {
+  background: var(--paper-2);
+}
+.study-header select {
+  max-width: 55%;
+}
+.study-paper .folded-section,.hide-notes .personal-note,.hide-notes .note-toggle{display:none!important}
+.study-paper .personal-note,.study-paper h1,.study-paper h2{font-family:Vazirmatn,sans-serif;padding:6px 14px;background:var(--paper-2);border-inline-start:3px solid var(--gold-deep);font-size:17px}
+.study-paper h1,.study-paper h2{font-weight:700;padding-inline-start:48px;font-size:20px}
+.study-paper h2{font-size:17px;margin-inline-start:10px}
+.study-paper .fold-toggle{float:right;position:relative;z-index:1;}
+.study-paper .note-toggle{float:none;width:auto;font-size:14px;font-family:Vazirmatn,sans-serif}
+.study-paper .verse-word{white-space:normal}

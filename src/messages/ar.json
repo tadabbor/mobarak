@@ -16,7 +16,7 @@
   "copy.token.translation": "الترجمة الكاملة",
   "copy.token.inline": "ترجمة كل آية",
   "copy.token.basmala": "البسملة",
-  "copy.token.link": "الرابط",
+  "copy.token.unnumbered": "آية بلا رقم",
   "copy.resetTemplate": "إعادة ضبط القالب",
   "copy.preview": "معاينة النص",
   "copy.gestures": "اضغط لتحديد آية أو إلغاء تحديدها · اضغط مطولًا لتحديد نطاق أو إلغاء تحديده",

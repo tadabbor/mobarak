@@ -61,7 +61,7 @@ test('share variables preserve user whitespace and never reinterpret substituted
   const verses = [{...verse(2), translation:'{text}'}, {...verse(4), translation:'دو'}]
   const output = formatVerseCopy(verses, undefined, DEFAULT_COPY_SETTINGS,
     '  {surah} ({verses})\n{text}\n{translation}\n{link} {unknown}  ')
-  expect(output).toBe('  بقره (۲، ۴)\nنص 2 (۲) ... نص 4 (۴)\n{text} (۲) ... دو (۴)\nhttps://mobarak.app/s/2/a/2\nhttps://mobarak.app/s/2/a/4 {unknown}  ')
+  expect(output).toBe('  بقره (۲، ۴)\nنص 2 (۲) ... نص 4 (۴)\n{text} (۲) ... دو (۴)\n {unknown}  ')
   expect(formatVerseCopy(verses, undefined, DEFAULT_COPY_SETTINGS, '{basmala}')).toContain('بِ')
 })
 
@@ -98,4 +98,17 @@ test('copy links each run once and keeps plain text URL-free', () => {
     {format:'custom',shareTemplate:'<tag> [{surah}، {verses}] {link}'})
   expect(text).toBe('<tag> [بقره ۲-۳، ۵-۸]')
   expect(html).toContain(`&lt;tag&gt; [بقره <a href="${urls[0]}">۲-۳</a>، <a href="${urls[1]}">۵-۸</a>]`)
+})
+
+test('unnumbered verses separate adjacent verses and gaps without trailing punctuation', () => {
+  const render = (numbers:number[]) => formatVerseCopy(numbers.map(n => verse(n)), undefined, DEFAULT_COPY_SETTINGS, '{unnumbered}')
+  expect(render([2])).toBe('نص 2')
+  expect(render([2,3,5,6])).toBe('نص 2، نص 3 ... نص 5، نص 6')
+})
+
+test('body numbers link even without a citation', () => {
+  const {text,html} = verseClipboard([verse(2),verse(3)],undefined,{format:'custom',shareTemplate:'{text}'})
+  expect(text).toBe('نص 2 (۲) نص 3 (۳)')
+  expect(html).toContain('(<a href="https://mobarak.app/s/2/a/2">۲</a>)')
+  expect(html).toContain('(<a href="https://mobarak.app/s/2/a/3">۳</a>)')
 })

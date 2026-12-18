@@ -17,7 +17,7 @@ export function parseCopySettings(value: unknown): CopySettings {
   const saved = value as Partial<CopySettings>
   return {
     format: saved.format === 'compact' || saved.format === 'custom' ? saved.format : 'full',
-    shareTemplate: typeof saved.shareTemplate === 'string' ? saved.shareTemplate : undefined,
+    shareTemplate: typeof saved.shareTemplate === 'string' ? saved.shareTemplate.replace(/[ \t]*\{link\}/g, '') : undefined,
   }
 }
 

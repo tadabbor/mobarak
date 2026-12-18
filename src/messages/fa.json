@@ -16,7 +16,7 @@
   "copy.token.translation": "ترجمه کل",
   "copy.token.inline": "ترجمه آیه",
   "copy.token.basmala": "بسم اللّه",
-  "copy.token.link": "پیوند",
+  "copy.token.unnumbered": "آیه بدون شماره",
   "copy.resetTemplate": "بازنشانی الگو",
   "copy.preview": "پیش‌نمایش خروجی",
   "copy.gestures": "تپ برای انتخاب یا حذف آیه · نگه‌داشتن برای انتخاب یا حذف بازه",

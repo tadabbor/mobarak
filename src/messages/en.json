@@ -16,7 +16,7 @@
   "copy.token.translation": "Full translation",
   "copy.token.inline": "Translation after each verse",
   "copy.token.basmala": "Basmala",
-  "copy.token.link": "Link",
+  "copy.token.unnumbered": "Verse without number",
   "copy.resetTemplate": "Reset template",
   "copy.preview": "Output preview",
   "copy.gestures": "Tap to toggle a verse · Hold to select or clear a range",

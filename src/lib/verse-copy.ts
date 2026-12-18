@@ -41,7 +41,7 @@ export interface CopiedVerse {
   translation?: string
 }
 
-export const shareVariables = ['surah', 'verses', 'text', 'translation', 'inline', 'basmala', 'link'] as const
+export const shareVariables = ['surah', 'verses', 'text', 'translation', 'inline', 'basmala', 'unnumbered'] as const
 type ShareVariable = typeof shareVariables[number]
 
 function groupedRanges(verses: number[]) {
@@ -61,13 +61,23 @@ export function verseRanges(verses: number[]) {
   return groupedRanges(verses).map(r => r.label).join('، ')
 }
 
-function verseBody(group: CopiedVerse[], translationOnly=false, withTranslation=false) {
+type AddressFormatter = (s: number, verses: number[]) => string
+
+function unnumberedBody(group: CopiedVerse[]) {
+  return group.map((v,i) => {
+    const separator = !i ? '' : v.ayah === group[i-1].ayah + 1 ? '، ' : ' ... '
+    return separator + quranCopyText(v.text)
+  }).join('')
+}
+
+function verseBody(group: CopiedVerse[], translationOnly=false, withTranslation=false, addressFor?: AddressFormatter) {
   return group.map((v,i)=>{
     const value = translationOnly ? v.translation : quranCopyText(v.text)
     if (!value) return ''
     const gap = i && v.ayah !== group[i-1].ayah+1 ? ' ... ' : i ? ' ' : ''
     const translation = withTranslation && v.translation?.trim() ? ' — '+v.translation.trim() : ''
-    return gap + value + ' (' + formatDigits(v.ayah,currentLanguage()) + ')' + translation
+    const number = addressFor ? addressFor(v.surah, [v.ayah]) : formatDigits(v.ayah,currentLanguage())
+    return gap + value + ' (' + number + ')' + translation
   }).join('')
 }
 
@@ -79,28 +89,28 @@ export function verseLinks(surah: number, verses: number[]) {
   return groupedRanges(verses).map(r => rangeUrl(surah, r.from)).join('\n')
 }
 
-function renderTemplate(template: string, group: CopiedVerse[], address: string, includesOpening: boolean) {
+function renderTemplate(template: string, group: CopiedVerse[], address: string, includesOpening: boolean, addressFor?: AddressFormatter) {
   // The inline token modifies the verse block. It can also stand alone.
   const inline = template.includes('{inline}')
   if (inline && template.includes('{text}')) {
     template = template.replace(/\{text\}\s*\{inline\}/g, '{text}').replaceAll('{inline}', '')
   }
-  const body = verseBody(group,false,inline)
+  const body = verseBody(group,false,inline,addressFor)
   const values: Record<ShareVariable, string> = {
     surah: group[0].name,
     verses: address,
     text: body,
     inline: body,
-    translation: verseBody(group,true),
+    translation: verseBody(group,true,false,addressFor),
     basmala: includesOpening ? '' : quranCopyText(BISMILLAH),
-    link: verseLinks(group[0].surah, group.map(v => v.ayah)),
+    unnumbered: template.includes('{unnumbered}') ? unnumberedBody(group) : '',
   }
   return template.replace(/\{([a-z]+)\}/g, (literal, key: string) =>
     Object.hasOwn(values, key) ? values[key as ShareVariable] : literal)
 }
 
 /** Formats both clipboard and native-share text without an accidental leading line break. */
-function renderCopy(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS, template?: string, addressFor?: (s: number, verses: number[]) => string): string {
+function renderCopy(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS, template?: string, addressFor?: AddressFormatter): string {
   const groups: CopiedVerse[][] = []
   for (const verse of verses) {
     if (!quranCopyText(verse.text)) continue
@@ -109,19 +119,19 @@ function renderCopy(verses: CopiedVerse[], intro?: string, settings: CopySetting
     else groups.push([verse])
   }
   if (settings.format === 'custom') template ??= settings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE
-  template = template?.replace(/\{surah\}،\s*\{verses\}/g, '{surah} {verses}')
+  template = template?.replace(/[ \t]*\{link\}/g, '').replace(/\{surah\}،\s*\{verses\}/g, '{surah} {verses}')
   return groups.map((group, index) => {
     const numbers = group.map(v => v.ayah)
     const address = addressFor ? addressFor(group[0].surah, numbers) : verseRanges(numbers)
     const includesOpening = group[0].surah === 1 && group.some(v => v.ayah === 1)
     const prefix = index === 0 && intro && !includesOpening ? quranCopyText(intro) : ''
     if (template !== undefined) {
-      const rendered = renderTemplate(template, group, address, includesOpening && (template.includes('{text}') || template.includes('{inline}')))
+      const rendered = renderTemplate(template, group, address, includesOpening && (template.includes('{text}') || template.includes('{inline}') || template.includes('{unnumbered}')), addressFor)
       return prefix && !template.includes('{basmala}') ? prefix + '\n' + rendered : rendered
     }
     const fullReference = t(group.length === 1 ? 'copy.verseHeading' : 'copy.versesHeading', { surah: group[0].name, verses: address }).replace(group[0].name + '،', group[0].name)
     const shortReference = t('copy.shortReference', { surah: group[0].name, verses: address }).replace(group[0].name + '،', group[0].name)
-    const text = verseBody(group,false,true)
+    const text = verseBody(group,false,true,addressFor)
     const body = [prefix, text].filter(Boolean).join(' ')
     if (settings.format === 'full') return `${fullReference} ${body}`
     return `${body} [${shortReference}]`

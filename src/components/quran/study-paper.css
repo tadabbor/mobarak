@@ -242,6 +242,13 @@
 .study-entry>span>.font-quran {font-size:18px}
 .study-entry[data-kind=heading]>span>span {font-weight:700}
 .study-entry small svg {color:var(--tint,var(--gold-deep))}
+.study-index .transfer-title h2 {flex:1;min-width:0;overflow-wrap:anywhere}
+.study-index .transfer-trigger {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:6px;
+  min-height:40px;padding-inline:10px;border-radius:10px;border:1px solid var(--line-strong);
+  background:var(--paper-2);color:var(--ink);font:500 13px Vazirmatn,sans-serif;cursor:pointer;
+}
+.study-index .transfer-trigger:is(:hover,:focus-visible) {background:var(--word-hover)}
 .study-index .transfer-title h2 span {font-size:14px;color:var(--ink-soft)}
 .study-entry svg {flex:none;color:var(--ink-soft)}
 .study-index[dir=ltr] .study-entry>svg {transform:scaleX(-1)}
@@ -252,7 +259,6 @@
 
 .study-transfer-host {display:inline-flex;flex-shrink:0}
 .study-transfer-host:empty {display:none}
-.study-transfer-host .transfer-trigger {width:auto;gap:6px;min-width:36px;font:500 13px Vazirmatn,sans-serif}
 .study-transfer {
   width:min(410px,calc(100vw - 24px));
   padding:18px 20px 20px;
@@ -297,7 +303,6 @@
 .study-transfer [role=alert],.study-transfer [role=status],.transfer-warning {border-inline-start:3px solid var(--gold-deep);padding-inline-start:10px}
 .study-receipt {position:fixed;bottom:96px;inset-inline:0;margin-inline:auto;max-width:90vw;width:fit-content;padding:8px 18px;z-index:16;border-radius:20px;pointer-events:none}
 @media (max-width:540px){
-  .study-transfer-host .transfer-trigger span {display:none}
   .study-navigation .study-header {gap:3px}
   .study-navigation .study-header .reader-surah-link {min-width:0}
   .study-transfer {padding:14px;gap:10px}
@@ -359,7 +364,6 @@
 }
 .study-save {display:inline-flex;color:var(--ink-soft)}
 .study-transfer-host {align-items:center;gap:3px}
-.study-transfer-host .transfer-trigger span {display:none}
 .study-header .study-transfer-host .icon-btn {min-width:36px;width:36px}
 .study-navigation .study-header .quick-surah-search {max-width:380px}
 @media(max-width:540px){

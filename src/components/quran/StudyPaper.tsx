@@ -438,12 +438,11 @@ export default function StudyPaper({
         </span>
       </>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
-        {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}/>}
-        {transferHost && createPortal(<>
-          {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go}/>}
-          <StudyTransfer editor={activeEditor} data={data} onImported={onImported}
-            unsafe={status === "storageError" || status === "studyChanged"}/>
-        </>,transferHost)}
+        {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
+          transfer={<StudyTransfer editor={activeEditor} data={data} onImported={onImported}
+            unsafe={status === "storageError" || status === "studyChanged"}/>}/>}
+        {transferHost && meta && createPortal(
+          <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go}/>,transferHost)}
       </>}
       <div className={"paper-tools"+(focus?" study-focus":"")} ref={toolbar}>
         {focus ? <button className="icon-btn study-exit" onClick={()=>setFocus(false)} title={st("exitFocus")} aria-label={st("exitFocus")}><Minimize size={20}/></button> :

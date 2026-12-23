@@ -39,14 +39,6 @@ function readCount(n: number) {
   }
 }
 
-function StudyCount({count}: {count: number}) {
-  if (!count) return null;
-  const label = st("changes", {count});
-  return <sup className="study-count" title={label} aria-label={label} dir="ltr">
-    {count > 99 ? studyDigits(99) + "+" : studyDigits(count)}
-  </sup>;
-}
-
 export default function StudyDesk() {
   useUiLanguage();
   const { work } = useStudyWorkspace();
@@ -204,7 +196,6 @@ export default function StudyDesk() {
                 >
                   <span className="study-surah-name">
                     <span>{meta.surahs[number - 1].fa}</span>
-                    <StudyCount count={countFor(number)} />
                   </span>
                   <ChevronDown size={16} />
                 </button>
@@ -299,12 +290,9 @@ export default function StudyDesk() {
             digits: studyDigits,
             badge: (n) =>
               countFor(n) ? (
-                <span
-                  className="study-surah-badge"
-                  title={st("filled")}
-                >
-                  <NotebookPen size={17} strokeWidth={1.8} aria-hidden="true" />
-                  <StudyCount count={countFor(n)} />
+                <span className="study-surah-badge" title={st("changes", {count:countFor(n)})}>
+                  <NotebookPen size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{st("changeCount", {count:countFor(n)})}</span>
                 </span>
               ) : null,
           }}

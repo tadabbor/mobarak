@@ -103,10 +103,31 @@ function NotebookRow({study, current, onPick, foldAll}: {
   </section>;
 }
 
+export function StudyGrip({onDismiss}:{onDismiss:()=>void}) {
+  const start=useRef<number|null>(null);
+  return <div className="study-grip" aria-hidden="true"
+        onPointerDown={e=>{
+          e.currentTarget.setPointerCapture(e.pointerId);
+          start.current=e.clientY;
+        }}
+        onPointerMove={e=>{
+          if(start.current===null)return;
+          const dy=Math.max(0,e.clientY-start.current);
+          e.currentTarget.parentElement?.style.setProperty("--pull",dy+"px");
+        }}
+        onLostPointerCapture={e=>{
+          start.current=null;
+          e.currentTarget.parentElement?.style.removeProperty("--pull");
+        }}
+        onPointerUp={e=>{
+          if(start.current!==null && e.clientY-start.current>65)onDismiss();
+        }}/>;
+}
+
 export function StudyBrowse({editor,meta,n,go}:BrowseProps) {
   const [open,setOpen]=useState(false);
   const [list,setList]=useState<Study[]>([]);
-  const start=useRef<number|null>(null);
+
   function foldAll(folded:boolean){
     const tr=editor.state.tr;
     editor.state.doc.forEach((node,pos)=>{
@@ -128,23 +149,7 @@ export function StudyBrowse({editor,meta,n,go}:BrowseProps) {
       <button className="icon-btn" title={st("myStudies")} aria-label={st("myStudies")}><Library size={19}/></button>
     </DialogTrigger>
     <DialogContent dir={studyDirection()} className="study-transfer study-browse" showCloseButton={false}>
-      <div className="study-grip" aria-hidden="true"
-        onPointerDown={e=>{
-          e.currentTarget.setPointerCapture(e.pointerId);
-          start.current=e.clientY;
-        }}
-        onPointerMove={e=>{
-          if(start.current===null)return;
-          const dy=Math.max(0,e.clientY-start.current);
-          e.currentTarget.parentElement?.style.setProperty("--pull",dy+"px");
-        }}
-        onLostPointerCapture={e=>{
-          start.current=null;
-          e.currentTarget.parentElement?.style.removeProperty("--pull");
-        }}
-        onPointerUp={e=>{
-          if(start.current!==null && e.clientY-start.current>65)setOpen(false);
-        }}/>
+      <StudyGrip onDismiss={()=>setOpen(false)}/>
       <div className="transfer-title">
         <DialogTitle>{st("myStudies")}</DialogTitle>
         <DialogClose aria-label={st("close")} className="icon-btn"><X size={18}/></DialogClose>

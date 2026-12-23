@@ -236,8 +236,17 @@
 .study-float button {padding:5px 10px; border-radius:9px}
 .study-float button:hover {background:var(--line)}
 .study-float button:disabled {opacity:.4}
-.study-index {inset-inline:0;margin-inline:auto;bottom:85px;width:460px;max-height:65dvh;overflow:auto}
-.study-index .study-entry {display:block;text-align:start;border-top:1px solid var(--line);width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.study-index .study-entry {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;width:100%;text-align:start;border-radius:10px;
+  background:var(--paper-2);border-inline-start:3px solid var(--tint,var(--gold-deep));
+}
+.study-index .study-entry + .study-entry {margin-top:7px}
+.study-entry small {display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:12px}
+.study-entry small bdi {font-size:17px;color:var(--ink)}
+.study-entry>span>span {display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.study-entry svg {flex:none;color:var(--ink-soft)}
+.study-index[dir=ltr] .study-entry svg {transform:scaleX(-1)}
 .study-draft {width:238px;padding:6px 9px;font-size:13px;max-height:calc(100dvh - 24px);overflow:auto}
 .study-draft textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;margin-block:3px;padding:4px 7px;height:52px;resize:vertical;background:var(--paper)}
 .study-repeat {display:flex;align-items:center;width:168px;justify-content:space-between;padding:1px;background:color-mix(in srgb,var(--paper) 73%,transparent);border-radius:24px}
@@ -309,11 +318,13 @@
 /* Override ProseMirror's forced inline image only for the final caret guard. */
 .study-paper p:has(.verse-word)>img.ProseMirror-separator:has(+ br.ProseMirror-trailingBreak) {display:none !important}
 .study-paper p:has(.verse-word)>br.ProseMirror-trailingBreak {display:none}
-.study-surah-badge {
-  display:inline-flex;
-  vertical-align:middle;
-  margin-inline-start:6px;
-  color:var(--gold-deep);
+.nav-surah-row .study-surah-badge {
+  display:inline-flex;align-items:center;flex:none;gap:5px;margin-inline-start:auto;
+  color:var(--gold-deep);font:500 12px/1.6 Vazirmatn,sans-serif;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:370px){
+  .nav-surah-row .study-surah-badge {flex-direction:column;gap:2px;font-size:11px}
 }
 .study-paper .tiptap>p.study-space:not(.at-caret),
 .study-paper .tiptap:not(:focus)>p.study-space {line-height:4px;padding-block:0;margin-block:0;font-size:3px;min-height:4px}
@@ -324,18 +335,29 @@
   padding-inline:4px;gap:4px;border:0;background:transparent;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.study-surah-name,.study-surah-badge {display:inline-flex;align-items:center}
-.study-surah-name {min-width:0;padding-block:8px}
+.study-surah-name {display:inline-flex;min-width:0;padding-block:8px}
 .study-surah-name>span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.study-count {
-  display:inline-grid;flex:none;place-items:center;
-  position:relative;top:-8px;margin-inline:1px;
-  min-width:16px;height:16px;padding:0 4px;border-radius:99px;
-  font:700 11px/1 Vazirmatn,sans-serif;
-  color:var(--paper);background:var(--gold-deep);
+.study-status-host {margin-inline-end:auto;display:inline-flex;align-items:center;flex:none}
+.study-notes-trigger {
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  min-height:44px;min-width:44px;margin-inline-start:4px;
+  color:var(--gold-deep);font:600 13px/1.5 Vazirmatn,sans-serif;
 }
-.study-surah-badge .study-count {top:-7px}
-.study-status-host {margin-inline-end:auto;display:inline-flex}
+.study-notes-trigger>span {
+  display:inline-flex;gap:6px;align-items:center;padding:5px 9px;
+  border-radius:9px;white-space:nowrap;background:color-mix(in srgb,currentColor 10%,transparent);
+  border:1px solid color-mix(in srgb,currentColor 25%,transparent);
+}
+.study-notes-trigger:hover>span,.study-notes-trigger:focus-visible>span {
+  background:color-mix(in srgb,currentColor 20%,transparent);
+}
+.study-notes-trigger bdi {display:none}
+@media(max-width:500px){
+  .study-notes-trigger .study-notes-label {display:none}
+  .study-notes-trigger bdi {display:inline}
+  .study-notes-trigger>span {gap:4px;padding-inline:6px}
+  .study-notes-trigger {margin-inline-start:0}
+}
 .study-save {display:inline-flex;color:var(--ink-soft)}
 .study-transfer-host {align-items:center;gap:3px}
 .study-transfer-host .transfer-trigger span {display:none}
@@ -359,8 +381,6 @@
   min-height:var(--tool-size);padding:0;
 }
 .paper-tools .study-actions-row button[aria-pressed=true]{background:var(--word-selected);border-color:var(--ink-soft)}
-.study-note-list {position:relative}
-.study-note-list span {position:absolute;top:-3px;inset-inline-end:-2px;border-radius:20px;min-width:16px;height:16px;padding:0 3px;background:var(--ink);color:var(--paper);font:11px/16px Vazirmatn,sans-serif}
 .rtl-list {transform:scaleX(-1)}
 .study-menu {display:grid;gap:3px;max-height:min(65dvh,480px);overflow:auto;width:220px;background:var(--paper);color:var(--ink);padding:7px;border-radius:14px}
 .study-menu button {display:flex;align-items:center;gap:10px;padding:8px;min-height:40px;border-radius:8px;font:14px Vazirmatn,sans-serif}
@@ -386,7 +406,7 @@
 [data-tint=blue]{--tint:#55a5ed}
 [data-tint=rose]{--tint:#ed7396}
 .study-swatches i {width:18px;height:18px;border-radius:50%;background:var(--tint)}
-.study-paper [data-tint],.study-example [data-tint],.study-entry[data-tint]{border-radius:4px;background:color-mix(in srgb,var(--tint) 32%,transparent);box-decoration-break:clone}
+.study-paper [data-tint],.study-example [data-tint]{border-radius:4px;background:color-mix(in srgb,var(--tint) 32%,transparent);box-decoration-break:clone}
 .study-paper strong .quran-word {font-weight:700;-webkit-text-stroke:.35px}
 .study-file-summary,.study-file-actions,.file-privacy,.study-guide-step,.study-tree-row {display:flex;gap:8px;align-items:center}
 .study-file-summary {justify-content:space-between}

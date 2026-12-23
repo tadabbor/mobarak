@@ -376,9 +376,13 @@ export default function StudyPaper({
       }
     });
   }, [data, highlights]);
+  function showNotes() {
+    setHide(false);
+    setRequest(n=>-Math.abs(n)-1);
+  }
   const actions=[
     ...controls.slice(0,3),
-    ["notes",NotebookText,()=>{setHide(false);setRequest(n=>-Math.abs(n)-1)}],
+    ["notes",NotebookText,showNotes],
     ...controls.slice(3),
     ["restartList",ListRestart,(editor:Editor)=>changeNumbering(editor,"restart")],
     ["continueList",ListEnd,(editor:Editor)=>changeNumbering(editor,"continue")],
@@ -411,7 +415,6 @@ export default function StudyPaper({
     return <button key={name} type="button"
       title={st(name)} aria-label={st(name)}
       aria-pressed={name==="bold"||name==="ordered"||name==="bullet"?tools[name]:undefined}
-      className={name==="notes"?"study-note-list":undefined}
       disabled={name==="undo"||name==="redo"?!tools[name]:
         (name==="restartList"||name==="continueList")&&!tools.ordered}
       onMouseDown={event=>event.preventDefault()}
@@ -425,16 +428,25 @@ export default function StudyPaper({
       }}>
       <Icon size={18} className={rtl?"rtl-list":""}/>
       {menu && st(name)}
-      {name==="notes" && tools.notes>0 && <span>{studyDigits(tools.notes)}</span>}
     </button>;
   }
   return (
     <>
-      {statusHost && createPortal(
+      {statusHost && createPortal(<>
+        {tools.notes>0 && !focus && <button type="button" className="study-notes-trigger"
+          aria-haspopup="dialog" aria-label={st("noteCount",{count:tools.notes})}
+          title={st("notesOf",{name:data.fa})} onClick={showNotes}>
+          <span>
+            <NotebookText size={16} aria-hidden="true"/>
+            <span className="study-notes-label">{st("noteCount",{count:tools.notes})}</span>
+            <bdi>{studyDigits(tools.notes)}</bdi>
+          </span>
+        </button>}
         <span className="study-save" role="status" title={st(status)} aria-label={st(status)}>
           {status!=="saved" && status!=="unchanged" && <CircleAlert size={18}/>}
           <span className="sr-only">{st(status)}</span>
-        </span>,statusHost)}
+        </span>
+      </>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
         {!focus && <StudyOverlay editor={activeEditor} data={data} hide={hide} request={request} jump={jump}/>}
         {transferHost && createPortal(<>

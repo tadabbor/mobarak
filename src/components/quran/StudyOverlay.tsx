@@ -1,9 +1,9 @@
 "use client";
-import {useEffect, useRef, useState} from "react"
+import {useEffect, useLayoutEffect, useRef, useState} from "react"
 import type {Editor} from "@tiptap/core"
 import {GripVertical, X, Trash2, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
-import {useVerseSelection} from "./StudySelection"
+import {StudyMatchBands,useVerseSelection} from "./StudySelection"
 import StudyNumbering from "./StudyNumbering"
 import StudyIndex from "./StudyIndex"
 import type {AdditionalEntry} from "@/lib/study-index"
@@ -17,14 +17,27 @@ import OccurrencePicker from "./OccurrencePicker"
 import {normalizeWord,phraseStarts,studyColors,type Shade} from "./study-runs"
 
 type Hit = {index:number; location:AnalysisLocation}
-type Match = {hits:Hit[]; current:number; length:number; from:number;to:number; plain?:boolean}
+type Match = {hits:Hit[]; current:number; length:number; from:number;to:number; plain?:boolean;native?:boolean}
 type Entry = {index:number; text:string}
 type Point = {left:number;top:number}
-function clamp(x:number,y:number,width:number,height:number) {
-  return {left:Math.max(6,Math.min(x,innerWidth-width-6)),top:Math.max(6,Math.min(y,innerHeight-height-70))}
+function viewport(){
+  const view=window.visualViewport
+  const top=view?.offsetTop??0,left=view?.offsetLeft??0
+  const bottom=top+(view?.height??innerHeight)
+  const toolbar=document.querySelector(".paper-tools")?.getBoundingClientRect()
+  const header=document.querySelector(".study-navigation")?.getBoundingClientRect()
+  return {left:left+6,right:left+(view?.width??innerWidth)-6,
+    top:Math.max(top,header?.bottom??0)+6,bottom:Math.min(bottom,toolbar?.top??bottom)-6}
+}
+function clamp(x:number,y:number,width:number,height:number,view=viewport()) {
+  return {left:Math.max(view.left,Math.min(x,view.right-width)),
+    top:Math.max(view.top,Math.min(y,view.bottom-height))}
 }
 function beside(rect:DOMRect,width:number,height:number) {
-  return clamp(rect.right-width,rect.bottom+height+80<innerHeight?rect.bottom+8:rect.top-height-8,width,height)
+  const view=viewport()
+  const below=view.bottom-rect.bottom-8,above=rect.top-view.top-8
+  const top=below>=height || below>=above?rect.bottom+8:rect.top-height-8
+  return clamp(rect.right-width,top,width,height,view)
 }
 
 export default function StudyOverlay({editor,data,hide,request,jump,additional}:{
@@ -57,6 +70,40 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     document.addEventListener("keydown",close)
     return ()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",close)}
   },[!!draft])
+  useLayoutEffect(()=>{
+    const panel=box.current
+    const index=draft?.index
+    if(!panel || index===undefined)return
+    function position(){
+      if(editor.isDestroyed || !panel || index===undefined)return
+      const el=element(index)
+      if(!el)return
+      const view=viewport()
+      const extra=panel.offsetHeight-(panel.querySelector("textarea")?.offsetHeight??0)
+      panel.style.setProperty("--note-room",Math.max(78,view.bottom-view.top-extra)+"px")
+      const word=el.querySelector(".quran-word,.ayah-marker")??el
+      const pt=beside(word.getBoundingClientRect(),panel.offsetWidth,panel.offsetHeight)
+      panel.style.left=pt.left+"px"
+      panel.style.top=pt.top+"px"
+    }
+    const observer=new ResizeObserver(position)
+    observer.observe(panel)
+    position()
+    const controller=new AbortController()
+    const options={signal:controller.signal,passive:true}
+    for(const target of [window,window.visualViewport]){
+      target?.addEventListener("resize",position,options)
+      target?.addEventListener("scroll",position,options)
+    }
+    return ()=>{observer.disconnect();controller.abort()}
+  },[draft?.index,editor,palette])
+  useLayoutEffect(()=>{
+    const nav=bar.current
+    if(!nav)return
+    const colors=nav.querySelector<HTMLElement>(".study-swatches")
+    const rect=nav.getBoundingClientRect()
+    nav.toggleAttribute("data-palette-above",!!colors && rect.bottom+colors.offsetHeight+4>viewport().bottom)
+  },[palette,point])
   const drag=useRef<Point|null>(null)
   const seen=useRef(0)
   function element(i:number) {
@@ -80,7 +127,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     resize.observe(nav)
     return ()=>resize.disconnect()
   },[match,selection.dragging])
-  function showWords(first:number,length:number,whole:boolean){
+  function showWords(first:number,length:number,whole:boolean,native=false){
     const starts=whole?phraseStarts(tokens,first,length):[]
     const hits=(starts.length?starts:[first]).map((index):Hit=>({
       index,location:[words[index].ayah,positions[index]]
@@ -93,7 +140,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     setOpen(false);setPalette(false);setCopy(null)
     setPoint(clamp(rect.right-width,top,width,42))
     const {from,to}=editor.state.selection
-    setMatch({hits,current:Math.max(0,hits.findIndex(h=>h.index===first)),length,from,to})
+    setMatch({hits,native,current:Math.max(0,hits.findIndex(h=>h.index===first)),length,from,to})
   }
   function edit(index:number) {
     selection.api.current?.clear()
@@ -151,7 +198,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
         return
       }
       const first=selected[0],length=selected[selected.length-1]-first+1
-      showWords(first,length,length===selected.length)
+      showWords(first,length,length===selected.length,true)
     }
     function hover(event:MouseEvent){
       const target=(event.target as Element).closest<HTMLElement>("[data-annotation]")
@@ -174,20 +221,6 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
       editor.off("selectionUpdate",nativeSelection)
     }
   },[editor,hide])
-  useEffect(()=>{
-    if(!match || editor.isDestroyed)return
-    const marked:HTMLElement[]=[]
-    const nodes=editor.view.dom.querySelectorAll<HTMLElement>(".verse-word")
-    match.hits.forEach(({index},i)=>{
-      for(let j=0;j<match.length;j++){
-        const el=nodes[index+j]
-        if(!el)continue
-        if(el.dataset.repeat!=="active")el.dataset.repeat=i===match.current?"active":"other"
-        marked.push(el)
-      }
-    })
-    return ()=>marked.forEach(el=>delete el.dataset.repeat)
-  },[match,editor])
   function move(current:number) {
     if(!match || !match.hits[current])return
     const hit=match.hits[current]
@@ -244,6 +277,8 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     .map(w=>w.word?displayWordText(w.word):"").join(" ") : ""
   return <>
     {selection.layer}
+    {match && !selection.dragging && (match.native || match.hits.length>1) &&
+      <StudyMatchBands editor={editor} match={match}/>}
     <StudyNumbering editor={editor}/>
     {tip && !match && !selection.dragging && !draft && !indexOpen && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
     {indexOpen && <StudyIndex editor={editor} words={words} additional={additional} name={data.fa}

@@ -220,13 +220,6 @@
   border-bottom: 2px dotted var(--gold-deep);
   cursor: pointer;
 }
-.study-paper [data-repeat] .quran-word {
-  background: color-mix(in srgb,var(--gold-deep) 19%,transparent);
-  border-radius: .2em;
-}
-.study-paper [data-repeat=active] .quran-word {
-  background: color-mix(in srgb,var(--gold-deep) 46%,transparent);
-}
 .study-float {
   position:fixed; z-index:12; color:var(--ink); background:var(--paper-2);
   border:1px solid var(--line-strong); border-radius:14px;
@@ -252,12 +245,9 @@
 .study-index .transfer-title h2 span {font-size:14px;color:var(--ink-soft)}
 .study-entry svg {flex:none;color:var(--ink-soft)}
 .study-index[dir=ltr] .study-entry>svg {transform:scaleX(-1)}
-.study-draft {width:238px;padding:6px 9px;font-size:13px;max-height:calc(100dvh - 24px);overflow:auto}
-.study-draft textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;margin-block:3px;padding:4px 7px;height:52px;resize:vertical;background:var(--paper)}
 .study-repeat {display:flex;align-items:center;width:168px;justify-content:space-between;padding:1px;background:color-mix(in srgb,var(--paper) 73%,transparent);border-radius:24px}
 .study-repeat>button {display:flex;align-items:center;justify-content:center;position:static;min-width:26px;width:26px;height:30px;padding:2px;background:transparent;color:inherit}
 .study-draft button {padding:2px 8px}
-@media(max-height:500px){.study-draft{top:8px!important}}
 .study-tip {width:280px;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:hidden}
 
 .study-transfer-host {display:inline-flex;flex-shrink:0}
@@ -400,8 +390,22 @@
 .study-desk .paper-tools.study-focus {border:none;background:none;pointer-events:none;justify-content:flex-end}
 .study-focus .study-exit {pointer-events:auto;background:var(--paper-2);border:1px solid var(--line);border-radius:50%;opacity:.8}
 .study-desk:has(.study-focus) .tiptap {padding-bottom:10vh}
-.study-float.study-draft {width:240px;padding:4px 6px;display:flex;align-items:stretch;gap:3px}
-.study-draft textarea {flex:1;min-width:0;height:80px;margin:0;padding:6px;resize:vertical;font-size:15px;line-height:1.6;border:0;background:none;outline-offset:0}
+.study-float.study-draft {
+  width:240px;padding:4px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:stretch;gap:3px;
+}
+.study-draft textarea {
+  display:block;width:100%;min-width:0;field-sizing:content;min-height:78px;
+  max-height:clamp(78px,var(--note-room,30dvh),260px);
+  padding:6px;resize:vertical;font-size:15px;line-height:1.6;border:0;border-radius:8px;
+  background:none;outline-offset:0;
+}
+.study-draft .study-swatches {
+  grid-column:1/-1;position:static;width:100%;padding:4px 0 0;
+  border:0;border-top:1px solid var(--line);border-radius:0;
+}
+.study-draft .study-swatches button {width:38px;height:34px}
+.study-repeat[data-palette-above] .study-swatches {top:auto;bottom:calc(100% + 4px)}
 .draft-controls {display:flex;flex-direction:column;justify-content:space-evenly}
 .draft-controls button {display:grid;place-items:center;width:28px;height:27px;padding:0;color:var(--ink-soft)}
 .study-float.study-repeat {width:max-content;padding:3px 4px;gap:1px;backdrop-filter:blur(4px);background:color-mix(in srgb,var(--paper) 78%,transparent)}
@@ -415,7 +419,12 @@
 [data-tint=rose]{--tint:#ed7396}
 .study-swatches i {width:18px;height:18px;border-radius:50%;background:var(--tint)}
 .study-paper [data-tint],.study-example [data-tint]{border-radius:4px;background:color-mix(in srgb,var(--tint) 32%,transparent);box-decoration-break:clone}
-.study-paper strong .quran-word {font-weight:700;-webkit-text-stroke:.35px}
+/* Hafs has a single weight. Thicken its outlines once, without synthetic bold. */
+.study-paper strong .quran-word {
+  font-weight:400;
+  font-synthesis:none;
+  -webkit-text-stroke:.035em currentColor;
+}
 .study-file-summary,.study-file-actions,.file-privacy,.study-guide-step,.study-tree-row {display:flex;gap:8px;align-items:center}
 .study-file-summary {justify-content:space-between}
 .study-file-summary strong {font-size:16px}
@@ -482,7 +491,8 @@
 .study-paper .ayah-marker:is(:focus-visible,:hover) {outline:2px solid var(--sage);outline-offset:3px}
 .study-paper ::selection {background:var(--word-selected);color:var(--ink)}
 .study-paper .study-selecting ::selection {background:transparent;color:inherit}
-.study-paper .study-selecting [data-repeat=active] .quran-word {background:none}
+.study-paper .verse-word::selection,.study-paper .verse-word ::selection {background:transparent;color:inherit}
+.study-bands i[data-band=other] {background:color-mix(in srgb,var(--sage) 16%,transparent)}
 .study-bands {position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
 .study-bands i {
   position:absolute;border-radius:4px;

@@ -1,7 +1,7 @@
 "use client"
-import {useEffect,useEffectEvent,useRef,useState} from "react"
+import {useEffect,useLayoutEffect,useEffectEvent,useRef,useState} from "react"
 import type {Editor} from "@tiptap/core"
-import {bounds,lineBands,passage,type Edge,type Span,type Line} from "./study-selection"
+import {bounds,lineBands,matchBands,passage,type Edge,type Span,type Line} from "./study-selection"
 
 type Pick={first:number;last:number;text:string;whole:boolean}
 type API={clear:()=>void;move:(first:number,last:number)=>void}
@@ -345,4 +345,48 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
     </>}
   </div>
   return {active,api,layer,dragging}
+}
+
+// The editor can take over a selection (e.g. Shift+Up). Use the same
+// line geometry as the pointer layer, without replacing native editing.
+export function StudyMatchBands({editor,match}:{
+  editor:Editor
+  match:{hits:{index:number}[];current:number;length:number;native?:boolean}
+}){
+  const [lines,setLines]=useState<{active:Line[];other:Line[]}>({active:[],other:[]})
+  const layer=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const root=editor.view.dom
+    const host=layer.current!
+    let left=0,top=0
+    function scroll(){
+      host.style.transform="translate("+(left-window.scrollX)+"px,"+(top-window.scrollY)+"px)"
+    }
+    function measure(){
+      const nodes=root.querySelectorAll<HTMLElement>(".verse-word")
+      left=window.scrollX
+      top=window.scrollY
+      scroll()
+      setLines(matchBands(match.hits,match.current,match.length,!!match.native,i=>{
+        const el=nodes[i]?.querySelector(".quran-word,.ayah-marker")
+        return el?Array.from(el.getClientRects()):[]
+      }))
+    }
+    measure()
+    const observer=new ResizeObserver(measure)
+    observer.observe(root)
+    window.addEventListener("scroll",scroll,{passive:true})
+    editor.on("update",measure)
+    return ()=>{
+      observer.disconnect()
+      window.removeEventListener("scroll",scroll)
+      editor.off("update",measure)
+    }
+  },[editor,match])
+  return <div className="study-bands" aria-hidden="true">
+    <div ref={layer}>
+      {(["active","other"] as const).map(kind=>lines[kind].map(({left,right,top,bottom},i)=>
+        <i key={kind+i} data-band={kind} style={{left,top,width:right-left,height:bottom-top}}/>))}
+    </div>
+  </div>
 }

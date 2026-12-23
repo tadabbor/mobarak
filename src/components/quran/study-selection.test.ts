@@ -1,5 +1,5 @@
 import {expect,test} from "bun:test"
-import {bounds,passage,lineBands} from "./study-selection"
+import {bounds,passage,lineBands,matchBands} from "./study-selection"
 const model=passage(["وَ مِنَ","ٱلنَّاسِ","مَنْ","٣","كَتَبَ","٤"].map((text,i)=>({
   text,ayah:i<4?3:4,marker:i===3||i===5
 })))
@@ -33,4 +33,20 @@ test("letter steps preserve Arabic combining marks",()=>{
 test("one continuous band per visual line, RTL with justified gaps",()=>{
   expect(lineBands([{left:80,right:100,top:2,bottom:22},{left:30,right:65,top:0,bottom:24},
     {left:75,right:100,top:35,bottom:55}])).toEqual([{left:30,right:100,top:0,bottom:24},{left:75,right:100,top:35,bottom:55}])
+})
+test("native selection of a long verse uses one band per row, including bold tokens",()=>{
+  const rows=[1,15,16,12]
+  const boxes=rows.flatMap((count,row)=>Array.from({length:count},(_,i)=>({
+    left:640-40*i,right:670-40*i,top:45*row+(i%2),bottom:45*row+39
+  })))
+  const result=matchBands([{index:0}],0,44,true,i=>[boxes[i]])
+  expect(result.active.map(r=>r.right-r.left)).toEqual([30,590,630,470])
+  expect(result.other).toHaveLength(0)
+})
+test("separate repetitions stay distinct and a fine-grained selection is not painted twice",()=>{
+  const result=matchBands([{index:0},{index:3},{index:6}],0,2,false,i=>[
+    {left:300-40*i,right:330-40*i,top:10,bottom:40}
+  ])
+  expect(result.active).toHaveLength(0)
+  expect(result.other.map(b=>[b.left,b.right])).toEqual([[140,210],[20,90]])
 })

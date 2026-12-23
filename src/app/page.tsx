@@ -1,5 +1,6 @@
 'use client'
-import {useStudyWorkspace} from '@/lib/study-store'
+import {studyT} from '@/lib/study-messages'
+import {studyUrl,useStudyWorkspace} from '@/lib/study-store'
 import {t,useUiLanguage} from '@/lib/i18n'
 import {LanguageOnboarding} from '@/components/quran/LanguageSettings'
 import { writeVerseAddress, readVerseAddress } from '@/lib/verse-link'
@@ -42,7 +43,7 @@ import SettingsScreen from '@/components/quran/SettingsScreen'
 import SurahIndex from '@/components/quran/SurahIndex'
 import type { AnalysisSelection } from '@/lib/analysis'
 import RangeComparison from '@/components/quran/RangeComparison'
-import { ArrowRight, ChevronDown, ChevronRight, X } from 'lucide-react'
+import { NotebookPen, ArrowRight, ChevronDown, ChevronRight, X } from 'lucide-react'
 import ComparisonGestureHint from '@/components/quran/ComparisonGestureHint'
 import AudioToolbarButton from '@/components/quran/AudioToolbarButton'
 import ReaderDisplayMenu from '@/components/quran/ReaderDisplayMenu'
@@ -721,6 +722,9 @@ export default function Home() {
         {(!search.quickOpen || wideReader) && <>
         <span className="reader-toolbar-spacer" aria-hidden="true" />
 
+        <a className="icon-btn shrink-0" href={studyUrl(`?s=${curSurahN}`)} aria-label={studyT('entry')} title={studyT('entry')}>
+          <NotebookPen size={19} aria-hidden="true" />
+        </a>
         <AudioToolbarButton
           open={audioOpen}
           controlsVisible={audioControlsVisible}

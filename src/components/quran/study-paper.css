@@ -238,10 +238,12 @@
 .study-float button:disabled {opacity:.4}
 .study-index {inset-inline:0;margin-inline:auto;bottom:85px;width:460px;max-height:65dvh;overflow:auto}
 .study-index .study-entry {display:block;text-align:start;border-top:1px solid var(--line);width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
-.study-draft {width:320px;max-height:calc(100dvh - 24px);overflow:auto}
-.study-draft textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;margin-block:6px;padding:6px;height:90px;background:var(--paper)}
-.study-repeat {display:flex;align-items:center;width:264px;justify-content:space-between;padding:3px;background:color-mix(in srgb,var(--paper) 73%,transparent);border-radius:24px}
-.study-repeat button {display:flex;align-items:center;justify-content:center;position:static;min-width:32px;height:38px;padding:4px;background:transparent;color:inherit}
-.study-repeat .analysis-position-button {flex:1;flex-direction:column;font-size:13px;line-height:1.35}
+.study-draft {width:238px;padding:6px 9px;font-size:13px;max-height:calc(100dvh - 24px);overflow:auto}
+.study-draft textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;margin-block:3px;padding:4px 7px;height:52px;resize:vertical;background:var(--paper)}
+.study-repeat {display:flex;align-items:center;width:168px;justify-content:space-between;padding:1px;background:color-mix(in srgb,var(--paper) 73%,transparent);border-radius:24px}
+.study-repeat button {display:flex;align-items:center;justify-content:center;position:static;min-width:26px;width:26px;height:30px;padding:2px;background:transparent;color:inherit}
+.study-repeat .analysis-position-button {flex:1;min-width:0;font-size:13px;line-height:1.35}
+.study-repeat .analysis-position-count {font-size:13px;color:inherit;white-space:nowrap;opacity:1}
+.study-draft button {padding:2px 8px}
 @media(max-height:500px){.study-draft{top:8px!important}}
 .study-tip {width:280px;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:hidden}

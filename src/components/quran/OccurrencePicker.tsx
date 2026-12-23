@@ -37,9 +37,9 @@ export function OccurrencePickerHeading({ onClose, onFull, disabled, operation =
   </div>
 }
 
-export default function OccurrencePicker({ open, onOpenChange, items, index, surah, tokens: sharedTokens, groupKey, label, title, count, onSelect, onFull, sideForVerse, operation = 'exact', scopes = ['surah','quran'] }: {
+export default function OccurrencePicker({ open, onOpenChange, items, index, surah, phraseLength, tokens: sharedTokens, groupKey, label, title, count, onSelect, onFull, sideForVerse, operation = 'exact', scopes = ['surah','quran'] }: {
   open: boolean; onOpenChange: (open: boolean) => void; items: AnalysisLocation[]; index: number
-  surah: SurahData | null; tokens?: ContextToken[]; groupKey: string; label: string; title: ReactNode
+  surah: SurahData | null; phraseLength?: number; tokens?: ContextToken[]; groupKey: string; label: string; title: ReactNode
   count: string | { source: number; destination: number }
   sideForVerse?: (ayah: number) => 'source' | 'destination'
   onSelect: (location: AnalysisLocation) => void; onFull?: (scope: OccurrenceScope) => void
@@ -82,7 +82,7 @@ export default function OccurrencePicker({ open, onOpenChange, items, index, sur
         {groups.map(group => {
           const containsIndex = group.indexes.includes(index)
           const location = containsIndex ? items[index] : group.locations[0]
-          return <OccurrenceRow key={group.a} tokens={tokens} a={group.a} pos={location[1]} part={location[2]} locations={group.locations} selected={containsIndex && !sideForVerse} comparisonSide={sideForVerse?.(group.a)}
+          return <OccurrenceRow phraseLength={phraseLength} key={group.a} tokens={tokens} a={group.a} pos={location[1]} part={location[2]} locations={group.locations} selected={containsIndex && !sideForVerse} comparisonSide={sideForVerse?.(group.a)}
             onPick={() => { offset.current = list.current?.scrollTop ?? 0; onSelect(location); onOpenChange(false) }} />
         })}
       </div>
@@ -90,13 +90,19 @@ export default function OccurrencePicker({ open, onOpenChange, items, index, sur
     </PopoverContent>
   </Popover>
 }
-export function OccurrenceRow({ tokens, a, pos, part, locations, selected, reference, address, comparisonSide, onPick }: {
-  tokens: ContextToken[]; a: number; pos: number; part?: 'prefix' | 'stem'; locations: AnalysisLocation[]; selected: boolean; reference?: string; address?: string; comparisonSide?: 'source' | 'destination'; onPick: () => void
+export function OccurrenceRow({ tokens, phraseLength, a, pos, part, locations, selected, reference, address, comparisonSide, onPick }: {
+  tokens: ContextToken[]; phraseLength?: number; a: number; pos: number; part?: 'prefix' | 'stem'; locations: AnalysisLocation[]; selected: boolean; reference?: string; address?: string; comparisonSide?: 'source' | 'destination'; onPick: () => void
 }) {
   const viewport = useRef<HTMLSpanElement>(null)
   const target = useRef<HTMLSpanElement>(null)
   const drag = useRef<{ x: number; y: number; left: number; locked: boolean } | null>(null)
   const suppressClick = useRef(0)
+  // Study selections cover whole words, including detached conjunctions.
+  function matches(token: Extract<ContextToken, {kind:"word"}>, [ayah, position, wordPart]: AnalysisLocation) {
+    if (token.a !== ayah) return false
+    if (phraseLength) return token.pos >= position && token.pos < position + phraseLength
+    return token.pos === position && token.part === (wordPart ?? 'stem')
+  }
   const excerpt = useMemo(() => occurrenceWindow(tokens, a, pos, part), [tokens, a, pos, part])
   useLayoutEffect(() => {
     const element = viewport.current
@@ -134,7 +140,7 @@ export function OccurrenceRow({ tokens, a, pos, part, locations, selected, refer
       }}
       onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }} onLostPointerCapture={event => { if (event.target === event.currentTarget) drag.current = null }}
       onContextMenu={event => event.preventDefault()}>
-      <span className="occurrence-pan-text">{excerpt.tokens.map((token, i) => <span key={i}>{i > 0 && ' '}{token.kind === 'marker' ? <AyahMarker n={token.a} /> : <span ref={i === excerpt.target ? target : undefined}>{locations.some(([ayah, position, wordPart]) => token.a === ayah && token.pos === position && token.part === (wordPart ?? 'stem')) ? <QuranHighlight text={token.text} state={selected && token.pos === pos && token.part === (part ?? 'stem') ? 'selected' : 'match'} /> : <QuranText text={token.text} />}</span>}</span>)}</span>
+      <span className="occurrence-pan-text">{excerpt.tokens.map((token, i) => <span key={i}>{i > 0 && ' '}{token.kind === 'marker' ? <AyahMarker n={token.a} /> : <span ref={i === excerpt.target ? target : undefined}>{locations.some(location => matches(token, location)) ? <QuranHighlight text={token.text} state={selected && matches(token, [a,pos,part]) ? 'selected' : 'match'} /> : <QuranText text={token.text} />}</span>}</span>)}</span>
     </span>
   </button>
 }

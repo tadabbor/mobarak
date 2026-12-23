@@ -62,7 +62,7 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
     if(!el)return
     setEntries(null)
     setTip(null)
-    setDraft({index,existing:!!el.dataset.annotation,text:el.dataset.annotation??"",...beside(el.getBoundingClientRect(),320,194)})
+    setDraft({index,existing:!!el.dataset.annotation,text:el.dataset.annotation??"",...beside(el.getBoundingClientRect(),238,124)})
   }
   useEffect(()=>{
     if(request===seen.current || editor.isDestroyed)return
@@ -96,7 +96,7 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
       }))
       const anchor=element(first)
       if(!anchor || hits.length<2){setMatch(null);return}
-      setPoint(beside(anchor.getBoundingClientRect(),264,48))
+      setPoint(beside(anchor.getBoundingClientRect(),168,34))
       setMatch({hits,current:hits.findIndex(h=>h.index===first),length:selected.length})
     }
     function hover(event:MouseEvent){
@@ -170,7 +170,7 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
     {draft && !hide && <form className="study-float study-draft" dir="rtl" role="dialog" style={{left:draft.left,top:draft.top}}
       onKeyDown={e=>{if(e.key==="Escape")setDraft(null)}} onSubmit={e=>{e.preventDefault();save(draft.text)}}>
       <strong>آیهٔ {studyDigits(words[draft.index].ayah)}</strong>
-      <textarea autoFocus aria-label={studyT("notes")} value={draft.text} onChange={e=>setDraft({...draft,text:e.target.value})}/>
+      <textarea rows={2} autoFocus aria-label={studyT("notes")} value={draft.text} onChange={e=>setDraft({...draft,text:e.target.value})}/>
       <button disabled={!draft.text.trim()}>ذخیره</button>
       <button type="button" onClick={()=>setDraft(null)}>انصراف</button>
       {draft.existing && <button type="button" onClick={()=>save("")}>حذف</button>}
@@ -179,15 +179,15 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
       <button aria-label="جابه‌جایی" style={{touchAction:"none",cursor:"grab"}}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={left:e.clientX-point.left,top:e.clientY-point.top}}}
         onLostPointerCapture={()=>drag.current=null}
-        onPointerMove={e=>{if(drag.current)setPoint(clamp(e.clientX-drag.current.left,e.clientY-drag.current.top,264,48))}}><GripVertical size={17}/></button>
+        onPointerMove={e=>{if(drag.current)setPoint(clamp(e.clientX-drag.current.left,e.clientY-drag.current.top,168,34))}}><GripVertical size={14}/></button>
       <OccurrenceStepper previous={{label:"قبلی",disabled:!current,onClick:()=>move(current-1)}}
         next={{label:"بعدی",disabled:current===match.hits.length-1,onClick:()=>move(current+1)}}
         center={<OccurrencePicker open={open} onOpenChange={setOpen} items={match.hits.map(h=>h.location)} index={current}
-          surah={data} groupKey={match.hits[0].index+"-"+match.length} title={"آیهٔ "+studyDigits(match.hits[current].location[0])}
+          surah={data} groupKey={match.hits[0].index+"-"+match.length} title={null} phraseLength={match.length}
           count={studyDigits(current+1)+" از "+studyDigits(match.hits.length)} label="همهٔ تکرارها"
           onSelect={loc=>move(match.hits.findIndex(h=>h.location[0]===loc[0] && h.location[1]===loc[1]))}/>}
       />
-      <button aria-label="بستن" onClick={()=>setMatch(null)}><X size={16}/></button>
+      <button aria-label="بستن" onClick={()=>setMatch(null)}><X size={14}/></button>
     </nav>}
   </>
 }

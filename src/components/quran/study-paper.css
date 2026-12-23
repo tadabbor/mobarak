@@ -233,8 +233,8 @@
   box-shadow:0 6px 26px #0003; font: 15px/1.7 Vazirmatn,sans-serif;
   max-width:calc(100vw - 12px); padding:12px;
 }
-.study-float button {padding:5px 10px; border-radius:9px}
-.study-float button:hover {background:var(--line)}
+.study-float button:where(:not(.analysis-position-button)) {padding:5px 10px; border-radius:9px}
+.study-float button:where(:not(.analysis-position-button)):hover {background:var(--line)}
 .study-float button:disabled {opacity:.4}
 .study-index .study-entry {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -255,9 +255,7 @@
 .study-draft {width:238px;padding:6px 9px;font-size:13px;max-height:calc(100dvh - 24px);overflow:auto}
 .study-draft textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;margin-block:3px;padding:4px 7px;height:52px;resize:vertical;background:var(--paper)}
 .study-repeat {display:flex;align-items:center;width:168px;justify-content:space-between;padding:1px;background:color-mix(in srgb,var(--paper) 73%,transparent);border-radius:24px}
-.study-repeat button {display:flex;align-items:center;justify-content:center;position:static;min-width:26px;width:26px;height:30px;padding:2px;background:transparent;color:inherit}
-.study-repeat .analysis-position-button {flex:1;min-width:0;font-size:13px;line-height:1.35}
-.study-repeat .analysis-position-count {font-size:13px;color:inherit;white-space:nowrap;opacity:1}
+.study-repeat>button {display:flex;align-items:center;justify-content:center;position:static;min-width:26px;width:26px;height:30px;padding:2px;background:transparent;color:inherit}
 .study-draft button {padding:2px 8px}
 @media(max-height:500px){.study-draft{top:8px!important}}
 .study-tip {width:280px;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:hidden}
@@ -407,8 +405,7 @@
 .draft-controls {display:flex;flex-direction:column;justify-content:space-evenly}
 .draft-controls button {display:grid;place-items:center;width:28px;height:27px;padding:0;color:var(--ink-soft)}
 .study-float.study-repeat {width:max-content;padding:3px 4px;gap:1px;backdrop-filter:blur(4px);background:color-mix(in srgb,var(--paper) 78%,transparent)}
-.study-repeat button {min-width:28px;width:28px;height:31px}
-.study-repeat .analysis-position-button {flex:none;width:auto;min-width:50px}
+.study-repeat>button {min-width:28px;width:28px;height:31px}
 .study-repeat [role=alert] {position:absolute;top:100%;background:var(--paper);padding:3px 10px}
 .study-swatches {position:absolute;top:calc(100% + 4px);inset-inline:0;margin:auto;display:flex;justify-content:center;align-items:center;width:max-content;background:var(--paper-2);border:1px solid var(--line-strong);padding:3px;border-radius:20px}
 .study-swatches button {padding:4px;width:30px;height:30px;display:grid;place-items:center}
@@ -517,3 +514,11 @@
 .study-float.study-number-menu {display:grid;gap:2px;width:188px;padding:4px}
 .study-number-menu button {display:flex;align-items:center;gap:9px;min-height:44px}
 .study-number-menu svg {transform:scaleX(-1)}
+
+/* Only the wrapper participates in the floating toolbar. The chip is the reader's. */
+.study-repeat .analysis-navigation.study-position {
+  display:contents;
+}
+@media(max-width:370px) {
+  .study-repeat>button {min-width:24px;width:24px}
+}

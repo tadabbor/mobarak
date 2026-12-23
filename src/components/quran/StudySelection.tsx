@@ -10,19 +10,21 @@ type Gesture={
   mode:"pending"|"word"|"letter"|"handle";fixed?:number;word?:Span
 }
 
-export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
+export function useVerseSelection(editor:Editor,original:(first:number,last:number)=>string,changed:(pick:Pick|null)=>void){
   const [lines,setLines]=useState<Line[]>([])
   const [dragging,setDragging]=useState(false)
   const [handles,setHandles]=useState(false)
   const active=useRef<Pick|null>(null)
   const api=useRef<API|null>(null)
   const notify=useEffectEvent(changed)
+  const source=useEffectEvent(original)
   useEffect(()=>{
     const {view}=editor,root=view.dom
     const controller=new AbortController()
     const capture={capture:true,signal:controller.signal}
-    let nodes:HTMLElement[]=[],positions:number[]=[]
+    let nodes:HTMLElement[]=[],positions:number[]=[],dirty=false
     function refresh(){
+      dirty=false
       nodes=Array.from(root.querySelectorAll<HTMLElement>(".verse-word"))
       positions=[]
       editor.state.doc.descendants((node,pos)=>{
@@ -36,7 +38,7 @@ export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
     })))
     let edge:Edge|null=null,gesture:Gesture|null=null
     let hold=0,frame=0,skipClick=false,lastTap=-1,tapTime=0
-    let syncing=false
+    let syncing=false,touchMode=false
     const token=(i:number)=>nodes[i]?.querySelector<HTMLElement>(".quran-word,.ayah-marker")
     function paint(){
       if(!edge)return
@@ -54,7 +56,18 @@ export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
           rects.push(...Array.from(range.getClientRects()))
         }else rects.push(...Array.from(el.getClientRects()))
       }
-      setLines(lineBands(rects))
+      const bands=lineBands(rects)
+      // A single Shift step over justified whitespace should visibly move the edge.
+      const start=bands[0],end=bands[bands.length-1]
+      if(start && span.start<model.spans[first].start){
+        const prev=token(first-1)?.getBoundingClientRect()
+        if(prev && prev.left>start.right && prev.bottom>start.top)start.right=prev.left
+      }
+      if(end && span.end>model.spans[last].end){
+        const next=token(last+1)?.getBoundingClientRect()
+        if(next && next.right<end.left && next.top<end.bottom)end.left=next.right
+      }
+      setLines(bands)
     }
     function clear(){
       edge=null
@@ -81,13 +94,15 @@ export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
         if(finish)dismiss()
         return
       }
+      if(dirty)refresh()
       if(!edge)window.getSelection()?.removeAllRanges()
       edge=next
       root.classList.add("study-selecting")
+      touchMode=touch
       setHandles(touch)
       const {first,last}=model.covered({start,end})
       const whole=start===model.spans[first].start && end===model.spans[last].end
-      active.current={first,last,text:model.text.slice(start,end),whole}
+      active.current={first,last,text:whole?source(first,last):model.text.slice(start,end),whole}
       paint()
       if(!finish){setDragging(true);return}
       setDragging(false)
@@ -99,7 +114,7 @@ export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
       select({anchor:span.start,head:span.end,initial:true},touch,finish)
     }
     api.current={clear:dismiss,move(first,last){
-      if(edge)pick({start:model.spans[first].start,end:model.spans[last].end},!!root.matches(":not(:focus)"))
+      if(edge)pick({start:model.spans[first].start,end:model.spans[last].end},touchMode)
     }}
     function offsetAt(i:number,x:number){
       const el=token(i),part=model.spans[i]
@@ -147,6 +162,7 @@ export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
       pick(g.word,g.touch,false)
     }
     function down(e:PointerEvent){
+      if(dirty)refresh()
       if(!e.isPrimary){stop();return}
       if(e.button!==0)return
       const target=e.target as Element
@@ -239,6 +255,7 @@ export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
     }
     function key(e:KeyboardEvent){
       if(e.isComposing || (e.target!==document.body && !root.contains(e.target as Node)))return
+      if(dirty)refresh()
       const marker=(e.target as Element).closest<HTMLElement>(".ayah-marker")
       if(marker && (e.key==="Enter" || e.key===" ")){
         const verse=model.verses.get(Number(marker.parentElement?.dataset.ayah))
@@ -302,7 +319,7 @@ export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
       },capture)
     }
     const selection=()=>{if(!syncing && edge)clear()}
-    const update=()=>{refresh();if(edge)paint()}
+    const update=()=>{if(edge){refresh();paint()}else dirty=true}
     editor.on("selectionUpdate",selection)
     editor.on("update",update)
     const resize=new ResizeObserver(paint)

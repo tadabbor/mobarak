@@ -27,7 +27,26 @@ import {
 import { t } from "@/lib/i18n";
 import { ArrowRight, ChevronDown, NotebookPen } from "lucide-react";
 
+import { studyChanges } from "@/lib/study-index";
 import { studyKey as key, modifiedKey } from "@/lib/study-transfer";
+function readCount(n: number) {
+  const raw = localStorage.getItem(key(n));
+  if (!raw) return 0;
+  try {
+    return studyChanges(JSON.parse(raw));
+  } catch {
+    return 0;
+  }
+}
+
+function StudyCount({count}: {count: number}) {
+  if (!count) return null;
+  const label = st("changes", {count});
+  return <sup className="study-count" title={label} aria-label={label} dir="ltr">
+    {count > 99 ? studyDigits(99) + "+" : studyDigits(count)}
+  </sup>;
+}
+
 export default function StudyDesk() {
   useUiLanguage();
   const { work } = useStudyWorkspace();
@@ -64,23 +83,26 @@ export default function StudyDesk() {
         d.kind === "verse" ? d.a : d.kind === "context" ? d.from : undefined,
       );
   }
-  const [destination, setDestination] = useState<{ ayah?: number }>({});
+  const [destination, setDestination] = useState<{ ayah?: number; heading?: number }>({});
   function pin(n: number) {
     const next = togglePinnedSurah(pinned, n);
     setPinned(next);
     writeStored("mushaf.pinned-surahs", next);
   }
-  function go(n: number, ayah?: number) {
+  function go(n: number, ayah?: number, heading?: number) {
     search.setSearchAndGoOpen(false);
     if (n !== number) history.replaceState(history.state, "", "?s=" + n);
     select(n);
-    setDestination({ ayah });
+    setDestination({ ayah, heading });
     fail(false);
   }
   const [number, select] = useState(0);
   const [data, setData] = useState<SurahData>();
   const [legacy, open] = useState<"notes" | "reader" | null>(null);
-  const [filled, mark] = useState(new Set<number>());
+  const [counts, setCounts] = useState<Record<number, number>>({});
+  function updateCount(n: number, count: number) {
+    setCounts(old => old[n] === count ? old : {...old, [n]: count});
+  }
   const [statusHost,setStatusHost] = useState<HTMLSpanElement|null>(null);
   const [transferHost, setTransferHost] = useState<HTMLSpanElement | null>(null);
   const [revision, setRevision] = useState(0);
@@ -113,13 +135,9 @@ export default function StudyDesk() {
         setMeta(meta);
         const { surahs } = meta;
         try {
-          mark(
-            new Set(
-              surahs
-                .filter((s) => localStorage.getItem(key(s.n)) !== null)
-                .map((s) => s.n),
-            ),
-          );
+          const saved: Record<number, number> = {};
+          for (const s of surahs) saved[s.n] = readCount(s.n);
+          setCounts(saved);
         } catch {
           fail(true);
         }
@@ -152,11 +170,9 @@ export default function StudyDesk() {
   if (!number) return <main className="study-page">{st("loading")}</main>;
   if (legacy)
     return <StudyNotebook initialTab={legacy} close={() => open(null)} />;
-  const taha =
-    work &&
-    (work.notes.length ||
-      work.overview.trim() ||
-      work.contexts.some((c) => c.body.trim() || c.title.trim()));
+  const taha = work ? work.notes.length + Number(!!work.overview.trim()) +
+    work.contexts.filter(c => c.body.trim() || c.title.trim()).length : 0;
+  const countFor = (n: number) => (counts[n] || 0) + (n === 20 ? taha : 0);
   return (
     <main className="study-desk" dir={studyDirection()}>
       <div className="study-navigation">
@@ -186,7 +202,10 @@ export default function StudyDesk() {
                   aria-expanded={search.searchAndGoOpen}
                   onClick={() => search.showUnified(null)}
                 >
-                  {meta.surahs[number - 1].fa}
+                  <span className="study-surah-name">
+                    <span>{meta.surahs[number - 1].fa}</span>
+                    <StudyCount count={countFor(number)} />
+                  </span>
                   <ChevronDown size={16} />
                 </button>
               )}
@@ -279,14 +298,13 @@ export default function StudyDesk() {
           surahListProps={{
             digits: studyDigits,
             badge: (n) =>
-              filled.has(n) || (n === 20 && !!taha) ? (
+              countFor(n) ? (
                 <span
                   className="study-surah-badge"
-                  role="img"
-                  aria-label={st("filled")}
                   title={st("filled")}
                 >
                   <NotebookPen size={17} strokeWidth={1.8} aria-hidden="true" />
+                  <StudyCount count={countFor(n)} />
                 </span>
               ) : null,
           }}
@@ -313,7 +331,7 @@ export default function StudyDesk() {
           transferHost={transferHost}
           onImported={(target) => {
             writeStored(modifiedKey(target.n),Date.now());
-            mark(old => new Set(old).add(target.n));
+            updateCount(target.n, readCount(target.n));
             setReceipt(st("importedStudy", {name: target.fa}));
             setRevision(v => v + 1);
             setData(target);
@@ -323,15 +341,7 @@ export default function StudyDesk() {
           destination={destination}
           highlights={search.quickOpen ? search.quickHighlights : null}
           storageKey={key(number)}
-          onChange={(done) =>
-            mark((old) => {
-              if (old.has(number) === done) return old;
-              const next = new Set(old);
-              if (done) next.add(number);
-              else next.delete(number);
-              return next;
-            })
-          }
+          onChange={(count) => updateCount(number, count)}
         />
       ) : (
         st("loading")

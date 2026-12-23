@@ -1,7 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { ArrowLeftRight, Download, FileUp, History, Share2, X, FileText, Printer, LockOpen } from "lucide-react";
+import StudyFileIcon from "./StudyFileIcon";
+import { Download, FileUp, History, Share2, X, FileText, Printer, LockOpen } from "lucide-react";
 import {
   Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose,
 } from "@/components/ui/dialog";
@@ -177,7 +178,7 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
     <Dialog open={open} onOpenChange={toggle}>
       <DialogTrigger asChild>
         <button type="button" className="icon-btn transfer-trigger" title={st("transfer")} aria-label={st("transfer")}>
-          <ArrowLeftRight size={18}/><span>{st("transferShort")}</span>
+          <StudyFileIcon/><span>{st("transferShort")}</span>
         </button>
       </DialogTrigger>
       <DialogContent dir={studyDirection()} className="study-transfer" showCloseButton={false}>

@@ -6,7 +6,7 @@ import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import {
-  Check, CircleAlert, Ellipsis, Maximize, Minimize, ListRestart, ListEnd,
+  CircleAlert, Ellipsis, Maximize, Minimize, ListRestart, ListEnd,
   Heading1,
   Heading2,
   StickyNote, NotebookText,
@@ -23,7 +23,8 @@ import {
 import { studyT as st, studyDigits } from "@/lib/study-messages";
 import { studyDocument } from "@/lib/study-document";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import {StudyBrowse} from "./StudyBrowse";
+import {studyChanges} from "@/lib/study-index";
+import {StudyBrowse, jumpToHeading} from "./StudyBrowse";
 import {modifiedKey} from "@/lib/study-transfer";
 import type { Meta, SurahData } from "@/lib/quran";
 import "./study-paper.css";
@@ -103,15 +104,15 @@ export default function StudyPaper({
   onChange,
 }: {
   data: SurahData;
-  destination: { ayah?: number };
+  destination: { ayah?: number; heading?: number };
   highlights: ReaderSearchState | null;
   storageKey: string;
   transferHost: HTMLElement | null;
   statusHost: HTMLElement | null;
   meta?:Meta;
-  go:(n:number)=>void;
+  go:(n:number, ayah?:number, heading?:number)=>void;
   onImported: (target: SurahData) => void;
-  onChange: (done: boolean) => void;
+  onChange: (count: number) => void;
 }) {
   const [activeEditor,setActiveEditor] = useState<Editor|null>(null);
   const [request,setRequest] = useState(0);
@@ -216,7 +217,8 @@ export default function StudyPaper({
           },
         },
         onUpdate: ({ editor }) => {
-          const value = JSON.stringify(editor.getJSON());
+          const doc = editor.getJSON();
+          const value = JSON.stringify(doc);
           const done = value !== baseline;
           try {
             if (localStorage.getItem(storageKey) !== persisted) {
@@ -228,7 +230,7 @@ export default function StudyPaper({
             persisted = done ? value : null;
             writeStored(modifiedKey(data.n),done?Date.now():0);
             setStatus(done ? "saved" : "unchanged");
-            notify(done);
+            notify(done ? studyChanges(doc) : 0);
           } catch {
             setStatus("storageError");
           }
@@ -320,7 +322,9 @@ export default function StudyPaper({
         { y: 0 },
       );
       if (pendingJump.current) jump(pendingJump.current);
-      else {
+      else if (destination.heading !== undefined && instance.current) {
+        jumpToHeading(instance.current, destination.heading);
+      } else {
         const word =
           position?.index && /^\d+$/.test(position.index)
             ? root.querySelector('[data-index="' + position.index + '"]')
@@ -428,7 +432,7 @@ export default function StudyPaper({
     <>
       {statusHost && createPortal(
         <span className="study-save" role="status" title={st(status)} aria-label={st(status)}>
-          {status==="saved"?<Check size={16}/>:status==="unchanged"?null:<CircleAlert size={18}/>}
+          {status!=="saved" && status!=="unchanged" && <CircleAlert size={18}/>}
           <span className="sr-only">{st(status)}</span>
         </span>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>

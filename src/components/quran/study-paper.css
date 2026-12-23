@@ -324,6 +324,17 @@
   padding-inline:4px;gap:4px;border:0;background:transparent;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+.study-surah-name,.study-surah-badge {display:inline-flex;align-items:center}
+.study-surah-name {min-width:0;padding-block:8px}
+.study-surah-name>span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.study-count {
+  display:inline-grid;flex:none;place-items:center;
+  position:relative;top:-8px;margin-inline:1px;
+  min-width:16px;height:16px;padding:0 4px;border-radius:99px;
+  font:700 11px/1 Vazirmatn,sans-serif;
+  color:var(--paper);background:var(--gold-deep);
+}
+.study-surah-badge .study-count {top:-7px}
 .study-status-host {margin-inline-end:auto;display:inline-flex}
 .study-save {display:inline-flex;color:var(--ink-soft)}
 .study-transfer-host {align-items:center;gap:3px}
@@ -377,23 +388,48 @@
 .study-swatches i {width:18px;height:18px;border-radius:50%;background:var(--tint)}
 .study-paper [data-tint],.study-example [data-tint],.study-entry[data-tint]{border-radius:4px;background:color-mix(in srgb,var(--tint) 32%,transparent);box-decoration-break:clone}
 .study-paper strong .quran-word {font-weight:700;-webkit-text-stroke:.35px}
-.study-file-summary,.study-file-actions,.file-privacy,.study-guide-step,.study-browse .study-tabs,.study-browse .study-tabs button,.study-tree-row {display:flex;gap:8px;align-items:center}
+.study-file-summary,.study-file-actions,.file-privacy,.study-guide-step,.study-tree-row {display:flex;gap:8px;align-items:center}
 .study-file-summary {justify-content:space-between}
 .study-file-summary strong {font-size:16px}
 .study-file-actions button {display:grid;justify-items:center;align-content:center;gap:6px;flex:1;min-height:82px;padding:6px 2px;background:var(--paper-2);border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}
 .study-file-actions button:hover,.study-browse-list button:hover {background:var(--word-hover)}
 .study-file-actions svg {width:22px;height:22px}
 .file-privacy {color:var(--ink-soft);font-size:12px}
-.study-browse .study-tabs {gap:3px}
-.study-browse .study-tabs button {font-size:14px;min-height:40px;padding-inline:9px;border-radius:9px}
-.study-browse .study-tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.study-browse-list {max-height:58dvh;overflow:auto}
-.study-browse-list>button {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:10px;width:100%;text-align:start;border-radius:8px}
-.study-browse-list>button[aria-current=true] {border-inline-start:3px solid var(--gold-deep);background:var(--paper-2)}
-.study-browse-list small {width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.study-browse-list time,.study-browse-list small {color:var(--ink-soft);font-size:12px}
-.study-tree-row>* {min-width:30px;min-height:36px;display:grid;place-items:center;border-radius:8px}
+.study-browse-list {max-height:58dvh;overflow:auto;overscroll-behavior:contain}
+.study-book {border-radius:11px;padding:2px 6px;border-inline-start:3px solid transparent}
+.study-book + .study-book {margin-top:5px}
+.study-book[data-current=true] {border-inline-start-color:var(--gold-deep);background:var(--paper-2)}
+.study-book-header {display:flex;align-items:center}
+.study-book-header button,.study-tree-row>* {min-width:36px;min-height:42px;display:grid;place-items:center;border-radius:8px}
+.study-book-header .study-book-name {display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap;text-align:start;padding:5px}
+.study-book-name strong {font-size:16px}
+.study-book-name span,.study-book-name time {color:var(--ink-soft);font-size:12px}
+.study-book-name time {margin-inline-start:auto}
+.study-outline {border-top:1px solid var(--line);margin-inline:6px;padding-block:2px}
+.study-tree-row {gap:0}
+.study-tree-row>span {color:var(--gold-deep);font-size:20px}
 .study-tree-row button:last-child {flex:1;justify-items:start;text-align:start;padding:4px;overflow-wrap:anywhere}
+.study-grip {display:none}
+@media(max-width:767px) {
+  .study-transfer.study-browse {
+    top:auto!important;inset-inline:0;bottom:0;translate:none;
+    width:100%;max-width:none;transform:translateY(var(--pull,0px));
+    max-height:82dvh!important;grid-template-rows:auto auto minmax(0,1fr);
+    padding:0 16px max(16px,env(safe-area-inset-bottom));gap:0;
+    border-radius:20px 20px 0 0;
+  }
+  .study-browse .transfer-title {padding-bottom:8px}
+  .study-browse .study-browse-list {max-height:none;min-height:0}
+  .study-grip {display:grid;place-items:center;height:26px;touch-action:none;cursor:grab}
+  .study-grip::after {content:"";height:4px;width:40px;border-radius:99px;background:var(--ink-soft);opacity:.65}
+  .study-book-header button,.study-tree-row>* {min-height:44px}
+  .study-transfer.study-browse[data-state=open] {animation:study-rise .19s ease-out}
+  .study-transfer.study-browse[data-state=closed] {animation:study-rise .14s ease-in reverse}
+}
+@keyframes study-rise {from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce) {
+  .study-transfer.study-browse[data-state] {animation:none}
+}
 .study-example {display:grid;gap:8px;padding:12px 16px;border:1px solid var(--line);background:var(--paper-2);border-radius:12px}
 .study-example .font-quran {font-size:21px}
 .study-example>span {width:fit-content;padding:0 10px;border-radius:16px;border:1px solid var(--line-strong)}

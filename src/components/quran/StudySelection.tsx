@@ -1,13 +1,24 @@
 "use client"
 import {useEffect,useLayoutEffect,useEffectEvent,useRef,useState} from "react"
+import type {WordSlice} from "./study-phrases"
 import type {Editor} from "@tiptap/core"
 import {bounds,lineBands,matchBands,passage,type Edge,type Span,type Line} from "./study-selection"
 
-type Pick={first:number;last:number;text:string;whole:boolean}
-type API={clear:()=>void;move:(first:number,last:number)=>void}
+type Pick=WordSlice & {text:string}
+type API={clear:()=>void;move:(hit:WordSlice)=>void}
 type Gesture={
   id:number;x:number;y:number;touch:boolean;index:number;offset:number
   mode:"pending"|"word"|"letter"|"handle";fixed?:number;word?:Span
+}
+
+function wordRects(el:Element,skip:number,trim:number){
+  const node=el.firstChild
+  if(!node || node.nodeType!==Node.TEXT_NODE || (!skip && !trim))return Array.from(el.getClientRects())
+  const range=document.createRange()
+  const size=node.textContent?.length??0
+  range.setStart(node,Math.min(size,skip))
+  range.setEnd(node,Math.max(0,size-trim))
+  return Array.from(range.getClientRects())
 }
 
 export function useVerseSelection(editor:Editor,original:(first:number,last:number)=>string,changed:(pick:Pick|null)=>void){
@@ -49,12 +60,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         const el=token(i)
         if(!el)continue
         const part=model.spans[i]
-        if(el.firstChild?.nodeType===Node.TEXT_NODE && (span.start>part.start || span.end<part.end)){
-          const range=document.createRange()
-          range.setStart(el.firstChild,Math.max(span.start-part.start,0))
-          range.setEnd(el.firstChild,Math.min(span.end,part.end)-part.start)
-          rects.push(...Array.from(range.getClientRects()))
-        }else rects.push(...Array.from(el.getClientRects()))
+        rects.push(...wordRects(el,Math.max(0,span.start-part.start),Math.max(0,part.end-span.end)))
       }
       const bands=lineBands(rects)
       // A single Shift step over justified whitespace should visibly move the edge.
@@ -102,7 +108,8 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       setHandles(touch)
       const {first,last}=model.covered({start,end})
       const whole=start===model.spans[first].start && end===model.spans[last].end
-      active.current={first,last,text:whole?source(first,last):model.text.slice(start,end),whole}
+      active.current={index:first,last,skip:start-model.spans[first].start,trim:model.spans[last].end-end,
+        text:whole?source(first,last):model.text.slice(start,end)}
       paint()
       if(!finish){setDragging(true);return}
       setDragging(false)
@@ -113,8 +120,8 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
     function pick(span:Span,touch:boolean,finish=true){
       select({anchor:span.start,head:span.end,initial:true},touch,finish)
     }
-    api.current={clear:dismiss,move(first,last){
-      if(edge)pick({start:model.spans[first].start,end:model.spans[last].end},touchMode)
+    api.current={clear:dismiss,move({index,last,skip,trim}){
+      pick({start:model.spans[index].start+skip,end:model.spans[last].end-trim},touchMode)
     }}
     function offsetAt(i:number,x:number){
       const el=token(i),part=model.spans[i]
@@ -351,7 +358,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
 // line geometry as the pointer layer, without replacing native editing.
 export function StudyMatchBands({editor,match}:{
   editor:Editor
-  match:{hits:{index:number}[];current:number;length:number;native?:boolean}
+  match:{hits:WordSlice[];current:number;native?:boolean}
 }){
   const [lines,setLines]=useState<{active:Line[];other:Line[]}>({active:[],other:[]})
   const layer=useRef<HTMLDivElement>(null)
@@ -367,9 +374,9 @@ export function StudyMatchBands({editor,match}:{
       left=window.scrollX
       top=window.scrollY
       scroll()
-      setLines(matchBands(match.hits,match.current,match.length,!!match.native,i=>{
+      setLines(matchBands(match.hits,match.current,!!match.native,(i,skip,trim)=>{
         const el=nodes[i]?.querySelector(".quran-word,.ayah-marker")
-        return el?Array.from(el.getClientRects()):[]
+        return el?wordRects(el,skip,trim):[]
       }))
     }
     measure()

@@ -14,10 +14,12 @@ import {studyDocument} from "@/lib/study-document"
 import OccurrenceStepper from "./OccurrenceStepper"
 import QuranText from "./QuranText"
 import OccurrencePicker from "./OccurrencePicker"
-import {normalizeWord,phraseStarts,studyColors,type Shade} from "./study-runs"
+import {quranDisplayText} from "@/lib/quran-display"
+import {studyPhrases,type WordSlice} from "./study-phrases"
+import {studyColors,type Shade} from "./study-runs"
 
-type Hit = {index:number; location:AnalysisLocation}
-type Match = {hits:Hit[]; current:number; length:number; from:number;to:number; plain?:boolean;native?:boolean}
+type Hit = WordSlice & {location:AnalysisLocation}
+type Match = {hits:Hit[]; current:number; length:number;phrase?:string; from:number;to:number; plain?:boolean;native?:boolean}
 type Entry = {index:number; text:string}
 type Point = {left:number;top:number}
 function viewport(){
@@ -45,11 +47,12 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
   additional:AdditionalEntry[];
   editor:Editor;data:SurahData;hide:boolean;request:number;jump:(ayah:number)=>void
 }) {
-  const [{words,tokens,positions}] = useState(()=>{
+  const [{words,phrases}] = useState(()=>{
     const {words}=studyDocument(data)
-    let pos=0
-    return {words,tokens:words.map(w=>w.word?normalizeWord(displayWordText(w.word)):""),
-      positions:words.map(w=>w.word?++pos:(pos=0))}
+    const phrases=studyPhrases(words.map(({ayah,word})=>({
+      ayah,text:word?quranDisplayText(displayWordText(word)):""
+    })))
+    return {words,phrases}
   })
   const [match,setMatch]=useState<Match|null>(null)
   const [point,setPoint]=useState<Point>({top:80,left:10})
@@ -115,9 +118,8 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
   }
   const selection=useVerseSelection(editor,originalText,pick=>{
     if(!pick){setMatch(null);return}
-    const {first,last,whole}=pick
     setTip(null);setDraft(null)
-    showWords(first,last-first+1,whole)
+    showWords(pick)
   })
   useEffect(()=>{
     const nav=bar.current
@@ -128,11 +130,9 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
     resize.observe(nav)
     return ()=>resize.disconnect()
   },[match,selection.dragging])
-  function showWords(first:number,length:number,whole:boolean,native=false){
-    const starts=whole?phraseStarts(tokens,first,length):[]
-    const hits=(starts.length?starts:[first]).map((index):Hit=>({
-      index,location:[words[index].ayah,positions[index]]
-    }))
+  function showWords({index:first,last,skip,trim}:WordSlice,native=false){
+    const results=phrases.find(first,last,skip,trim)
+    const hits:Hit[]=results?.hits??[{index:first,last,skip,trim,location:[words[first].ayah,1]}]
     const anchor=element(first)
     if(!anchor){setMatch(null);return}
     const rect=anchor.querySelector(".quran-word")?.getBoundingClientRect()??anchor.getBoundingClientRect()
@@ -141,7 +141,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
     setOpen(false);setPalette(false);setCopy(null)
     setPoint(clamp(rect.right-width,top,width,42))
     const {from,to}=editor.state.selection
-    setMatch({hits,native,current:Math.max(0,hits.findIndex(h=>h.index===first)),length,from,to})
+    setMatch({hits,native,current:results?.current??0,length:results?.length??0,phrase:results?.phrase,from,to})
   }
   function edit(index:number) {
     selection.api.current?.clear()
@@ -198,8 +198,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
         setMatch({hits:[],current:0,length:0,plain:true,from,to})
         return
       }
-      const first=selected[0],length=selected[selected.length-1]-first+1
-      showWords(first,length,length===selected.length,true)
+      showWords({index:selected[0],last:selected[selected.length-1],skip:0,trim:0},true)
     }
     function hover(event:MouseEvent){
       const target=(event.target as Element).closest<HTMLElement>("[data-annotation]")
@@ -227,8 +226,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
     const hit=match.hits[current]
     if(element(hit.index)?.closest(".folded-section"))jump(hit.location[0])
     element(hit.index)?.scrollIntoView({block:"center"})
-    if(selection.active.current)selection.api.current?.move(hit.index,hit.index+match.length-1)
-    else setMatch({...match,current})
+    selection.api.current?.move(hit)
   }
   function save(text:string){
     if(!draft)return
@@ -246,9 +244,9 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
     const first=draft?.index??match?.hits[match.current]?.index
     const ranges:{from:number;to:number}[]=[]
     if(first!==undefined){
-      const size=draft?1:match?.length??1
+      const last=draft?first:match?.hits[match.current]?.last??first
       tr.doc.descendants((node,pos)=>{
-        if(node.type.name==="verseWord" && node.attrs.index>=first && node.attrs.index<first+size)
+        if(node.type.name==="verseWord" && node.attrs.index>=first && node.attrs.index<=last)
           ranges.push({from:pos,to:pos+node.nodeSize})
       })
     }else if(match)ranges.push(match)
@@ -265,7 +263,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
     if(!match)return
     const start=match.hits[match.current]?.index
     const text=selection.active.current?.text??(match.plain?editor.state.doc.textBetween(match.from,match.to," "):
-      originalText(start,start+match.length-1))
+      originalText(start,match.hits[match.current].last))
     try{await navigator.clipboard.writeText(text);setCopy("ok")}catch{setCopy("failed")}
   }
   const swatches=palette && <div className="study-swatches">
@@ -274,8 +272,6 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
   </div>
   const marker=<button aria-label={studyT("color")} title={studyT("color")} aria-expanded={palette} onClick={()=>setPalette(!palette)}><Highlighter size={16}/></button>
   const current=match?.current??0
-  const phrase=match && match.hits.length>1 ? words.slice(match.hits[current].index,match.hits[current].index+match.length)
-    .map(w=>w.word?displayWordText(w.word):"").join(" ") : ""
   return <>
     {selection.layer}
     {match && !selection.dragging && (match.native || match.hits.length>1) &&
@@ -310,7 +306,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
       {match.hits.length>1 && <OccurrenceStepper previous={{label:"قبلی",disabled:!current,onClick:()=>move(current-1)}}
         next={{label:"بعدی",disabled:current===match.hits.length-1,onClick:()=>move(current+1)}}
         center={<span className="analysis-navigation study-position"><OccurrencePicker open={open} onOpenChange={setOpen} items={match.hits.map(h=>h.location)} index={current}
-          surah={data} groupKey={match.hits[0].index+"-"+match.length} title={<span className="analysis-position-title font-quran"><QuranText text={phrase}/></span>} phraseLength={match.length}
+          surah={data} tokens={phrases.context} groupKey={match.hits[0].index+"-"+match.hits[0].skip+"-"+match.length} title={<span className="analysis-position-title font-quran"><QuranText text={match.phrase??""}/></span>} phraseLength={match.length}
           count={studyDigits(current+1)+" از "+studyDigits(match.hits.length)} label="همهٔ تکرارها"
           onSelect={loc=>move(match.hits.findIndex(h=>h.location[0]===loc[0] && h.location[1]===loc[1]))}/></span>}
       />}

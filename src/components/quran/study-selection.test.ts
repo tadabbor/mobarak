@@ -39,14 +39,20 @@ test("native selection of a long verse uses one band per row, including bold tok
   const boxes=rows.flatMap((count,row)=>Array.from({length:count},(_,i)=>({
     left:640-40*i,right:670-40*i,top:45*row+(i%2),bottom:45*row+39
   })))
-  const result=matchBands([{index:0}],0,44,true,i=>[boxes[i]])
+  const result=matchBands([{index:0,last:43,skip:0,trim:0}],0,true,i=>[boxes[i]])
   expect(result.active.map(r=>r.right-r.left)).toEqual([30,590,630,470])
   expect(result.other).toHaveLength(0)
 })
 test("separate repetitions stay distinct and a fine-grained selection is not painted twice",()=>{
-  const result=matchBands([{index:0},{index:3},{index:6}],0,2,false,i=>[
+  const result=matchBands([0,3,6].map(index=>({index,last:index+1,skip:0,trim:0})),0,false,i=>[
     {left:300-40*i,right:330-40*i,top:10,bottom:40}
   ])
   expect(result.active).toHaveLength(0)
   expect(result.other.map(b=>[b.left,b.right])).toEqual([[140,210],[20,90]])
+})
+
+test("repeat geometry excludes detached prefixes on the first token only",()=>{
+  const result=matchBands([{index:0,last:1,skip:0,trim:0},{index:4,last:5,skip:3,trim:0}],0,false,
+    (i,skip,trim)=>[{left:300-40*i+trim,right:330-40*i-skip,top:10,bottom:40}])
+  expect(result.other).toEqual([{left:100,right:167,top:10,bottom:40}])
 })

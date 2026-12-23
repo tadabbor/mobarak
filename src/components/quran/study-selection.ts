@@ -1,3 +1,4 @@
+import type {WordSlice} from "./study-phrases"
 // Display offsets are independent of the protected, one-node-per-word document.
 export type Span = { start:number; end:number }
 export type Edge = { anchor:number; head:number; initial?:boolean }
@@ -78,16 +79,16 @@ export function lineBands(rectangles:Line[]) {
 
 // Group each occurrence independently. Two matches on a single line must
 // never paint the unrelated words between them.
-export function matchBands(hits:{index:number}[],current:number,length:number,
-  includeCurrent:boolean,rects:(index:number)=>Line[]) {
+export function matchBands(hits:WordSlice[],current:number,includeCurrent:boolean,
+  rects:(index:number,skip:number,trim:number)=>Line[]) {
   const active:Line[]=[], other:Line[]=[]
-  const first=hits[current].index
-  hits.forEach(({index},i)=>{
+  const selected=hits[current]
+  hits.forEach((hit,i)=>{
     if(i===current && !includeCurrent)return
     const boxes:Line[]=[]
-    for(let j=index;j<index+length;j++){
-      if(i!==current && j>=first && j<first+length)continue
-      boxes.push(...rects(j))
+    for(let j=hit.index;j<=hit.last;j++){
+      if(i!==current && j>=selected.index && j<=selected.last)continue
+      boxes.push(...rects(j,j===hit.index?hit.skip:0,j===hit.last?hit.trim:0))
     }
     const target=i===current?active:other
     target.push(...lineBands(boxes))

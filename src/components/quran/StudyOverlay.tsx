@@ -223,7 +223,7 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
         }else edit(entry.index)
       }}>آیهٔ {studyDigits(words[entry.index].ayah)} · {entry.text}</button>)}
     </section>}
-    {draft && !hide && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
+    {draft && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
       <textarea key={draft.index} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}
         value={draft.text} onChange={e=>save(e.target.value)}/>
       <div className="draft-controls">

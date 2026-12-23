@@ -153,20 +153,6 @@ export default function StudyPaper({
   const [focus,setFocus] = useState(false);
   const [more,setMore]=useState(false);
   const [slots,setSlots]=useState(7);
-  useEffect(()=>{
-    const bar=toolbar.current;
-    if(!bar)return;
-    const measure=()=>{
-      const css=getComputedStyle(bar);
-      const available=bar.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
-      const width=parseFloat(css.getPropertyValue("--tool-size"))||44;
-      setSlots(Math.max(1,Math.floor((available+4)/(width+4))));
-    };
-    const observer=new ResizeObserver(measure);
-    observer.observe(bar);
-    measure();
-    return ()=>observer.disconnect();
-  },[]);
   const [tools,setTools]=useState({undo:false,redo:false,ordered:false,notes:0,bold:false,bullet:false});
   useEffect(()=>{
     if(!activeEditor || activeEditor.isDestroyed)return;
@@ -395,6 +381,26 @@ export default function StudyPaper({
     [hide?"showNotes":"hideNotes",hide?Eye:EyeOff,()=>setHide(!hide)],
     ["focus",Maximize,()=>setFocus(true)],
   ] as const;
+  const actionCount=actions.length;
+  useEffect(()=>{
+    const bar=toolbar.current;
+    if(!bar)return;
+    const measure=()=>{
+      const css=getComputedStyle(bar);
+      const available=bar.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+      const gap=parseFloat(css.getPropertyValue("--tool-gap"));
+      const min=parseFloat(css.getPropertyValue("--tool-min"));
+      const capacity=Math.max(1,Math.floor((available+gap)/(min+gap)));
+      const count=Math.min(capacity,actionCount);
+      bar.style.setProperty("--tool-size",Math.min(44,Math.floor((available+gap)/count)-gap)+"px");
+      setSlots(capacity);
+      if(capacity>=actionCount)setMore(false);
+    };
+    const observer=new ResizeObserver(measure);
+    observer.observe(bar);
+    measure();
+    return ()=>observer.disconnect();
+  },[actionCount]);
   const visible=slots>=actions.length?actions.length:slots-1;
   function actionButton([name,Icon,act]:typeof actions[number],menu:boolean){
     const rtl=["bullet","ordered","deeper","shallower","restartList","continueList"].includes(name);

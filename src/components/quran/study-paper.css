@@ -306,9 +306,15 @@
   .transfer-row .transfer-action {flex-basis:100%}
 }
 
-/* The trailing browser caret guards can otherwise wrap onto a phantom line. */
-.study-paper p:has(.verse-word)>img.ProseMirror-separator:has(+ br.ProseMirror-trailingBreak),
+/* Override ProseMirror's forced inline image only for the final caret guard. */
+.study-paper p:has(.verse-word)>img.ProseMirror-separator:has(+ br.ProseMirror-trailingBreak) {display:none !important}
 .study-paper p:has(.verse-word)>br.ProseMirror-trailingBreak {display:none}
+.study-surah-badge {
+  display:inline-flex;
+  vertical-align:middle;
+  margin-inline-start:6px;
+  color:var(--gold-deep);
+}
 .study-paper .tiptap>p.study-space:not(.at-caret),
 .study-paper .tiptap:not(:focus)>p.study-space {line-height:4px;padding-block:0;margin-block:0;font-size:3px;min-height:4px}
 .study-paper .tiptap>p.study-space.at-caret:focus-within {line-height:1.55}
@@ -335,8 +341,8 @@
   .study-navigation .study-header .icon-btn {width:30px;min-width:30px}
   .study-navigation .study-header [data-study-go] {max-width:85px}
 }
-.paper-tools {--tool-size:44px}
-.paper-tools .study-actions-row {justify-content:center;align-items:center;overflow:visible}
+.paper-tools {--tool-min:40px;--tool-gap:4px;--tool-size:44px}
+.paper-tools .study-actions-row {justify-content:center;align-items:center;overflow:visible;gap:var(--tool-gap)}
 .paper-tools .study-actions-row button {
   width:var(--tool-size);min-width:var(--tool-size);height:var(--tool-size);
   min-height:var(--tool-size);padding:0;
@@ -350,7 +356,6 @@
 .study-menu button:hover {background:var(--paper-2)}
 .study-menu button:disabled {opacity:.45}
 .paper-tools [role=alert]{color:var(--ink);padding-inline-start:8px;border-inline-start:3px solid var(--gold-deep)}
-@media(max-width:600px){.paper-tools{--tool-size:40px}}
 .study-desk:has(.study-focus) :is(.study-navigation,.study-tabs) {display:none}
 .study-desk .paper-tools.study-focus {border:none;background:none;pointer-events:none;justify-content:flex-end}
 .study-focus .study-exit {pointer-events:auto;background:var(--paper-2);border:1px solid var(--line);border-radius:50%;opacity:.8}

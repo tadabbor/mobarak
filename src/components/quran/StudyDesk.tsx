@@ -25,7 +25,7 @@ import {
   resolveInitialTranslator,
 } from "@/lib/reader-settings";
 import { t } from "@/lib/i18n";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, NotebookPen } from "lucide-react";
 
 import { studyKey as key, modifiedKey } from "@/lib/study-transfer";
 export default function StudyDesk() {
@@ -280,7 +280,14 @@ export default function StudyDesk() {
             digits: studyDigits,
             badge: (n) =>
               filled.has(n) || (n === 20 && !!taha) ? (
-                <span aria-label={st("filled")}>✅</span>
+                <span
+                  className="study-surah-badge"
+                  role="img"
+                  aria-label={st("filled")}
+                  title={st("filled")}
+                >
+                  <NotebookPen size={17} strokeWidth={1.8} aria-hidden="true" />
+                </span>
               ) : null,
           }}
           onPick={(s, a) => go(s, a)}

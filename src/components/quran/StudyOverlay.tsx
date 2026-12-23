@@ -22,7 +22,8 @@ function beside(rect:DOMRect,width:number,height:number) {
   return clamp(rect.right-width,rect.bottom+height+80<innerHeight?rect.bottom+8:rect.top-height-8,width,height)
 }
 
-export default function StudyOverlay({editor,data,hide,request,jump}:{
+export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
+  onEditing:(active:boolean)=>void
   editor:Editor;data:SurahData;hide:boolean;request:number;jump:(ayah:number)=>void
 }) {
   const [{words,tokens,positions}] = useState(()=>{
@@ -37,6 +38,8 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
   const [entries,setEntries]=useState<Entry[]|null>(null)
   const [tip,setTip]=useState<(Point & {text:string})|null>(null)
   const [draft,setDraft]=useState<(Entry & Point & {existing:boolean})|null>(null)
+  const editing = draft !== null
+  useEffect(()=>onEditing(editing),[editing,onEditing])
   const drag=useRef<Point|null>(null)
   const seen=useRef(0)
   function element(i:number) {

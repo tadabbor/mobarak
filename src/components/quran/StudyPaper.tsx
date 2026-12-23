@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import StudyTransfer from "./StudyTransfer";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
@@ -16,9 +18,6 @@ import {
   IndentDecrease,
   Undo2,
   Redo2,
-  Table2,
-  Rows3,
-  TableProperties,
 } from "lucide-react";
 import { studyT as st } from "@/lib/study-messages";
 import { studyDocument } from "@/lib/study-document";
@@ -89,26 +88,22 @@ const controls = [
   ["ordered", ListOrdered, (e: Editor) => e.commands.toggleOrderedList()],
   ["deeper", IndentIncrease, (e: Editor) => indent(e, 1)],
   ["shallower", IndentDecrease, (e: Editor) => indent(e, -1)],
-  [
-    "grid",
-    Table2,
-    (e: Editor) =>
-      e.commands.insertTable({ rows: 3, cols: 2, withHeaderRow: false }),
-  ],
-  ["row", Rows3, (e: Editor) => e.commands.addRowAfter()],
-  ["removeGrid", TableProperties, (e: Editor) => e.commands.deleteTable()],
 ] as const;
 export default function StudyPaper({
   data,
   destination,
   highlights,
   storageKey,
+  transferHost,
+  onImported,
   onChange,
 }: {
   data: SurahData;
   destination: { ayah?: number };
   highlights: ReaderSearchState | null;
   storageKey: string;
+  transferHost: HTMLElement | null;
+  onImported: (target: SurahData) => void;
   onChange: (done: boolean) => void;
 }) {
   const [activeEditor,setActiveEditor] = useState<Editor|null>(null);
@@ -146,9 +141,9 @@ export default function StudyPaper({
   }, []);
   const instance = useRef<Editor | null>(null);
   const [status, setStatus] = useState<
-    "saved" | "storageError" | "failed" | "unchanged"
+    "saved" | "storageError" | "studyChanged" | "failed" | "unchanged"
   >("unchanged");
-  const [table, setTable] = useState(false);
+  const [editingNote, setEditingNote] = useState(false);
   const notify = useEffectEvent(onChange);
   useEffect(() => {
     const scales = initialReaderScales(
@@ -165,11 +160,12 @@ export default function StudyPaper({
     const { doc: original, words } = studyDocument(data);
     try {
       const saved = localStorage.getItem(storageKey);
+      let persisted = saved;
       const editor = new Editor({
         element: host.current!,
         extensions: [
           StarterKit.configure({ link: false }),
-          TableKit,
+          TableKit, // Keep existing notebooks with tables readable.
           indentation,
           ...structure(words),
         ],
@@ -185,13 +181,17 @@ export default function StudyPaper({
             "aria-label": st("free"),
           },
         },
-        onTransaction: ({ editor }) => setTable(editor.isActive("table")),
         onUpdate: ({ editor }) => {
           const value = JSON.stringify(editor.getJSON());
           const done = value !== baseline;
           try {
+            if (localStorage.getItem(storageKey) !== persisted) {
+              setStatus("studyChanged");
+              return;
+            }
             if (done) localStorage.setItem(storageKey, value);
             else localStorage.removeItem(storageKey);
+            persisted = done ? value : null;
             setStatus(done ? "saved" : "unchanged");
             notify(done);
           } catch {
@@ -339,7 +339,14 @@ export default function StudyPaper({
   }, [data, highlights]);
   return (
     <>
-      {activeEditor && !activeEditor.isDestroyed && <StudyOverlay editor={activeEditor} data={data} hide={hide} request={request} jump={jump}/>}
+      {activeEditor && !activeEditor.isDestroyed && <>
+        <StudyOverlay editor={activeEditor} data={data} hide={hide} request={request} jump={jump} onEditing={setEditingNote}/>
+        {transferHost && createPortal(
+          <StudyTransfer editor={activeEditor} data={data} onImported={onImported}
+            editingNote={editingNote} unsafe={status === "storageError" || status === "studyChanged"}/>,
+          transferHost
+        )}
+      </>}
       <div className="paper-tools" ref={toolbar}>
         <div className="study-actions-row">
           {controls.map(([name, Icon, act]) => (
@@ -348,11 +355,6 @@ export default function StudyPaper({
               type="button"
               title={st(name)}
               aria-label={st(name)}
-              disabled={
-                table
-                  ? name === "grid"
-                  : name === "row" || name === "removeGrid"
-              }
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 const editor = instance.current;

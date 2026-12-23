@@ -31,7 +31,7 @@ import {
 import { t } from "@/lib/i18n";
 import { ArrowRight, ChevronDown, Info } from "lucide-react";
 
-const key = (n: number) => "mushaf.study.document.v1." + n;
+import { studyKey as key } from "@/lib/study-transfer";
 export default function StudyDesk() {
   useUiLanguage();
   const { work } = useStudyWorkspace();
@@ -85,6 +85,14 @@ export default function StudyDesk() {
   const [data, setData] = useState<SurahData>();
   const [legacy, open] = useState<"notes" | "reader" | null>(null);
   const [filled, mark] = useState(new Set<number>());
+  const [transferHost, setTransferHost] = useState<HTMLSpanElement | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [receipt, setReceipt] = useState("");
+  useEffect(() => {
+    if (!receipt) return;
+    const timer = setTimeout(() => setReceipt(""), 6000);
+    return () => clearTimeout(timer);
+  }, [receipt]);
   const [failed, fail] = useState(false);
   useEffect(() => {
     queueMicrotask(() => {
@@ -185,6 +193,7 @@ export default function StudyDesk() {
                   <ChevronDown size={16} />
                 </button>
               )}
+              <span className="study-transfer-host" ref={setTransferHost} />
               <Popover>
                 <PopoverTrigger asChild>
                   <button className="icon-btn" aria-label={st("help")}>
@@ -298,11 +307,20 @@ export default function StudyDesk() {
           <button onClick={() => open("reader")}>{st("reader")}</button>
         </nav>
       )}
+      {receipt && <div className="study-receipt" role="status">{receipt}</div>}
       {failed ? (
         <p role="alert">{st("failed")}</p>
       ) : data?.n === number ? (
         <StudyPaper
-          key={number}
+          key={number + "-" + revision}
+          transferHost={transferHost}
+          onImported={(target) => {
+            mark(old => new Set(old).add(target.n));
+            setReceipt(st("importedStudy", {name: target.fa}));
+            setRevision(v => v + 1);
+            setData(target);
+            go(target.n);
+          }}
           data={data}
           destination={destination}
           highlights={search.quickOpen ? search.quickHighlights : null}

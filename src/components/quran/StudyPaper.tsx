@@ -82,18 +82,6 @@ const indentation = Extension.create({
     };
   },
 });
-const controls = [
-  ["chapter", Heading1, (e: Editor) => insertBlock(e, 1)],
-  ["section", Heading2, (e: Editor) => insertBlock(e, 2)],
-  ["addNote", StickyNote, () => false],
-  ["undo", Undo2, (e: Editor) => e.commands.undo()],
-  ["redo", Redo2, (e: Editor) => e.commands.redo()],
-  ["bold", Bold, (e: Editor) => e.commands.toggleBold()],
-  ["bullet", List, (e: Editor) => e.commands.toggleBulletList()],
-  ["ordered", ListOrdered, (e: Editor) => e.commands.toggleOrderedList()],
-  ["deeper", IndentIncrease, (e: Editor) => indent(e, 1)],
-  ["shallower", IndentDecrease, (e: Editor) => indent(e, -1)],
-] as const;
 export default function StudyPaper({
   data,
   destination,
@@ -378,12 +366,21 @@ export default function StudyPaper({
     setHide(false);
     setRequest(n=>-Math.abs(n)-1);
   }
-  const actions=[
-    ...controls.slice(0,3),
-    ["studyIndex",NotebookText,showIndex],
-    ...controls.slice(3),
+  // RTL priority order. Narrow screens move only the trailing actions to More.
+  // The index stays in the header. Note and bold also live on the selection.
+  const actions = [
+    ["chapter", Heading1, (e: Editor) => insertBlock(e, 1)],
+    ["section", Heading2, (e: Editor) => insertBlock(e, 2)],
+    ["ordered", ListOrdered, (e: Editor) => e.commands.toggleOrderedList()],
+    ["bullet", List, (e: Editor) => e.commands.toggleBulletList()],
+    ["undo", Undo2, (e: Editor) => e.commands.undo()],
+    ["redo", Redo2, (e: Editor) => e.commands.redo()],
+    ["deeper", IndentIncrease, (e: Editor) => indent(e, 1)],
+    ["shallower", IndentDecrease, (e: Editor) => indent(e, -1)],
+    ["addNote", StickyNote, () => {setHide(false);setRequest(n=>Math.abs(n)+1)}],
     [hide?"showNotes":"hideNotes",hide?Eye:EyeOff,()=>setHide(!hide)],
     ["focus",Maximize,()=>{setRequest(0);setFocus(true)}],
+    ["bold", Bold, (e: Editor) => e.commands.toggleBold()],
   ] as const;
   const actionCount=actions.length;
   useEffect(()=>{
@@ -417,8 +414,7 @@ export default function StudyPaper({
         const editor=instance.current;
         if(!editor)return;
         setMore(false);
-        if(name==="addNote"){setHide(false);setRequest(n=>Math.abs(n)+1);return}
-        if(!["studyIndex","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
+        if(!["addNote","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
         act(editor);
       }}>
       <Icon size={18} className={rtl?"rtl-list":""}/>

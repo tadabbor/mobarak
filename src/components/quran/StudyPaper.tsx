@@ -23,7 +23,7 @@ import {
 import { studyT as st, studyDigits } from "@/lib/study-messages";
 import { studyDocument } from "@/lib/study-document";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import {studyChanges} from "@/lib/study-index";
+import {studyChanges, type AdditionalEntry} from "@/lib/study-index";
 import {StudyBrowse, jumpToHeading} from "./StudyBrowse";
 import {modifiedKey} from "@/lib/study-transfer";
 import type { Meta, SurahData } from "@/lib/quran";
@@ -99,7 +99,7 @@ export default function StudyPaper({
   destination,
   highlights,
   storageKey,
-  transferHost, statusHost, meta, go,
+  transferHost, statusHost, meta, go, additional, entryCount,
   onImported,
   onChange,
 }: {
@@ -109,6 +109,8 @@ export default function StudyPaper({
   storageKey: string;
   transferHost: HTMLElement | null;
   statusHost: HTMLElement | null;
+  additional: AdditionalEntry[];
+  entryCount: number;
   meta?:Meta;
   go:(n:number, ayah?:number, heading?:number)=>void;
   onImported: (target: SurahData) => void;
@@ -154,19 +156,15 @@ export default function StudyPaper({
   const [focus,setFocus] = useState(false);
   const [more,setMore]=useState(false);
   const [slots,setSlots]=useState(7);
-  const [tools,setTools]=useState({undo:false,redo:false,ordered:false,notes:0,bold:false,bullet:false});
+  const [tools,setTools]=useState({undo:false,redo:false,ordered:false,bold:false,bullet:false});
   useEffect(()=>{
     if(!activeEditor || activeEditor.isDestroyed)return;
     const update=()=>{
-      let notes=0;
-      activeEditor.state.doc.descendants(node=>{
-        if(node.type.name==="studyNote" || node.attrs.note)notes++;
-      });
       const next={undo:activeEditor.can().undo(),redo:activeEditor.can().redo(),
         ordered:activeEditor.isActive("orderedList"),bullet:activeEditor.isActive("bulletList"),
-        bold:activeEditor.isActive("bold"),notes};
+        bold:activeEditor.isActive("bold")};
       setTools(old=>old.undo===next.undo && old.redo===next.redo && old.ordered===next.ordered &&
-        old.bold===next.bold && old.bullet===next.bullet && old.notes===next.notes?old:next);
+        old.bold===next.bold && old.bullet===next.bullet?old:next);
     };
     update();
     activeEditor.on("transaction",update);
@@ -376,18 +374,18 @@ export default function StudyPaper({
       }
     });
   }, [data, highlights]);
-  function showNotes() {
+  function showIndex() {
     setHide(false);
     setRequest(n=>-Math.abs(n)-1);
   }
   const actions=[
     ...controls.slice(0,3),
-    ["notes",NotebookText,showNotes],
+    ["studyIndex",NotebookText,showIndex],
     ...controls.slice(3),
     ["restartList",ListRestart,(editor:Editor)=>changeNumbering(editor,"restart")],
     ["continueList",ListEnd,(editor:Editor)=>changeNumbering(editor,"continue")],
     [hide?"showNotes":"hideNotes",hide?Eye:EyeOff,()=>setHide(!hide)],
-    ["focus",Maximize,()=>setFocus(true)],
+    ["focus",Maximize,()=>{setRequest(0);setFocus(true)}],
   ] as const;
   const actionCount=actions.length;
   useEffect(()=>{
@@ -423,7 +421,7 @@ export default function StudyPaper({
         if(!editor)return;
         setMore(false);
         if(name==="addNote"){setHide(false);setRequest(n=>Math.abs(n)+1);return}
-        if(!["notes","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
+        if(!["studyIndex","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
         act(editor);
       }}>
       <Icon size={18} className={rtl?"rtl-list":""}/>
@@ -433,13 +431,12 @@ export default function StudyPaper({
   return (
     <>
       {statusHost && createPortal(<>
-        {tools.notes>0 && !focus && <button type="button" className="study-notes-trigger"
-          aria-haspopup="dialog" aria-label={st("noteCount",{count:tools.notes})}
-          title={st("notesOf",{name:data.fa})} onClick={showNotes}>
+        {!focus && <button type="button" className="study-index-trigger"
+          aria-haspopup="dialog" aria-label={st("changes",{count:entryCount})}
+          title={st("indexOf",{name:data.fa})} onClick={showIndex}>
           <span>
             <NotebookText size={16} aria-hidden="true"/>
-            <span className="study-notes-label">{st("noteCount",{count:tools.notes})}</span>
-            <bdi>{studyDigits(tools.notes)}</bdi>
+            <bdi>{studyDigits(entryCount)}</bdi>
           </span>
         </button>}
         <span className="study-save" role="status" title={st(status)} aria-label={st(status)}>
@@ -448,7 +445,7 @@ export default function StudyPaper({
         </span>
       </>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
-        {!focus && <StudyOverlay editor={activeEditor} data={data} hide={hide} request={request} jump={jump}/>}
+        {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}/>}
         {transferHost && createPortal(<>
           {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go}/>}
           <StudyTransfer editor={activeEditor} data={data} onImported={onImported}

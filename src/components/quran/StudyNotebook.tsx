@@ -36,7 +36,7 @@ function download(name: string, text: string, type: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export default function StudyNotebook({initialTab,close}: {initialTab:"reader"|"notes";close:()=>void}) {
+export default function StudyNotebook({initialTab,close,target}: {initialTab:"reader"|"notes"|"editor";close:()=>void;target?:string}) {
   useUiLanguage();
   const { work, storageError, saving } = useStudyWorkspace(),
     [surah, setSurah] = useState<SurahData | null>(null);
@@ -86,6 +86,10 @@ export default function StudyNotebook({initialTab,close}: {initialTab:"reader"|"
       setTab("notes");
     }
   }, [!!surah, !!work]);
+  useEffect(()=>{
+    if (!target || !work || !surah) return;
+    document.getElementById("study-legacy-"+target)?.scrollIntoView({block:"center"});
+  }, [target, !!surah, !!work]);
   if (!work || !surah)
     return (
       <main className="study-page" dir={studyDirection()}>
@@ -294,7 +298,7 @@ export default function StudyNotebook({initialTab,close}: {initialTab:"reader"|"
       </section>
       {tab === "editor" && (
         <article className="study-editor">
-          <label>
+          <label id="study-legacy-overview">
             {st("overview")}
             <DictationTextarea
               maxLength={50000}
@@ -306,7 +310,7 @@ export default function StudyNotebook({initialTab,close}: {initialTab:"reader"|"
             />
           </label>
           {work.contexts.map((c, i) => (
-            <section className="study-context" key={c.id}>
+            <section className="study-context" key={c.id} id={"study-legacy-context-"+c.id}>
               <h2>
                 {st("context", { n: i + 1 })}
                 <small>{range(c.from, c.to)}</small>
@@ -489,7 +493,7 @@ export default function StudyNotebook({initialTab,close}: {initialTab:"reader"|"
           </button>
           {!work.notes.length && <p>{st("emptyNotes")}</p>}
           {work.notes.map((note) => (
-            <article className="study-context" key={note.id}>
+            <article className="study-context" key={note.id} id={"study-legacy-note-"+note.id}>
               <h2>
                 {targetLabel(note.anchor.kind)} · {anchorLabel(note)}
               </h2>

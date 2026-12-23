@@ -1,11 +1,11 @@
 "use client";
 import {useEffect, useRef, useState} from "react"
 import type {Editor} from "@tiptap/core"
-import {ChevronLeft, GripVertical, X, Trash2, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
+import {GripVertical, X, Trash2, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
-import {StudyGrip} from "./StudyBrowse"
-import {Dialog, DialogContent, DialogTitle, DialogDescription, DialogClose} from "@/components/ui/dialog"
-import {studyDigits, studyDirection, studyT} from "@/lib/study-messages"
+import StudyIndex from "./StudyIndex"
+import type {AdditionalEntry} from "@/lib/study-index"
+import {studyDigits, studyT} from "@/lib/study-messages"
 import type {SurahData} from "@/lib/quran"
 import type {AnalysisLocation} from "@/lib/analysis"
 import {studyDocument} from "@/lib/study-document"
@@ -15,7 +15,7 @@ import {normalizeWord,phraseStarts,studyColors,type Shade} from "./study-runs"
 
 type Hit = {index:number; location:AnalysisLocation}
 type Match = {hits:Hit[]; current:number; length:number; from:number;to:number; plain?:boolean}
-type Entry = {index:number; text:string; legacy?:number;color?:Shade}
+type Entry = {index:number; text:string}
 type Point = {left:number;top:number}
 function clamp(x:number,y:number,width:number,height:number) {
   return {left:Math.max(6,Math.min(x,innerWidth-width-6)),top:Math.max(6,Math.min(y,innerHeight-height-70))}
@@ -24,7 +24,8 @@ function beside(rect:DOMRect,width:number,height:number) {
   return clamp(rect.right-width,rect.bottom+height+80<innerHeight?rect.bottom+8:rect.top-height-8,width,height)
 }
 
-export default function StudyOverlay({editor,data,hide,request,jump}:{
+export default function StudyOverlay({editor,data,hide,request,jump,additional}:{
+  additional:AdditionalEntry[];
   editor:Editor;data:SurahData;hide:boolean;request:number;jump:(ayah:number)=>void
 }) {
   const [{words,tokens,positions}] = useState(()=>{
@@ -36,12 +37,11 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
   const [match,setMatch]=useState<Match|null>(null)
   const [point,setPoint]=useState<Point>({top:80,left:10})
   const [open,setOpen]=useState(false)
-  const [entries,setEntries]=useState<Entry[]|null>(null)
+  const [indexOpen,setIndexOpen]=useState(false)
   const [tip,setTip]=useState<(Point & {text:string})|null>(null)
   const [draft,setDraft]=useState<(Entry & Point & {existing:boolean})|null>(null)
   const [palette,setPalette]=useState(false)
   const [copy,setCopy]=useState<"ok"|"failed"|null>(null)
-  const notesOpener=useRef<HTMLElement|null>(null)
   const box=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     if(!draft)return
@@ -58,25 +58,10 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
   function element(i:number) {
     return editor.view.dom.querySelector<HTMLElement>('[data-index="'+i+'"]')
   }
-  function notes() {
-    const list:Entry[]=[]
-    let cursor=0
-    editor.state.doc.descendants((node,pos)=>{
-      if(node.type.name==="studyNote") {
-        list.push({index:Math.min(cursor,words.length-1),text:node.textContent,legacy:pos})
-        return false
-      }
-      if(node.type.name==="verseWord"){
-        cursor=node.attrs.index+1
-        if(node.attrs.note) list.push({index:node.attrs.index,text:node.attrs.note,color:node.marks.find(m=>m.type.name==="studyTint")?.attrs.color})
-      }
-    })
-    return list
-  }
   function edit(index:number) {
     const el=element(index)
     if(!el)return
-    setEntries(null)
+    setIndexOpen(false)
     setTip(null)
     setPalette(false)
     setMatch(null)
@@ -86,11 +71,10 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
     if(request===seen.current || editor.isDestroyed)return
     seen.current=request
     if(request<0){
-      notesOpener.current=document.activeElement instanceof HTMLElement ? document.activeElement : null
       setDraft(null)
       setMatch(null)
       setTip(null)
-      setEntries(notes())
+      setIndexOpen(true)
       return
     }
     const {from}=editor.state.selection
@@ -217,52 +201,9 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
   const marker=<button aria-label={studyT("color")} title={studyT("color")} aria-expanded={palette} onClick={()=>setPalette(!palette)}><Highlighter size={16}/></button>
   const current=match?.current??0
   return <>
-    {tip && !draft && !entries && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
-    {entries && <Dialog open onOpenChange={next=>{if(!next)setEntries(null)}}>
-      <DialogContent dir={studyDirection()} className="study-transfer study-browse study-index" showCloseButton={false}
-        onCloseAutoFocus={e=>{
-          e.preventDefault()
-          notesOpener.current?.focus({preventScroll:true})
-        }}>
-        <StudyGrip onDismiss={()=>setEntries(null)}/>
-        <div className="transfer-title">
-          <DialogTitle>{studyT("notesOf",{name:data.fa})}</DialogTitle>
-          <DialogClose aria-label={studyT("close")} className="icon-btn"><X size={18}/></DialogClose>
-        </div>
-        <DialogDescription className="sr-only">{studyT("noteCount",{count:entries.length})}</DialogDescription>
-        <div className="study-browse-list">
-          {!entries.length && <p>{studyT("emptyNotes")}</p>}
-          {entries.map((entry,i)=>{
-            const {ayah,word}=words[entry.index]
-            return <button type="button" className="study-entry" data-tint={entry.color} key={i} onClick={()=>{
-              notesOpener.current=null
-              setEntries(null)
-              requestAnimationFrame(()=>{
-                if(editor.isDestroyed)return
-                jump(ayah)
-                if(entry.legacy!==undefined){
-                  const node=editor.state.doc.nodeAt(entry.legacy)
-                  if(node?.attrs.folded)editor.view.dispatch(editor.state.tr.setNodeAttribute(entry.legacy,"folded",false))
-                  const dom=editor.view.nodeDOM(entry.legacy)
-                  if(dom instanceof HTMLElement)dom.scrollIntoView({block:"center"})
-                } else {
-                  element(entry.index)?.scrollIntoView({block:"center"})
-                  edit(entry.index)
-                }
-              })
-            }}>
-              <span>
-                <small>{studyT("verse")} {studyDigits(ayah)}
-                  {word && entry.legacy===undefined && <bdi className="font-quran" lang="ar">{displayWordText(word)}</bdi>}
-                </small>
-                <span dir="auto">{entry.text}</span>
-              </span>
-              <ChevronLeft size={17} aria-hidden="true"/>
-            </button>
-          })}
-        </div>
-      </DialogContent>
-    </Dialog>}
+    {tip && !draft && !indexOpen && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
+    {indexOpen && <StudyIndex editor={editor} words={words} additional={additional} name={data.fa}
+      close={()=>setIndexOpen(false)} edit={edit}/>}
     {draft && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
       <textarea key={draft.index} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}
         value={draft.text} onChange={e=>save(e.target.value)}/>
@@ -274,7 +215,7 @@ export default function StudyOverlay({editor,data,hide,request,jump}:{
       </div>
       {swatches}
     </div>}
-    {match && !draft && !entries && <nav dir="rtl" className="study-float study-repeat" style={point}
+    {match && !draft && !indexOpen && <nav dir="rtl" className="study-float study-repeat" style={point}
       onMouseDown={e=>e.preventDefault()} aria-label={studyT("selectionTools")}>
       <button aria-label="جابه‌جایی" style={{touchAction:"none",cursor:"grab"}}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={left:e.clientX-point.left,top:e.clientY-point.top}}}

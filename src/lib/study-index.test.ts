@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { studyChanges, studyHeadings } from "./study-index";
+import { studyChanges, studyHeadings, studyEntries } from "./study-index";
 import type { JSONContent } from "@tiptap/core";
 
 const text = (value:string) => ({type:"text", text:value});
@@ -27,4 +27,24 @@ test("nested heading navigation preserves block indexes and closes the previous 
   const rows = studyHeadings({content:[p(),heading(1,"یک"),p(),heading(2,"دو"),
     heading(3,"سه"),heading(2,"دو"),heading(1,"بعدی")]});
   expect(rows.map(r=>[r.block,r.parents])).toEqual([[1,[]],[3,[1]],[4,[1,3]],[5,[1]],[6,[]]]);
+});
+
+test("the total matches the ordered index even when a note overlaps a marked phrase",()=>{
+  const marked=(index:number,note:string)=>({...word(note,"mint"),attrs:{index,note}});
+  const doc={content:[heading(1,"عنوان"),p(text("شرح")),
+    {type:"orderedList",content:[{type:"listItem",content:[p(marked(0,""),marked(1,"یادداشت"))]}]},
+    heading(2,"عنوان")]};
+  const rows=studyEntries(doc);
+  expect(studyChanges(doc)).toBe(6);
+  expect(rows.map(r=>r.kind)).toEqual(["heading","writing","list","highlight","note","heading"]);
+  expect(rows[3]).toMatchObject({index:0,last:1,path:[2,0,0]});
+  expect(rows[4]).toMatchObject({text:"یادداشت",index:1});
+  expect(rows[5].path).toEqual([3]);
+});
+
+test("indentation, bold runs and old block notes all have a destination",()=>{
+  const bold={type:"verseWord",attrs:{index:0},marks:[{type:"bold"}]};
+  const rows=studyEntries({content:[{...p(bold),attrs:{level:1}},
+    {type:"studyNote",content:[p(text("قدیمی"))]}]});
+  expect(rows.map(r=>[r.kind,r.path])).toEqual([["indent",[0]],["bold",[0]],["blockNote",[1]]]);
 });

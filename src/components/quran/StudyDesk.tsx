@@ -27,7 +27,7 @@ import {
 import { t } from "@/lib/i18n";
 import { ArrowRight, ChevronDown, NotebookPen } from "lucide-react";
 
-import { studyChanges } from "@/lib/study-index";
+import { studyChanges, type AdditionalEntry } from "@/lib/study-index";
 import { studyKey as key, modifiedKey } from "@/lib/study-transfer";
 function readCount(n: number) {
   const raw = localStorage.getItem(key(n));
@@ -90,7 +90,8 @@ export default function StudyDesk() {
   }
   const [number, select] = useState(0);
   const [data, setData] = useState<SurahData>();
-  const [legacy, open] = useState<"notes" | "reader" | null>(null);
+  const [legacy, open] = useState<"notes" | "reader" | "editor" | null>(null);
+  const [legacyTarget, setLegacyTarget] = useState<string>();
   const [counts, setCounts] = useState<Record<number, number>>({});
   function updateCount(n: number, count: number) {
     setCounts(old => old[n] === count ? old : {...old, [n]: count});
@@ -161,10 +162,24 @@ export default function StudyDesk() {
   }, [number]);
   if (!number) return <main className="study-page">{st("loading")}</main>;
   if (legacy)
-    return <StudyNotebook initialTab={legacy} close={() => open(null)} />;
-  const taha = work ? work.notes.length + Number(!!work.overview.trim()) +
-    work.contexts.filter(c => c.body.trim() || c.title.trim()).length : 0;
-  const countFor = (n: number) => (counts[n] || 0) + (n === 20 ? taha : 0);
+    return <StudyNotebook initialTab={legacy} target={legacyTarget}
+      close={() => {setLegacyTarget(undefined);open(null)}} />;
+  const taha: AdditionalEntry[] = [];
+  function openLegacy(tab:"editor"|"notes", target:string) {
+    setLegacyTarget(target);
+    open(tab);
+  }
+  if (work) {
+    if (work.overview.trim()) taha.push({label:st("overview"),text:work.overview,
+      open:()=>openLegacy("editor","overview")});
+    work.contexts.forEach((c,i)=>{
+      if (c.body.trim() || c.title.trim()) taha.push({label:st("context",{n:i+1}),
+        text:[c.title,c.body].filter(Boolean).join(" · "),open:()=>openLegacy("editor","context-"+c.id)});
+    });
+    for(const note of work.notes) taha.push({label:st("entryNote")+" · "+note.anchor.label,
+      text:note.text,open:()=>openLegacy("notes","note-"+note.id)});
+  }
+  const countFor = (n: number) => (counts[n] || 0) + (n === 20 ? taha.length : 0);
   return (
     <main className="study-desk" dir={studyDirection()}>
       <div className="study-navigation">
@@ -316,6 +331,8 @@ export default function StudyDesk() {
           meta={meta}
           go={go}
           statusHost={statusHost}
+          additional={number===20 ? taha : []}
+          entryCount={countFor(number)}
           transferHost={transferHost}
           onImported={(target) => {
             writeStored(modifiedKey(target.n),Date.now());

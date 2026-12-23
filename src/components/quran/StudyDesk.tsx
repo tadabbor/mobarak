@@ -303,13 +303,17 @@ export default function StudyDesk() {
           }
           surahListProps={{
             digits: studyDigits,
-            badge: (n) =>
-              countFor(n) ? (
-                <span className="study-surah-badge" title={st("changes", {count:countFor(n)})}>
-                  <NotebookPen size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span>{st("changeCount", {count:countFor(n)})}</span>
+            badge: (n) => {
+              const count = countFor(n);
+              if (!count) return null;
+              const label = st("changes", {count});
+              return (
+                <span className="study-surah-badge" title={label} role="img" aria-label={label}>
+                  <NotebookPen size={19} strokeWidth={1.75} aria-hidden="true" />
+                  <bdi dir="ltr">{studyDigits(count)}</bdi>
                 </span>
-              ) : null,
+              );
+            },
           }}
           onPick={(s, a) => go(s, a)}
           onDestination={navigate}

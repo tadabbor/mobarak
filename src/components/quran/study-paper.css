@@ -324,12 +324,15 @@
 .study-paper p:has(.verse-word)>img.ProseMirror-separator:has(+ br.ProseMirror-trailingBreak) {display:none !important}
 .study-paper p:has(.verse-word)>br.ProseMirror-trailingBreak {display:none}
 .nav-surah-row .study-surah-badge {
-  display:inline-flex;align-items:center;flex:none;gap:5px;margin-inline-start:auto;
-  color:var(--gold-deep);font:500 12px/1.6 Vazirmatn,sans-serif;white-space:nowrap;
-  font-variant-numeric:tabular-nums;
+  display:inline-flex;direction:ltr;align-items:center;flex:none;
+  margin-left:3px;padding-top:7px;color:var(--gold-deep);
 }
-@media(max-width:370px){
-  .nav-surah-row .study-surah-badge {flex-direction:column;gap:2px;font-size:11px}
+.study-surah-badge bdi {
+  display:inline-flex;align-items:center;justify-content:center;
+  height:17px;min-width:17px;padding:0 4px;margin-left:-3px;
+  transform:translateY(-9px);border-radius:999px;
+  background:var(--gold-deep);color:var(--paper);
+  font:700 11px/1 Vazirmatn,sans-serif;font-variant-numeric:tabular-nums;
 }
 .study-paper .tiptap>p.study-space:not(.at-caret),
 .study-paper .tiptap:not(:focus)>p.study-space {line-height:4px;padding-block:0;margin-block:0;font-size:3px;min-height:4px}

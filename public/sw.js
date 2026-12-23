@@ -126,17 +126,25 @@ self.addEventListener('fetch', event => {
   })())
 })
 
+// Keep the Quran readable before larger search indexes and books finish.
+// "reading" is a subset of core, stored under the same verified cache keys.
+const isReadingFile = file => /^\/data\/(?:meta\.json|surah\/\d+\.json|fonts\/[^/]+\.woff2)$/.test(file.url)
+
 // Each verified file is committed independently, so interrupted downloads resume.
 let syncing = Promise.resolve()
 self.addEventListener('message', event => {
   if (event.data?.type !== 'DOWNLOAD_PACKS') return
   const port = event.ports[0]
   const task = syncing.then(async () => {
-    const response = await fetch('/offline-manifest.json', { cache: 'no-store' })
+    const response = await fetch('/offline-manifest.json', { cache: 'no-store', signal: AbortSignal.timeout(30000) })
     if (!response.ok) throw new Error('manifest')
     const manifest = await response.json()
     const cache = await caches.open(PACKS)
-    const files = event.data.groups.flatMap(group => manifest.groups[group] || [])
+    const files = event.data.groups.flatMap(group => {
+      if (group === 'reading') return manifest.groups.core.filter(isReadingFile)
+      return manifest.groups[group] || []
+    })
+    files.sort((a, b) => Number(isReadingFile(b)) - Number(isReadingFile(a)))
     let done = 0, cursor = 0
     const results = await Promise.allSettled(Array.from({ length: 6 }, async () => {
       while (cursor < files.length) {
@@ -144,7 +152,7 @@ self.addEventListener('message', event => {
         const url = new URL(file.url, self.location.origin).href
         const saved = await cache.match(url)
         if (saved?.headers.get('x-content-sha256') !== file.sha256) {
-          const result = await fetch(url, { cache: 'no-store' })
+          const result = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(60000) })
           if (!result.ok) throw new Error('download')
           const bytes = await result.arrayBuffer()
           const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('')

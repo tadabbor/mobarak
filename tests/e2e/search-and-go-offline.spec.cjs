@@ -79,3 +79,29 @@ test('the downloaded professional engine evaluates a wildcard with an ordered ga
   await result.getByRole('button').click();
   await expect(page).toHaveURL(/\/s\/7\/a\/127/);
 });
+
+test('automatic storage makes all surahs available for a cold offline jump from Ala to Takwir', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    localStorage.setItem('mubarak.ui-language.v1', 'fa');
+    localStorage.setItem('mushaf.safavi-default.v1', 'true');
+  });
+  await page.goto('/s/87/a/1');
+  await expect(page.locator('[data-reading-scroll] [data-surah="87"][data-pos]').first()).toBeVisible();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  // No manual download and no visit to 81 before disconnecting.
+  await expect.poll(() => page.evaluate(async () => {
+    const cache = await caches.open('quran-offline-packs-v1');
+    return (await cache.keys()).filter(key => /^\/data\/surah\/\d+\.json$/.test(new URL(key.url).pathname)).length;
+  }), { timeout: 60_000 }).toBe(114);
+  await expect.poll(() => page.evaluate(async () => !!(await caches.match('/__last-successful-document')))).toBe(true);
+  await context.setOffline(true);
+  expect((await page.reload()).fromServiceWorker()).toBe(true);
+  await expect(page.locator('[data-reading-scroll] [data-surah="87"][data-pos]').first()).toBeVisible();
+  await page.locator('.reader-surah-link').click();
+  const panel = page.locator('[data-search-and-go]');
+  await panel.locator('[data-surah-row="81"]').click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/s\/81\/a\/1$/);
+  await expect(page.locator('[data-reading-scroll] [data-surah="81"][data-ayah="1"][data-pos]').first()).toBeVisible();
+});

@@ -370,7 +370,9 @@ to be written.
   are a critical contract — the manifest is generated, never hand-edited.
   `src/lib/mushaf-offline-refresh.test.ts` simulates the worker via `node:vm`;
   treat it as a required regression gate for any change to caching, the
-  manifest shape, or API routes the worker depends on. See `docs/offline-data.md`.
+  manifest shape, or API routes the worker depends on. The `reading` request is
+  a filtered view of core for automatic beta downloads, sharing its cache and
+  integrity checks. See `docs/offline-data.md`.
 - **Native bridge (Android WebView / Android Auto)**: the `window.QuranNativeAudio`
   message-passing protocol (`src/lib/native-recitation.ts`) is covered by
   `src/lib/native-recitation.test.ts` on the JS side only. The Java

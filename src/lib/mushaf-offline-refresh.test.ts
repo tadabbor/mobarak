@@ -32,3 +32,49 @@ test('offline reader keeps packed Quran available and other packs remain cache f
   const other=await request('/data/trans/100.json',true)
   expect(other.text).toBe('old');expect(other.fetched).toBe(false)
 })
+
+test('reading prefetch verifies Quran files first and reuses them during the full download', async () => {
+  const origin = 'https://beta.mobarak.app'
+  const reading = ['/data/meta.json', '/data/surah/81.json', '/data/fonts/hafs.woff2']
+  const extra = '/data/quran-search.v3.json'
+  const core = [extra, ...reading].map(url => ({
+    url, sha256: new Bun.CryptoHasher('sha256').update(url).digest('hex'),
+  }))
+  const entries = new Map<string, Response>()
+  const requests: string[] = []
+  const listeners: ((event: unknown) => void)[] = []
+  runInNewContext(readFileSync('public/sw.js', 'utf8'), {
+    self: { location: { origin }, addEventListener(kind: string, handler: (event: unknown) => void) {
+      if (kind === 'message') listeners.push(handler)
+    } },
+    caches: { open: async () => ({
+      match: async (url: string) => entries.get(url),
+      put: async (url: string, response: Response) => { entries.set(url, response) },
+    }) },
+    URL, Response, Headers, Uint8Array, crypto, AbortSignal,
+    fetch: async (url: string) => {
+      if (url === '/offline-manifest.json') return Response.json({ groups: { core } })
+      const path = new URL(url).pathname
+      requests.push(path)
+      return new Response(path)
+    },
+  })
+  async function download(group: string) {
+    const tasks: Promise<void>[] = []
+    const event = { data: { type: 'DOWNLOAD_PACKS', groups: [group] }, ports: [],
+      waitUntil: (task: Promise<void>) => tasks.push(task) }
+    listeners.forEach(handle => handle(event))
+    await Promise.all(tasks)
+  }
+  await download('reading')
+  expect(requests).toEqual(reading)
+  for (const file of core.slice(1)) {
+    expect(entries.get(origin + file.url)?.headers.get('x-content-sha256')).toBe(file.sha256)
+  }
+  await download('core')
+  expect(requests).toEqual([...reading, extra])
+  entries.clear()
+  requests.length = 0
+  await download('core')
+  expect(requests).toEqual([...reading, extra])
+})

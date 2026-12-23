@@ -66,18 +66,27 @@ export default function PwaRegistration() {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {
       // Reading remains available when the browser disables installation support.
     })
+    let live = true
+    let retryReading: number | undefined
     const download = () => {
+      if (!live || !navigator.onLine) return
+      window.clearTimeout(retryReading)
+      // Keep beta light on mobile while still saving every surah for offline reading.
+      const beta = location.hostname === 'beta.mobarak.app'
       let optional: string[] = []
       try { optional = [...JSON.parse(localStorage.getItem('offline-optional-books') || '[]'),...JSON.parse(localStorage.getItem('offline-optional-translations') || '[]')] } catch {}
-      void downloadOffline(['core', 'tahqiq', ...optional]).catch(() => {})
+      void downloadOffline(beta ? ['reading'] : ['core', 'tahqiq', ...optional]).catch(() => {
+        // A brief outage need not produce an online event. Resume essentials once.
+        if (live && navigator.onLine) retryReading = window.setTimeout(() => {
+          void downloadOffline(['reading']).catch(() => {})
+        }, 15000)
+      })
     }
-    // Beta must be testable on mobile connections before downloading offline packs.
-    // Its manual download controls still use the registered service worker.
-    if (location.hostname !== 'beta.mobarak.app') {
-      if ('serviceWorker' in navigator) void navigator.serviceWorker.ready.then(download)
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker.ready.then(download)
+      if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', download)
       window.addEventListener('online', download)
     }
-    let live = true
     let pending = false
     const controller = new AbortController()
     const check = async () => {
@@ -98,6 +107,8 @@ export default function PwaRegistration() {
     window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
     return () => {
+      window.clearTimeout(retryReading)
+      navigator.serviceWorker?.removeEventListener('controllerchange', download)
       window.removeEventListener('online', download)
       live = false; controller.abort(); clearInterval(timer)
       window.removeEventListener('online', check)

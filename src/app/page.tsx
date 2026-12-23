@@ -25,7 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DesktopPaneResizeHandle from '@/components/quran/DesktopPaneResizeHandle'
 import { useReaderDesktop, usePaneWidth } from '@/components/quran/useReaderDesktop'
 import type { Meta, SurahData, Translations } from '@/lib/quran'
-import { loadMeta, loadSurah, loadTrans, toFa } from '@/lib/quran'
+import { cachedTranslations, loadMeta, loadSurah, loadTrans, toFa } from '@/lib/quran'
 import type { Selection } from '@/components/quran/MushafPage'
 import ContinuousMushaf from '@/components/quran/ContinuousMushaf'
 import FlowPage, { FlowSurface } from '@/components/quran/FlowPage'
@@ -405,19 +405,31 @@ export default function Home() {
   const goVerse = useCallback((s: number, a: number, pos = 1, align?: 'start', wholeVerse = true, quick = false, commit?: CommitReadingJump) => {
     setPullArrival(null)
     const isCurrent = quick ? prepareQuickVisit() : () => true
-    loadSurah(s).then(d => {
+    const arrive = (page: number, position: number) => {
       if (!isCurrent()) return
-      const v = d.v[a - 1]
-      if (v) {
-        pos = Math.min(pos, v.w.length)
-        if (commit && !commit({ kind: 'verse', address: { s, a, pos }, page: v.p })) return
-        revealVerse(s, a, pos, v.p)
-        if (!commit) writeReadingVerse({ s, a, pos }, quick)
-        setFlash({ s, a, pos })
-        setSearchTarget({ s, a, pos, align, wholeVerse })
-      }
+      const address = { s, a, pos: position }
+      if (commit && !commit({ kind: 'verse', address, page })) return
+      revealVerse(s, a, position, page)
+      if (!commit) writeReadingVerse(address, quick)
+      setFlash(address)
+      setSearchTarget({ ...address, align, wholeVerse })
+    }
+    // The list already knows every surah's first page. Let the active reader
+    // own loading and retry, even when the offline download is incomplete.
+    const firstPage = meta?.surahs[s - 1]?.pg
+    if (a === 1 && pos === 1 && firstPage) {
+      arrive(firstPage, 1)
+      return
+    }
+    loadSurah(s).then(data => {
+      const verse = data.v[a - 1]
+      if (verse) arrive(verse.p, Math.min(pos, verse.w.length))
+    }, () => {
+      // A saved verse can still reach the reader's retry UI without word data.
+      const index = meta?.pages.findIndex(segments => segments.some(seg => seg.s === s && seg.f <= a && a <= seg.t))
+      if (index !== undefined && index >= 0) arrive(index + 1, pos)
     })
-  }, [revealVerse, writeReadingVerse, prepareQuickVisit, setPullArrival, setFlash, setSearchTarget])
+  }, [meta, revealVerse, writeReadingVerse, prepareQuickVisit, setPullArrival, setFlash, setSearchTarget])
 
   const navigateDestination = (destination: Destination, quick = false) => {
     route.dismissQuick()
@@ -808,10 +820,13 @@ export default function Home() {
               ready={!loadingPage && flowSurah?.n === surah}
               arriveAtEnd={pullArrival?.s === surah && pullArrival.end}
               onNavigate={async (n, end) => {
-                // Keep the completed preview visible until all destination data is ready.
-                const [data, translations] = await Promise.all([loadSurah(n), loadTrans(n,translator), document.fonts.ready])
+                // The normal flow effect fills in any translation missing from the preview.
+                const [data] = await Promise.all([loadSurah(n), document.fonts.ready])
+                const translations = cachedTranslations(n, translator)
                 setPullArrival({ s: n, end })
-                setFlowSurah(data); setFlowTransState({ key: `${n}:${translator}`, data: translations }); setLoadingPage(false)
+                setFlowSurah(data)
+                setFlowTransState(translations ? { key: `${n}:${translator}`, data: translations } : null)
+                setLoadingPage(false)
                 setPage(data.v[0].p); setFlash(null); setSel(null); setSurah(n)
               }}>
               <FlowSurface>

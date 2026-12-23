@@ -4,7 +4,11 @@ The default data pack includes Quran text, current Persian translations (includi
 
 `node scripts/build-offline-manifest.mjs` generates a file-level SHA-256 manifest and a lightweight Ishtiqaqi summary sidecar. Both web and native build scripts run it. Do not hand-edit the generated manifest.
 
-Web/PWA downloads defaults after service worker readiness, and resumes on a later visit or reconnection. Settings offers optional books and a manual update. The service worker verifies hashes before committing each file. Incomplete downloads retain valid files; unchanged files are skipped. This is file-level incremental updating, not binary patches. Browsers can evict site storage; offline use requires a completed initial download and cached app shell.
+Web/PWA downloads defaults after service worker readiness and resumes on a later visit or reconnection. The worker prioritizes all 114 surahs, metadata and WOFF2 fonts. On beta.mobarak.app only this subset of core (the `reading` download request) is automatic. It shares the verified core cache, so the full download can reuse it. A failed automatic download retries this subset once after 15 seconds if still online.
+
+Choosing a surah uses its first page from metadata immediately. The reader handles loading and retry if the local copy is missing. In flow mode, a missing translation does not block a swipe to the next surah.
+
+Settings offers optional books and a manual update. The service worker verifies hashes before committing each file. Incomplete downloads retain valid files; unchanged files are skipped. This is file-level incremental updating, not binary patches. Browsers can evict site storage; offline use requires a completed initial download and cached app shell.
 
 The native static build bundles defaults and excludes the two optional full-book directories. Native data fetches prefer downloaded cache entries, then bundled files, then the public web data endpoint. Opening an undownloaded entry online caches it. Settings downloads complete optional books. Updates compare bundled/cached hashes before requesting changed files. Public data and manifest responses allow cross-origin native reads. App-code updates still require a new application package.
 

@@ -210,6 +210,29 @@ test('suggestions share one RTL row while arrow selection crosses groups', async
   await expect(completion).toHaveAttribute('aria-selected', 'true');
 });
 
+test('choosing Takwir leaves the list while its text request is stalled', async ({ page }) => {
+  await page.goto('/s/87/a/1');
+  await expect(page.locator('[data-reading-scroll] [data-surah="87"][data-pos]').first()).toBeVisible();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route(/\/data\/surah\/81\.json(?:\?.*)?$/, async route => {
+    await gate;
+    await route.continue();
+  });
+  const request = page.waitForRequest(/\/data\/surah\/81\.json/);
+  await page.locator('.reader-surah-link').click();
+  const panel = page.locator('[data-search-and-go]');
+  await panel.locator('[data-surah-row="81"]').click();
+  try {
+    await request;
+    await expect(panel).toBeHidden({ timeout: 2500 });
+    await expect(page).toHaveURL(/\/s\/81\/a\/1$/);
+  } finally {
+    release();
+  }
+  await expect(page.locator('[data-reading-scroll] [data-surah="81"][data-ayah="1"][data-pos]').first()).toBeVisible();
+});
+
 test('a sole exact surah suggestion can be opened by tapping or submitting', async ({ page }) => {
   for (const action of ['list', 'suggestion', 'enter']) {
     await page.goto('/s/34');

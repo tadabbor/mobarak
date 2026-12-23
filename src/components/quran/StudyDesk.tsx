@@ -11,11 +11,7 @@ import { useStudyWorkspace } from "@/lib/study-store";
 import StudyNotebook from "./StudyNotebook";
 import StudyPaper from "./StudyPaper";
 import SearchAndGo from "./SearchAndGo";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
+import { StudyGuide } from "./StudyBrowse";
 import QuickSurahSearch from "./QuickSurahSearch";
 import QuranSearch from "./QuranSearch";
 import { QuickSearchIcon } from "./ReaderSearchIcon";
@@ -29,9 +25,9 @@ import {
   resolveInitialTranslator,
 } from "@/lib/reader-settings";
 import { t } from "@/lib/i18n";
-import { ArrowRight, ChevronDown, Info } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 
-import { studyKey as key } from "@/lib/study-transfer";
+import { studyKey as key, modifiedKey } from "@/lib/study-transfer";
 export default function StudyDesk() {
   useUiLanguage();
   const { work } = useStudyWorkspace();
@@ -85,6 +81,7 @@ export default function StudyDesk() {
   const [data, setData] = useState<SurahData>();
   const [legacy, open] = useState<"notes" | "reader" | null>(null);
   const [filled, mark] = useState(new Set<number>());
+  const [statusHost,setStatusHost] = useState<HTMLSpanElement|null>(null);
   const [transferHost, setTransferHost] = useState<HTMLSpanElement | null>(null);
   const [revision, setRevision] = useState(0);
   const [receipt, setReceipt] = useState("");
@@ -193,20 +190,10 @@ export default function StudyDesk() {
                   <ChevronDown size={16} />
                 </button>
               )}
+              <span className="study-status-host" ref={setStatusHost}/>
               <span className="study-transfer-host" ref={setTransferHost} />
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="icon-btn" aria-label={st("help")}>
-                    <Info size={18} />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  dir={studyDirection()}
-                  className="text-sm leading-7"
-                >
-                  {st("hint")}
-                </PopoverContent>
-              </Popover>
+              <StudyGuide/>
+
             </>
           )}
           {meta &&
@@ -313,8 +300,12 @@ export default function StudyDesk() {
       ) : data?.n === number ? (
         <StudyPaper
           key={number + "-" + revision}
+          meta={meta}
+          go={go}
+          statusHost={statusHost}
           transferHost={transferHost}
           onImported={(target) => {
+            writeStored(modifiedKey(target.n),Date.now());
             mark(old => new Set(old).add(target.n));
             setReceipt(st("importedStudy", {name: target.fa}));
             setRevision(v => v + 1);

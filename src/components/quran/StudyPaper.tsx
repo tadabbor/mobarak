@@ -6,6 +6,7 @@ import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import {
+  Check, CircleAlert, Ellipsis, Maximize, Minimize, ListRestart, ListEnd,
   Heading1,
   Heading2,
   StickyNote, NotebookText,
@@ -19,9 +20,12 @@ import {
   Undo2,
   Redo2,
 } from "lucide-react";
-import { studyT as st } from "@/lib/study-messages";
+import { studyT as st, studyDigits } from "@/lib/study-messages";
 import { studyDocument } from "@/lib/study-document";
-import type { SurahData } from "@/lib/quran";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import {StudyBrowse} from "./StudyBrowse";
+import {modifiedKey} from "@/lib/study-transfer";
+import type { Meta, SurahData } from "@/lib/quran";
 import "./study-paper.css";
 import StudyOverlay from "./StudyOverlay";
 import type { ReaderSearchState } from "./ReaderSearchHighlights";
@@ -31,7 +35,7 @@ import {
   initialReaderScales,
   readerFontSize,
 } from "@/lib/reader-settings";
-import { structure, intact, insertBlock } from "./study-structure";
+import { changeNumbering, structure, intact, insertBlock } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
   if (editor.isActive("listItem")) {
@@ -94,7 +98,7 @@ export default function StudyPaper({
   destination,
   highlights,
   storageKey,
-  transferHost,
+  transferHost, statusHost, meta, go,
   onImported,
   onChange,
 }: {
@@ -103,6 +107,9 @@ export default function StudyPaper({
   highlights: ReaderSearchState | null;
   storageKey: string;
   transferHost: HTMLElement | null;
+  statusHost: HTMLElement | null;
+  meta?:Meta;
+  go:(n:number)=>void;
   onImported: (target: SurahData) => void;
   onChange: (done: boolean) => void;
 }) {
@@ -143,7 +150,48 @@ export default function StudyPaper({
   const [status, setStatus] = useState<
     "saved" | "storageError" | "studyChanged" | "failed" | "unchanged"
   >("unchanged");
-  const [editingNote, setEditingNote] = useState(false);
+  const [focus,setFocus] = useState(false);
+  const [more,setMore]=useState(false);
+  const [slots,setSlots]=useState(7);
+  useEffect(()=>{
+    const bar=toolbar.current;
+    if(!bar)return;
+    const measure=()=>{
+      const css=getComputedStyle(bar);
+      const available=bar.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+      const width=parseFloat(css.getPropertyValue("--tool-size"))||44;
+      setSlots(Math.max(1,Math.floor((available+4)/(width+4))));
+    };
+    const observer=new ResizeObserver(measure);
+    observer.observe(bar);
+    measure();
+    return ()=>observer.disconnect();
+  },[]);
+  const [tools,setTools]=useState({undo:false,redo:false,ordered:false,notes:0,bold:false,bullet:false});
+  useEffect(()=>{
+    if(!activeEditor || activeEditor.isDestroyed)return;
+    const update=()=>{
+      let notes=0;
+      activeEditor.state.doc.descendants(node=>{
+        if(node.type.name==="studyNote" || node.attrs.note)notes++;
+      });
+      const next={undo:activeEditor.can().undo(),redo:activeEditor.can().redo(),
+        ordered:activeEditor.isActive("orderedList"),bullet:activeEditor.isActive("bulletList"),
+        bold:activeEditor.isActive("bold"),notes};
+      setTools(old=>old.undo===next.undo && old.redo===next.redo && old.ordered===next.ordered &&
+        old.bold===next.bold && old.bullet===next.bullet && old.notes===next.notes?old:next);
+    };
+    update();
+    activeEditor.on("transaction",update);
+    return ()=>{activeEditor.off("transaction",update)};
+  },[activeEditor]);
+  useEffect(()=>{
+    if(!activeEditor || activeEditor.isDestroyed)return;
+    activeEditor.setEditable(!focus,false);
+    const exit=(e:KeyboardEvent)=>{if(e.key==="Escape")setFocus(false)};
+    if(focus)window.addEventListener("keydown",exit);
+    return ()=>window.removeEventListener("keydown",exit);
+  },[focus,activeEditor]);
   const notify = useEffectEvent(onChange);
   useEffect(() => {
     const scales = initialReaderScales(
@@ -192,6 +240,7 @@ export default function StudyPaper({
             if (done) localStorage.setItem(storageKey, value);
             else localStorage.removeItem(storageKey);
             persisted = done ? value : null;
+            writeStored(modifiedKey(data.n),done?Date.now():0);
             setStatus(done ? "saved" : "unchanged");
             notify(done);
           } catch {
@@ -337,54 +386,66 @@ export default function StudyPaper({
       }
     });
   }, [data, highlights]);
+  const actions=[
+    ...controls.slice(0,3),
+    ["notes",NotebookText,()=>{setHide(false);setRequest(n=>-Math.abs(n)-1)}],
+    ...controls.slice(3),
+    ["restartList",ListRestart,(editor:Editor)=>changeNumbering(editor,"restart")],
+    ["continueList",ListEnd,(editor:Editor)=>changeNumbering(editor,"continue")],
+    [hide?"showNotes":"hideNotes",hide?Eye:EyeOff,()=>setHide(!hide)],
+    ["focus",Maximize,()=>setFocus(true)],
+  ] as const;
+  const visible=slots>=actions.length?actions.length:slots-1;
+  function actionButton([name,Icon,act]:typeof actions[number],menu:boolean){
+    const rtl=["bullet","ordered","deeper","shallower","restartList","continueList"].includes(name);
+    return <button key={name} type="button"
+      title={st(name)} aria-label={st(name)}
+      aria-pressed={name==="bold"||name==="ordered"||name==="bullet"?tools[name]:undefined}
+      className={name==="notes"?"study-note-list":undefined}
+      disabled={name==="undo"||name==="redo"?!tools[name]:
+        (name==="restartList"||name==="continueList")&&!tools.ordered}
+      onMouseDown={event=>event.preventDefault()}
+      onClick={()=>{
+        const editor=instance.current;
+        if(!editor)return;
+        setMore(false);
+        if(name==="addNote"){setHide(false);setRequest(n=>Math.abs(n)+1);return}
+        if(!["notes","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
+        act(editor);
+      }}>
+      <Icon size={18} className={rtl?"rtl-list":""}/>
+      {menu && st(name)}
+      {name==="notes" && tools.notes>0 && <span>{studyDigits(tools.notes)}</span>}
+    </button>;
+  }
   return (
     <>
+      {statusHost && createPortal(
+        <span className="study-save" role="status" title={st(status)} aria-label={st(status)}>
+          {status==="saved"?<Check size={16}/>:status==="unchanged"?null:<CircleAlert size={18}/>}
+          <span className="sr-only">{st(status)}</span>
+        </span>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
-        <StudyOverlay editor={activeEditor} data={data} hide={hide} request={request} jump={jump} onEditing={setEditingNote}/>
-        {transferHost && createPortal(
+        {!focus && <StudyOverlay editor={activeEditor} data={data} hide={hide} request={request} jump={jump}/>}
+        {transferHost && createPortal(<>
+          {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go}/>}
           <StudyTransfer editor={activeEditor} data={data} onImported={onImported}
-            editingNote={editingNote} unsafe={status === "storageError" || status === "studyChanged"}/>,
-          transferHost
-        )}
+            unsafe={status === "storageError" || status === "studyChanged"}/>
+        </>,transferHost)}
       </>}
-      <div className="paper-tools" ref={toolbar}>
-        <div className="study-actions-row">
-          {controls.map(([name, Icon, act]) => (
-            <button
-              key={name}
-              type="button"
-              title={st(name)}
-              aria-label={st(name)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                const editor = instance.current;
-                if (editor) {
-                  if (name === "addNote") { setHide(false); setRequest(n=>Math.abs(n)+1); return; }
-                  editor.commands.focus();
-                  act(editor);
-                }
-              }}
-            >
-              <Icon size={18} />
-            </button>
-          ))}
-          <button title={st("notes")} aria-label={st("notes")} onClick={()=>{setHide(false);setRequest(n=>-Math.abs(n)-1)}}><NotebookText size={18}/></button>
-          <button
-            title={st(hide ? "showNotes" : "hideNotes")}
-            aria-label={st(hide ? "showNotes" : "hideNotes")}
-            onClick={() => setHide(!hide)}
-          >
-            {hide ? <Eye /> : <EyeOff />}
-          </button>
-        </div>
-        <span
-          className={
-            status === "unchanged" || status === "saved" ? "sr-only" : undefined
-          }
-          role="status"
-        >
-          {st(status)}
-        </span>
+      <div className={"paper-tools"+(focus?" study-focus":"")} ref={toolbar}>
+        {focus ? <button className="icon-btn study-exit" onClick={()=>setFocus(false)} title={st("exitFocus")} aria-label={st("exitFocus")}><Minimize size={20}/></button> :
+        <div className="study-actions-row" dir="rtl">
+          {actions.slice(0,visible).map(action=>actionButton(action,false))}
+          {visible<actions.length && <Popover open={more} onOpenChange={setMore}>
+            <PopoverTrigger asChild><button className="study-more" title={st("more")} aria-label={st("more")}><Ellipsis size={19}/></button></PopoverTrigger>
+            <PopoverContent className="study-menu" dir="rtl" side="top" align="end"
+              onCloseAutoFocus={e=>e.preventDefault()}>
+              {actions.slice(visible).map(action=>actionButton(action,true))}
+            </PopoverContent>
+          </Popover>}
+        </div>}
+        {status!=="unchanged" && status!=="saved" && <span role="alert">{st(status)}</span>}
       </div>
       <div
         ref={host}

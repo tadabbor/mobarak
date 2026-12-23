@@ -7,6 +7,7 @@ const format = "mobarak.study";
 const version = 1;
 export const maxStudyBytes = 10_000_000;
 export const studyKey = (n: number) => "mushaf.study.document.v1." + n;
+export const modifiedKey = (n: number) => studyKey(n) + ".modified";
 export const previousKey = (n: number) => studyKey(n) + ".previous";
 
 type Source = Pick<SurahData, "n" | "v">;
@@ -70,7 +71,8 @@ export function checkStudyFile(file: StudyFile, source: Source) {
     requireValid(depth <= 64 && ++count <= 100_000 && node && typeof node.type === "string");
     requireValid(node.content === undefined || Array.isArray(node.content));
     requireValid(!node.marks || (Array.isArray(node.marks) && node.marks.every(mark =>
-      typeof mark?.type === "string" && !mark.attrs)));
+      typeof mark?.type === "string" && (mark.type === "studyTint"
+        ? ["gold","mint","blue","rose"].includes(mark.attrs?.color) : !mark.attrs))));
     if (node.type === "text") requireValid(typeof node.text === "string" && !node.content);
     else requireValid(node.text === undefined);
     const attrs = node.attrs ?? {};
@@ -82,6 +84,7 @@ export function checkStudyFile(file: StudyFile, source: Source) {
         case "start": requireValid(smallInteger(value, 0, 1_000_000)); break;
         case "rowspan": case "colspan": requireValid(smallInteger(value, 1, 1000)); break;
         case "colwidth": requireValid(value === null || (Array.isArray(value) && value.length <= 1000 && value.every(n => smallInteger(n, 0, 10000)))); break;
+        case "sequence": requireValid(value === null || value === "restart" || value === "continue"); break;
         case "index": requireValid(node.type === "verseWord"); break;
         case "note": requireValid(node.type === "verseWord" && (value === null || typeof value === "string")); break;
         default: requireValid(value === null || typeof value === "string" || typeof value === "boolean");

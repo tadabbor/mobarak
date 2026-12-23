@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { ArrowLeftRight, Download, FileUp, History, Share2, X } from "lucide-react";
+import { ArrowLeftRight, Download, FileUp, History, Share2, X, FileText, Printer, LockOpen } from "lucide-react";
 import {
   Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose,
 } from "@/components/ui/dialog";
@@ -11,6 +11,8 @@ import {
   checkStudyFile, installStudy, maxStudyBytes, previousKey, readStudyFile,
   studyFile, studyKey, studySummary,
 } from "@/lib/study-transfer";
+import { wordReport, printReport } from "@/lib/study-report";
+import { studyOutput } from "./study-output";
 import { intact } from "./study-structure";
 
 type Summary = ReturnType<typeof studySummary>;
@@ -51,11 +53,10 @@ function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export default function StudyTransfer({ editor, data, onImported, editingNote, unsafe }: {
+export default function StudyTransfer({ editor, data, onImported, unsafe }: {
   editor: Editor;
   data: SurahData;
   onImported: (target: SurahData) => void;
-  editingNote: boolean;
   unsafe: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -76,7 +77,7 @@ export default function StudyTransfer({ editor, data, onImported, editingNote, u
     setError("");
     setNotice("");
     setOpen(next);
-    if (!next || editingNote) return;
+    if (!next) return;
     try {
       setBackup(localStorage.getItem(previousKey(data.n)));
     } catch { setBackup(null); }
@@ -142,8 +143,22 @@ export default function StudyTransfer({ editor, data, onImported, editingNote, u
     }
   }
 
+  function report(print:boolean){
+    try {
+      const lines=studyOutput(editor,data);
+      if(print){
+        setNotice(st("pdfHint"));
+        printReport(lines);
+      }else{
+        const blob=wordReport(lines);
+        download(new File([blob],"mobarak-"+data.n+"-"+data.fa+".docx",{type:blob.type}));
+        setNotice(st("wordReady"));
+      }
+    } catch { setError(st("exportFailed")); }
+  }
+
   function apply() {
-    if (!preview || unsafe || editingNote || preview.same) return;
+    if (!preview || unsafe || preview.same) return;
     try {
       if (!installStudy(localStorage, preview.source.n, preview.previous, preview.incoming)) {
         setPreview(undefined);
@@ -170,11 +185,10 @@ export default function StudyTransfer({ editor, data, onImported, editingNote, u
           <DialogTitle>{st(preview ? "reviewStudy" : "transfer")}</DialogTitle>
           <DialogClose aria-label={st("close")} className="icon-btn"><X size={18}/></DialogClose>
         </div>
-        <DialogDescription className="transfer-help">
-          {st(editingNote ? "finishNote" : preview ? "checkStudy" : "transferHint")}
+        <DialogDescription className={preview?"transfer-help":"sr-only"}>
+          {st(preview ? "checkStudy" : "transferHint")}
         </DialogDescription>
-        {editingNote ? <DialogClose className="transfer-action">{st("continueNoteEdit")}</DialogClose>
-          : preview ? <>
+        {preview ? <>
             <SummaryCard source={preview.source} summary={preview.summary} date={preview.date}/>
             <p className="transfer-warning">{st(preview.same ? "sameStudy" : preview.previous !== null
               ? "replaceStudyHint" : "newStudyHint", {name:preview.source.fa})}</p>
@@ -187,35 +201,32 @@ export default function StudyTransfer({ editor, data, onImported, editingNote, u
               </button>
             </div>
           </> : <>
-            {outgoing && <>
-              <SummaryCard source={data} summary={outgoing.summary}/>
-              <div className="transfer-row">
-                <button className="transfer-action primary" onClick={()=>send(outgoing.file, false)}>
-                  <Download size={18}/>{st("exportStudy")}
-                </button>
-                {outgoing.share && <button className="transfer-action" onClick={()=>send(outgoing.file, true)}>
-                  <Share2 size={17}/>{st("shareStudy")}
-                </button>}
-              </div>
-              <p className="transfer-help">{st("studyPrivacy")}</p>
-              {data.n === 20 && <p className="transfer-help">{st("studyTahaHint")}</p>}
-            </>}
-            <div className="transfer-import">
-              <strong>{st("receiveStudy")}</strong>
-              <p className="transfer-help">{st("receiveHint")}</p>
-              <input ref={input} hidden type="file" accept=".json,application/json"
-                onChange={event=>{
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = "";
-                  if (file) void inspect(file);
-                }}/>
-              <button className="transfer-action" disabled={busy || unsafe} onClick={()=>input.current?.click()}>
-                <FileUp size={18}/>{st(busy ? "checkingStudy" : "pickStudy")}
-              </button>
-              {backup !== null && <button className="transfer-recover" disabled={busy || unsafe} onClick={()=>inspect(backup)}>
-                <History size={16}/>{st("previousStudy", {name:data.fa})}
-              </button>}
+            {outgoing && <div className="study-file-summary">
+              <strong>{data.fa}</strong>
+              <span>{st("studyCounts",outgoing.summary)}</span>
+            </div>}
+            <input ref={input} hidden type="file" accept=".json,application/json"
+              onChange={event=>{
+                const file=event.currentTarget.files?.[0];
+                event.currentTarget.value="";
+                if(file)void inspect(file);
+              }}/>
+            <div className="study-file-actions">
+              {outgoing && <button onClick={()=>send(outgoing.file,false)} aria-label={st("exportStudy")}>
+                <Download/>{st("backupShort")}</button>}
+              <button disabled={busy || unsafe} onClick={()=>input.current?.click()} aria-label={st("pickStudy")}>
+                <FileUp/>{st(busy?"checkingStudy":"openFile")}</button>
+              {outgoing?.share && <button onClick={()=>send(outgoing.file,true)}><Share2/>{st("shareStudy")}</button>}
             </div>
+            <div className="transfer-row">
+              <button className="transfer-action" onClick={()=>report(false)}><FileText size={17}/>Word</button>
+              <button className="transfer-action" title={st("pdfHint")} onClick={()=>report(true)}><Printer size={17}/>{st("printPdf")}</button>
+            </div>
+            <small className="file-privacy"><LockOpen size={14}/>{st("studyPrivacy")}</small>
+            {data.n===20 && <small>{st("studyTahaHint")}</small>}
+            {backup!==null && <button className="transfer-recover" disabled={busy || unsafe} onClick={()=>inspect(backup)}>
+              <History size={16}/>{st("previousStudy",{name:data.fa})}
+            </button>}
           </>}
         {unsafe && <p role="alert">{st("unsafeStudy")}</p>}
         {error && <p role="alert">{error}</p>}

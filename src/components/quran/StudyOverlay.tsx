@@ -1,7 +1,7 @@
 "use client";
 import {useEffect, useRef, useState} from "react"
 import type {Editor} from "@tiptap/core"
-import {GripVertical, X} from "lucide-react"
+import {GripVertical, X, Trash2, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
 import {studyDigits, studyT} from "@/lib/study-messages"
 import type {SurahData} from "@/lib/quran"
@@ -9,11 +9,11 @@ import type {AnalysisLocation} from "@/lib/analysis"
 import {studyDocument} from "@/lib/study-document"
 import OccurrenceStepper from "./OccurrenceStepper"
 import OccurrencePicker from "./OccurrencePicker"
-import {normalizeWord,phraseStarts} from "./study-runs"
+import {normalizeWord,phraseStarts,studyColors,type Shade} from "./study-runs"
 
 type Hit = {index:number; location:AnalysisLocation}
-type Match = {hits:Hit[]; current:number; length:number}
-type Entry = {index:number; text:string; legacy?:number}
+type Match = {hits:Hit[]; current:number; length:number; from:number;to:number; plain?:boolean}
+type Entry = {index:number; text:string; legacy?:number;color?:Shade}
 type Point = {left:number;top:number}
 function clamp(x:number,y:number,width:number,height:number) {
   return {left:Math.max(6,Math.min(x,innerWidth-width-6)),top:Math.max(6,Math.min(y,innerHeight-height-70))}
@@ -22,8 +22,7 @@ function beside(rect:DOMRect,width:number,height:number) {
   return clamp(rect.right-width,rect.bottom+height+80<innerHeight?rect.bottom+8:rect.top-height-8,width,height)
 }
 
-export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
-  onEditing:(active:boolean)=>void
+export default function StudyOverlay({editor,data,hide,request,jump}:{
   editor:Editor;data:SurahData;hide:boolean;request:number;jump:(ayah:number)=>void
 }) {
   const [{words,tokens,positions}] = useState(()=>{
@@ -38,8 +37,19 @@ export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
   const [entries,setEntries]=useState<Entry[]|null>(null)
   const [tip,setTip]=useState<(Point & {text:string})|null>(null)
   const [draft,setDraft]=useState<(Entry & Point & {existing:boolean})|null>(null)
-  const editing = draft !== null
-  useEffect(()=>onEditing(editing),[editing,onEditing])
+  const [palette,setPalette]=useState(false)
+  const [copy,setCopy]=useState<"ok"|"failed"|null>(null)
+  const box=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(!draft && !entries)return
+    function outside(e:PointerEvent){
+      if(!box.current?.contains(e.target as Node)){setDraft(null);setEntries(null);setPalette(false)}
+    }
+    function close(e:KeyboardEvent){if(e.key==="Escape"){setDraft(null);setEntries(null);setPalette(false)}}
+    document.addEventListener("pointerdown",outside,true)
+    document.addEventListener("keydown",close)
+    return ()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",close)}
+  },[!!draft,!!entries])
   const drag=useRef<Point|null>(null)
   const seen=useRef(0)
   function element(i:number) {
@@ -55,7 +65,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
       }
       if(node.type.name==="verseWord"){
         cursor=node.attrs.index+1
-        if(node.attrs.note) list.push({index:node.attrs.index,text:node.attrs.note})
+        if(node.attrs.note) list.push({index:node.attrs.index,text:node.attrs.note,color:node.marks.find(m=>m.type.name==="studyTint")?.attrs.color})
       }
     })
     return list
@@ -65,7 +75,9 @@ export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
     if(!el)return
     setEntries(null)
     setTip(null)
-    setDraft({index,existing:!!el.dataset.annotation,text:el.dataset.annotation??"",...beside(el.getBoundingClientRect(),238,124)})
+    setPalette(false)
+    setMatch(null)
+    setDraft({index,existing:!!el.dataset.annotation,text:el.dataset.annotation??"",...beside(el.getBoundingClientRect(),240,84)})
   }
   useEffect(()=>{
     if(request===seen.current || editor.isDestroyed)return
@@ -86,21 +98,28 @@ export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
     }
     function selection(){
       const {from,to,empty}=editor.state.selection
-      setOpen(false)
+      setOpen(false);setPalette(false);setCopy(null)
       if(empty){setMatch(null);return}
       const selected:number[]=[]
       editor.state.doc.nodesBetween(from,to,node=>{
         if(node.type.name==="verseWord" && words[node.attrs.index]?.word)selected.push(node.attrs.index)
       })
-      const first=selected[0]
-      if(!selected.length || selected.at(-1)!==first+selected.length-1){setMatch(null);return}
-      const hits=phraseStarts(tokens,first,selected.length).map((index):Hit=>({
+      if(!selected.length){
+        const rect=editor.view.coordsAtPos(from)
+        setPoint(beside(new DOMRect(rect.left,rect.top,1,rect.bottom-rect.top),160,40))
+        setMatch({hits:[],current:0,length:0,plain:true,from,to})
+        return
+      }
+      const first=selected[0],length=selected[selected.length-1]-first+1
+      const starts=length===selected.length?phraseStarts(tokens,first,length):[]
+      const hits=(starts.length?starts:[first]).map((index):Hit=>({
         index,location:[words[index].ayah,positions[index]]
       }))
       const anchor=element(first)
-      if(!anchor || hits.length<2){setMatch(null);return}
-      setPoint(beside(anchor.getBoundingClientRect(),168,34))
-      setMatch({hits,current:hits.findIndex(h=>h.index===first),length:selected.length})
+      if(!anchor){setMatch(null);return}
+      const rect=anchor.getBoundingClientRect()
+      setPoint(beside(rect,hits.length>1?294:202,40))
+      setMatch({hits,current:Math.max(0,hits.findIndex(h=>h.index===first)),length,from,to})
     }
     function hover(event:MouseEvent){
       const target=(event.target as Element).closest<HTMLElement>("[data-annotation]")
@@ -150,16 +169,50 @@ export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
       if(node.type.name==="verseWord" && node.attrs.index===draft.index)
         tr.setNodeAttribute(pos,"note",text.trim()||null)
     })
-    editor.view.dispatch(tr)
-    setDraft(null)
+    if(tr.docChanged)editor.view.dispatch(tr)
+    setDraft({...draft,text,existing:!!text.trim()})
   }
+  function mark(kind:"bold"|"studyTint",color?:Shade){
+    const tr=editor.state.tr
+    const type=editor.schema.marks[kind]
+    const first=draft?.index??match?.hits[match.current]?.index
+    const ranges:{from:number;to:number}[]=[]
+    if(first!==undefined){
+      const size=draft?1:match?.length??1
+      tr.doc.descendants((node,pos)=>{
+        if(node.type.name==="verseWord" && node.attrs.index>=first && node.attrs.index<first+size)
+          ranges.push({from:pos,to:pos+node.nodeSize})
+      })
+    }else if(match)ranges.push(match)
+    const remove=kind==="bold"?ranges.every(r=>tr.doc.rangeHasMark(r.from,r.to,type)):!color
+    for(const {from,to} of ranges){
+      tr.removeMark(from,to,type)
+      if(!remove)tr.addMark(from,to,type.create(color?{color}:undefined))
+    }
+    if(tr.docChanged)editor.view.dispatch(tr)
+    setPalette(false)
+    if(match)setMatch(null)
+  }
+  async function copySelection(){
+    if(!match)return
+    const start=match.hits[match.current]?.index
+    const text=match.plain?editor.state.doc.textBetween(match.from,match.to," "):
+      words.slice(start,start+match.length).map(w=>w.word?displayWordText(w.word):"("+studyDigits(w.ayah)+")").join(" ")
+    try{await navigator.clipboard.writeText(text);setCopy("ok")}catch{setCopy("failed")}
+  }
+  const swatches=palette && <div className="study-swatches">
+    {studyColors.map(c=><button key={c} title={studyT(c)} aria-label={studyT(c)} onClick={()=>mark("studyTint",c)}><i data-tint={c}/></button>)}
+    <button title={studyT("clearTint")} aria-label={studyT("clearTint")} onClick={()=>mark("studyTint")}><Eraser size={16}/></button>
+  </div>
+  const marker=<button aria-label={studyT("color")} title={studyT("color")} aria-expanded={palette} onClick={()=>setPalette(!palette)}><Highlighter size={16}/></button>
   const current=match?.current??0
   return <>
     {tip && !draft && !entries && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
-    {entries && <section className="study-float study-index" dir="rtl" role="dialog" aria-label={studyT("notes")}>
+    {entries && <section ref={box} className="study-float study-index" dir="rtl" role="dialog" aria-label={studyT("notes")}>
       <button onClick={()=>setEntries(null)} aria-label="بستن"><X size={18}/></button>
       <strong>{studyT("notes")} ({studyDigits(entries.length)})</strong>
-      {entries.map((entry,i)=><button className="study-entry" key={i} onClick={()=>{
+      {!entries.length && <p>{studyT("emptyNotes")}</p>}
+      {entries.map((entry,i)=><button className="study-entry" data-tint={entry.color} key={i} onClick={()=>{
         setEntries(null)
         jump(words[entry.index].ayah)
         if(entry.legacy!==undefined){
@@ -170,26 +223,36 @@ export default function StudyOverlay({editor,data,hide,request,jump,onEditing}:{
         }else edit(entry.index)
       }}>آیهٔ {studyDigits(words[entry.index].ayah)} · {entry.text}</button>)}
     </section>}
-    {draft && !hide && <form className="study-float study-draft" dir="rtl" role="dialog" style={{left:draft.left,top:draft.top}}
-      onKeyDown={e=>{if(e.key==="Escape")setDraft(null)}} onSubmit={e=>{e.preventDefault();save(draft.text)}}>
-      <strong>آیهٔ {studyDigits(words[draft.index].ayah)}</strong>
-      <textarea rows={2} autoFocus aria-label={studyT("notes")} value={draft.text} onChange={e=>setDraft({...draft,text:e.target.value})}/>
-      <button disabled={!draft.text.trim()}>ذخیره</button>
-      <button type="button" onClick={()=>setDraft(null)}>انصراف</button>
-      {draft.existing && <button type="button" onClick={()=>save("")}>حذف</button>}
-    </form>}
-    {match && !draft && !entries && <nav dir="rtl" className="study-float study-repeat" style={point} aria-label="تکرارهای عبارت">
+    {draft && !hide && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
+      <textarea key={draft.index} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}
+        value={draft.text} onChange={e=>save(e.target.value)}/>
+      <div className="draft-controls">
+        <button aria-label={studyT("close")} title={studyT("close")} onClick={()=>setDraft(null)}><X size={15}/></button>
+        {marker}
+        {draft.existing && <button aria-label={studyT("deleteNote")} title={studyT("deleteNote")}
+          onClick={()=>{save("");setDraft(null)}}><Trash2 size={15}/></button>}
+      </div>
+      {swatches}
+    </div>}
+    {match && !draft && !entries && <nav dir="rtl" className="study-float study-repeat" style={point}
+      onMouseDown={e=>e.preventDefault()} aria-label={studyT("selectionTools")}>
       <button aria-label="جابه‌جایی" style={{touchAction:"none",cursor:"grab"}}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={left:e.clientX-point.left,top:e.clientY-point.top}}}
         onLostPointerCapture={()=>drag.current=null}
-        onPointerMove={e=>{if(drag.current)setPoint(clamp(e.clientX-drag.current.left,e.clientY-drag.current.top,168,34))}}><GripVertical size={14}/></button>
-      <OccurrenceStepper previous={{label:"قبلی",disabled:!current,onClick:()=>move(current-1)}}
+        onPointerMove={e=>{if(drag.current)setPoint(clamp(e.clientX-drag.current.left,e.clientY-drag.current.top,match.hits.length>1?294:202,42))}}><GripVertical size={14}/></button>
+      {!match.plain && <button title={studyT("addNote")} aria-label={studyT("addNote")} onClick={()=>edit(match.hits[current].index)}><StickyNote size={16}/></button>}
+      <button title={studyT("bold")} aria-label={studyT("bold")} onClick={()=>mark("bold")}><Bold size={16}/></button>
+      {marker}
+      <button title={studyT("copySelection")} aria-label={studyT("copySelection")} onClick={copySelection}>{copy==="ok"?<Check size={16}/>:<Copy size={16}/>}</button>
+      {copy==="failed" && <span role="alert">{studyT("copyFailed")}</span>}
+      {swatches}
+      {match.hits.length>1 && <OccurrenceStepper previous={{label:"قبلی",disabled:!current,onClick:()=>move(current-1)}}
         next={{label:"بعدی",disabled:current===match.hits.length-1,onClick:()=>move(current+1)}}
         center={<OccurrencePicker open={open} onOpenChange={setOpen} items={match.hits.map(h=>h.location)} index={current}
           surah={data} groupKey={match.hits[0].index+"-"+match.length} title={null} phraseLength={match.length}
           count={studyDigits(current+1)+" از "+studyDigits(match.hits.length)} label="همهٔ تکرارها"
           onSelect={loc=>move(match.hits.findIndex(h=>h.location[0]===loc[0] && h.location[1]===loc[1]))}/>}
-      />
+      />}
       <button aria-label="بستن" onClick={()=>setMatch(null)}><X size={14}/></button>
     </nav>}
   </>

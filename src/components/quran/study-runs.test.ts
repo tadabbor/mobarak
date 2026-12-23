@@ -14,3 +14,11 @@ test("list continues through a split or empty line and resets after heading",()=
   expect(listStart(listStart(next,"paragraph",true,1),"orderedList",false,1)).toBe(3)
   expect(listStart(listStart(next,"heading",false,1),"orderedList",false,1)).toBe(1)
 })
+
+import {itemNumber} from "./study-runs"
+test("explicit restart and continuation override automatic numbering",()=>{
+  expect(itemNumber(3,2,"restart")).toBe(1)
+  expect(itemNumber(1,2,"continue")).toBe(3)
+  expect(itemNumber(1,0,"continue")).toBe(1)
+  expect(itemNumber(3,2,null)).toBe(3)
+})

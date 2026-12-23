@@ -86,3 +86,14 @@ test("quota failure preserves the original and the prior recovery copy",()=>{
     expect(store.getItem(previousKey(112))).toBe("then");
   }
 });
+
+test("study tints and explicit list restarts survive transfer",()=>{
+  const file=studyFile(surah,structuredClone(sample));
+  const item=file.document.content![2].content![0];
+  item.attrs={sequence:"restart"};
+  const first=item.content![0].content![0];
+  first.marks=[{type:"studyTint",attrs:{color:"mint"}}];
+  checkStudyFile(readStudyFile(JSON.stringify(file)),surah);
+  first.marks[0].attrs={color:"bad"};
+  expect(()=>checkStudyFile(file,surah)).toThrow();
+});

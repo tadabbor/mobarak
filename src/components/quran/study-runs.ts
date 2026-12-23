@@ -17,3 +17,12 @@ export function listStart(previous: number, kind: string, empty: boolean, explic
   if (kind === "orderedList") return previous || explicit || 1
   return kind === "paragraph" && empty ? previous : 0
 }
+
+export function itemNumber(next:number, previous:number, mode:unknown) {
+  if (mode === "restart") return 1
+  if (mode === "continue" && previous) return previous + 1
+  return next
+}
+
+export const studyColors = ["gold","mint","blue","rose"] as const
+export type Shade = typeof studyColors[number]

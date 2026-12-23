@@ -1,10 +1,10 @@
-import { listStart } from "./study-runs";
+import { listStart, itemNumber, studyColors } from "./study-runs";
 import { formatDigits } from "@/lib/locale-numbers";
 import { quranDisplayText } from "@/lib/quran-display";
 import { displayWordText } from "@/lib/word-parts";
 
 import type { studyDocument } from "@/lib/study-document";
-import { Extension, Node, type Editor } from "@tiptap/core";
+import { Extension, Mark, Node, type Editor } from "@tiptap/core";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import type { Node as DocNode } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -27,6 +27,39 @@ export function intact(doc: DocNode, count: number) {
     return valid;
   });
   return valid && index === count;
+}
+
+// Compute each displayed value independently of the underlying list splits.
+// A manual continuation may also bridge intervening prose at the same depth.
+export function numberedItems(doc: DocNode) {
+  const values = new Map<number, number>();
+  const sequence = new Map<DocNode, number>();
+  const last = new Map<DocNode, number>();
+  doc.descendants((node,pos,parent)=>{
+    if (!parent || !node.isBlock) return false;
+    let next = listStart(sequence.get(parent) ?? 0,node.type.name,!node.content.size,node.attrs.start);
+    if(node.type.name === "orderedList") {
+      node.forEach((item,offset)=>{
+        const value = itemNumber(next,last.get(parent) ?? 0,item.attrs.sequence);
+        values.set(pos+1+offset,value);
+        last.set(parent,value);
+        next = value+1;
+      });
+    }
+    sequence.set(parent,next);
+    return !node.isTextblock;
+  });
+  return values;
+}
+
+export function changeNumbering(editor:Editor, mode:"restart"|"continue") {
+  const { $from }=editor.state.selection;
+  for(let d=$from.depth;d>1;d--) {
+    if($from.node(d).type.name==="listItem" && $from.node(d-1).type.name==="orderedList"){
+      editor.view.dispatch(editor.state.tr.setNodeAttribute($from.before(d),"sequence",mode));
+      return;
+    }
+  }
 }
 
 export function structure(words: ReturnType<typeof studyDocument>["words"]) {
@@ -80,9 +113,20 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
     isolating: true,
     renderHTML: () => ["aside", { class: "personal-note" }, 0],
   });
+  const tint = Mark.create({
+    name: "studyTint",
+    inclusive: false,
+    addAttributes: () => ({ color: {default:"gold"} }),
+    renderHTML: ({mark}) => ["span", {
+      "data-tint": studyColors.includes(mark.attrs.color) ? mark.attrs.color : "gold",
+    }, 0],
+  });
   const layout = Extension.create({
     name: "studyLayout",
     addGlobalAttributes: () => [
+      { types:["listItem"], attributes:{
+        sequence: { default:null, rendered:false, keepOnSplit:false }
+      }},
       {
         types: ["heading", "studyNote"],
         attributes: { folded: { default: false, rendered: false } },
@@ -109,18 +153,21 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
           decorations(state) {
             const decorations: Decoration[] = [];
             const counters: number[] = [];
-            const sequences = new Map<DocNode, number>();
+            const numbers = numberedItems(state.doc);
+            for (const [pos,value] of numbers) {
+              const item = state.doc.nodeAt(pos)!;
+              decorations.push(Decoration.node(pos,pos+item.nodeSize,{value:String(value)}));
+            }
             let section = 0;
             // Each nested container folds independently of the outer document.
             const hidden = new Map<DocNode, number>();
             state.doc.descendants((node, pos, parent) => {
               if (!parent || !node.isBlock) return false;
               const top = parent === state.doc;
-              const start = listStart(sequences.get(parent) ?? 0, node.type.name, !node.content.size, node.attrs.start);
-              if (node.type.name === "orderedList") {
-                decorations.push(Decoration.node(pos, pos + node.nodeSize, {start: String(start)}));
-                sequences.set(parent, start + node.childCount);
-              } else sequences.set(parent, start);
+              if (top && node.type.name === "paragraph" && !node.content.size) {
+                const active = state.selection.$from.parent === node;
+                decorations.push(Decoration.node(pos,pos+node.nodeSize,{class:active?"study-space at-caret":"study-space"}));
+              }
               if (top && node.type.name === "heading") section = node.attrs.level;
               else if (top && node.type.name !== "paragraph") section = 0;
               let hiddenLevel = hidden.get(parent) ?? 0;
@@ -204,7 +251,7 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
       }),
     ],
   });
-  return [word, note, layout];
+  return [word, note, tint, layout];
 }
 
 export function insertBlock(editor: Editor, level: number): boolean {

@@ -52,16 +52,6 @@ export function numberedItems(doc: DocNode) {
   return values;
 }
 
-export function changeNumbering(editor:Editor, mode:"restart"|"continue") {
-  const { $from }=editor.state.selection;
-  for(let d=$from.depth;d>1;d--) {
-    if($from.node(d).type.name==="listItem" && $from.node(d-1).type.name==="orderedList"){
-      editor.view.dispatch(editor.state.tr.setNodeAttribute($from.before(d),"sequence",mode));
-      return;
-    }
-  }
-}
-
 export function structure(words: ReturnType<typeof studyDocument>["words"]) {
   const word = Node.create({
     name: "verseWord",
@@ -94,7 +84,7 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
         : [
             "span",
             attrs,
-            ["span", { class: "ayah-marker" }, ["span", {}, studyDigits(ayah)]],
+            ["span", { class: "ayah-marker", role:"button", tabindex:0, "aria-label":st("pickVerse",{n:ayah}),title:st("pickVerse",{n:ayah}) }, ["span", {}, studyDigits(ayah)]],
             " ",
           ];
     },
@@ -157,6 +147,19 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
             for (const [pos,value] of numbers) {
               const item = state.doc.nodeAt(pos)!;
               decorations.push(Decoration.node(pos,pos+item.nodeSize,{value:String(value)}));
+              if(item.firstChild?.type.name==="paragraph") {
+                decorations.push(Decoration.widget(pos+2,()=>{
+                  const number=document.createElement("button");
+                  number.className="study-number";
+                  number.type="button";
+                  number.textContent=studyDigits(value)+".";
+                  number.title=st("listOptions");
+                  number.setAttribute("aria-label",st("listOptions")+" "+studyDigits(value));
+                  number.setAttribute("aria-haspopup","dialog");
+                  number.onmousedown=e=>e.preventDefault();
+                  return number;
+                },{key:"study-number-"+value,side:-1,stopEvent:()=>true}));
+              }
             }
             let section = 0;
             // Each nested container folds independently of the outer document.

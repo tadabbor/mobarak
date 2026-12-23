@@ -475,3 +475,45 @@
   .print-study .font-quran {font-size:17pt}
   .print-study .report-note {font-size:11pt;color:#405c50;border-inline-start:2px solid #bc9841;padding-inline:8pt;margin-block:6pt}
 }
+
+.study-paper .tiptap :is(.verse-word,.quran-word,.ayah-marker) {
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.study-paper .tiptap .ayah-marker {cursor:pointer;touch-action:manipulation}
+.study-paper .ayah-marker:is(:focus-visible,:hover) {outline:2px solid var(--sage);outline-offset:3px}
+.study-paper ::selection {background:var(--word-selected);color:var(--ink)}
+.study-paper .study-selecting ::selection {background:transparent;color:inherit}
+.study-paper .study-selecting [data-repeat=active] .quran-word {background:none}
+.study-bands {position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.study-bands i {
+  position:absolute;border-radius:4px;
+  background:color-mix(in srgb,var(--sage) 34%,transparent);
+}
+.study-bands [data-study-edge] {
+  position:absolute;display:grid;place-items:center;
+  width:44px;height:44px;margin:-22px;
+  pointer-events:auto;touch-action:none;user-select:none;cursor:grab;
+}
+.study-bands [data-study-edge=start] {transform:translateY(-8px)}
+.study-bands [data-study-edge=end] {transform:translateY(8px)}
+.study-bands [data-study-edge]::before {
+  content:"";width:16px;height:16px;border-radius:50%;
+  background:var(--sage);box-shadow:0 0 0 1px var(--paper);
+}
+.study-bands [data-study-edge]::after {
+  content:"";position:absolute;background:var(--sage);width:2px;height:20px;
+}
+.study-bands [data-study-edge=start]::after {top:28px}
+.study-bands [data-study-edge=end]::after {bottom:28px}
+.study-paper ol > li:has(>p:first-child>.study-number) {list-style:none;position:relative}
+.study-paper button.study-number {
+  position:absolute;inset-inline-end:100%;top:0;width:1.55em;min-height:36px;
+  font:500 16px/1.5 Vazirmatn,sans-serif;height:calc(var(--study-font,22px) * 2.05);
+  background:none;color:inherit;cursor:pointer;text-align:start;border-radius:8px;
+}
+.study-paper .study-number:is(:hover,:focus-visible) {background:var(--word-hover);color:var(--gold-deep)}
+.study-float.study-number-menu {display:grid;gap:2px;width:188px;padding:4px}
+.study-number-menu button {display:flex;align-items:center;gap:9px;min-height:44px}
+.study-number-menu svg {transform:scaleX(-1)}

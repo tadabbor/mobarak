@@ -3,6 +3,8 @@ import {useEffect, useRef, useState} from "react"
 import type {Editor} from "@tiptap/core"
 import {GripVertical, X, Trash2, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
+import {useVerseSelection} from "./StudySelection"
+import StudyNumbering from "./StudyNumbering"
 import StudyIndex from "./StudyIndex"
 import type {AdditionalEntry} from "@/lib/study-index"
 import {studyDigits, studyT} from "@/lib/study-messages"
@@ -58,7 +60,29 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
   function element(i:number) {
     return editor.view.dom.querySelector<HTMLElement>('[data-index="'+i+'"]')
   }
+  const selection=useVerseSelection(editor,pick=>{
+    if(!pick){setMatch(null);return}
+    const {first,last,whole}=pick
+    setTip(null);setDraft(null)
+    showWords(first,last-first+1,whole)
+  })
+  function showWords(first:number,length:number,whole:boolean){
+    const starts=whole?phraseStarts(tokens,first,length):[]
+    const hits=(starts.length?starts:[first]).map((index):Hit=>({
+      index,location:[words[index].ayah,positions[index]]
+    }))
+    const anchor=element(first)
+    if(!anchor){setMatch(null);return}
+    const rect=anchor.querySelector(".quran-word")?.getBoundingClientRect()??anchor.getBoundingClientRect()
+    const width=hits.length>1?304:202
+    const top=rect.top>125?rect.top-62:rect.bottom+28
+    setOpen(false);setPalette(false);setCopy(null)
+    setPoint(clamp(rect.right-width,top,width,42))
+    const {from,to}=editor.state.selection
+    setMatch({hits,current:Math.max(0,hits.findIndex(h=>h.index===first)),length,from,to})
+  }
   function edit(index:number) {
+    selection.api.current?.clear()
     const el=element(index)
     if(!el)return
     setIndexOpen(false)
@@ -71,6 +95,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     if(request===seen.current || editor.isDestroyed)return
     seen.current=request
     if(request<0){
+      selection.api.current?.clear()
       setDraft(null)
       setMatch(null)
       setTip(null)
@@ -86,11 +111,18 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
   },[request,editor])
   useEffect(()=>{
     const root=editor.view.dom
+    let timer=0
     function click(event:MouseEvent){
       const target=(event.target as Element).closest<HTMLElement>("[data-annotation]")
-      if(!hide && target && editor.state.selection.empty)edit(Number(target.dataset.index))
+      if(!hide && target && editor.state.selection.empty){
+        clearTimeout(timer)
+        timer=window.setTimeout(()=>{
+          if(!selection.active.current && editor.state.selection.empty)edit(Number(target.dataset.index))
+        },350)
+      }
     }
-    function selection(){
+    function nativeSelection(){
+      if(selection.active.current)return
       const {from,to,empty}=editor.state.selection
       setOpen(false);setPalette(false);setCopy(null)
       if(empty){setMatch(null);return}
@@ -105,15 +137,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
         return
       }
       const first=selected[0],length=selected[selected.length-1]-first+1
-      const starts=length===selected.length?phraseStarts(tokens,first,length):[]
-      const hits=(starts.length?starts:[first]).map((index):Hit=>({
-        index,location:[words[index].ayah,positions[index]]
-      }))
-      const anchor=element(first)
-      if(!anchor){setMatch(null);return}
-      const rect=anchor.getBoundingClientRect()
-      setPoint(beside(rect,hits.length>1?294:202,40))
-      setMatch({hits,current:Math.max(0,hits.findIndex(h=>h.index===first)),length,from,to})
+      showWords(first,length,length===selected.length)
     }
     function hover(event:MouseEvent){
       const target=(event.target as Element).closest<HTMLElement>("[data-annotation]")
@@ -126,13 +150,14 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     root.addEventListener("mouseleave",clear)
     window.addEventListener("scroll",clear)
     root.addEventListener("click",click)
-    editor.on("selectionUpdate",selection)
+    editor.on("selectionUpdate",nativeSelection)
     return ()=>{
       root.removeEventListener("mouseover",hover)
       root.removeEventListener("mouseleave",clear)
       window.removeEventListener("scroll",clear)
       root.removeEventListener("click",click)
-      editor.off("selectionUpdate",selection)
+      clearTimeout(timer)
+      editor.off("selectionUpdate",nativeSelection)
     }
   },[editor,hide])
   useEffect(()=>{
@@ -154,7 +179,8 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     const hit=match.hits[current]
     if(element(hit.index)?.closest(".folded-section"))jump(hit.location[0])
     element(hit.index)?.scrollIntoView({block:"center"})
-    setMatch({...match,current})
+    if(selection.active.current)selection.api.current?.move(hit.index,hit.index+match.length-1)
+    else setMatch({...match,current})
   }
   function save(text:string){
     if(!draft)return
@@ -185,13 +211,13 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
     }
     if(tr.docChanged)editor.view.dispatch(tr)
     setPalette(false)
-    if(match)setMatch(null)
+    if(match){selection.api.current?.clear();setMatch(null)}
   }
   async function copySelection(){
     if(!match)return
     const start=match.hits[match.current]?.index
-    const text=match.plain?editor.state.doc.textBetween(match.from,match.to," "):
-      words.slice(start,start+match.length).map(w=>w.word?displayWordText(w.word):"("+studyDigits(w.ayah)+")").join(" ")
+    const text=selection.active.current?.text??(match.plain?editor.state.doc.textBetween(match.from,match.to," "):
+      words.slice(start,start+match.length).map(w=>w.word?displayWordText(w.word):"("+studyDigits(w.ayah)+")").join(" "))
     try{await navigator.clipboard.writeText(text);setCopy("ok")}catch{setCopy("failed")}
   }
   const swatches=palette && <div className="study-swatches">
@@ -201,7 +227,9 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
   const marker=<button aria-label={studyT("color")} title={studyT("color")} aria-expanded={palette} onClick={()=>setPalette(!palette)}><Highlighter size={16}/></button>
   const current=match?.current??0
   return <>
-    {tip && !draft && !indexOpen && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
+    {selection.layer}
+    <StudyNumbering editor={editor}/>
+    {tip && !match && !selection.dragging && !draft && !indexOpen && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
     {indexOpen && <StudyIndex editor={editor} words={words} additional={additional} name={data.fa}
       close={()=>setIndexOpen(false)} edit={edit}/>}
     {draft && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
@@ -215,7 +243,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
       </div>
       {swatches}
     </div>}
-    {match && !draft && !indexOpen && <nav dir="rtl" className="study-float study-repeat" style={point}
+    {match && !selection.dragging && !draft && !indexOpen && <nav dir="rtl" className="study-float study-repeat" style={point}
       onMouseDown={e=>e.preventDefault()} aria-label={studyT("selectionTools")}>
       <button aria-label="جابه‌جایی" style={{touchAction:"none",cursor:"grab"}}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={left:e.clientX-point.left,top:e.clientY-point.top}}}
@@ -234,7 +262,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional}:
           count={studyDigits(current+1)+" از "+studyDigits(match.hits.length)} label="همهٔ تکرارها"
           onSelect={loc=>move(match.hits.findIndex(h=>h.location[0]===loc[0] && h.location[1]===loc[1]))}/>}
       />}
-      <button aria-label="بستن" onClick={()=>setMatch(null)}><X size={14}/></button>
+      <button aria-label="بستن" onClick={()=>{selection.api.current?.clear();setMatch(null)}}><X size={14}/></button>
     </nav>}
   </>
 }

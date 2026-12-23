@@ -1,0 +1,331 @@
+"use client"
+import {useEffect,useEffectEvent,useRef,useState} from "react"
+import type {Editor} from "@tiptap/core"
+import {bounds,lineBands,passage,type Edge,type Span,type Line} from "./study-selection"
+
+type Pick={first:number;last:number;text:string;whole:boolean}
+type API={clear:()=>void;move:(first:number,last:number)=>void}
+type Gesture={
+  id:number;x:number;y:number;touch:boolean;index:number;offset:number
+  mode:"pending"|"word"|"letter"|"handle";fixed?:number;word?:Span
+}
+
+export function useVerseSelection(editor:Editor,changed:(pick:Pick|null)=>void){
+  const [lines,setLines]=useState<Line[]>([])
+  const [dragging,setDragging]=useState(false)
+  const [handles,setHandles]=useState(false)
+  const active=useRef<Pick|null>(null)
+  const api=useRef<API|null>(null)
+  const notify=useEffectEvent(changed)
+  useEffect(()=>{
+    const {view}=editor,root=view.dom
+    const controller=new AbortController()
+    const capture={capture:true,signal:controller.signal}
+    let nodes:HTMLElement[]=[],positions:number[]=[]
+    function refresh(){
+      nodes=Array.from(root.querySelectorAll<HTMLElement>(".verse-word"))
+      positions=[]
+      editor.state.doc.descendants((node,pos)=>{
+        if(node.type.name==="verseWord")positions[node.attrs.index]=pos
+      })
+    }
+    refresh()
+    const model=passage(nodes.map(el=>({
+      text:el.querySelector(".quran-word")?.textContent??"("+el.textContent!.trim()+")",
+      marker:!!el.querySelector(".ayah-marker"),ayah:Number(el.dataset.ayah)
+    })))
+    let edge:Edge|null=null,gesture:Gesture|null=null
+    let hold=0,frame=0,skipClick=false,lastTap=-1,tapTime=0
+    let syncing=false
+    const token=(i:number)=>nodes[i]?.querySelector<HTMLElement>(".quran-word,.ayah-marker")
+    function paint(){
+      if(!edge)return
+      const span=bounds(edge)
+      const {first,last}=model.covered(span)
+      const rects:DOMRect[]=[]
+      for(let i=first;i<=last;i++){
+        const el=token(i)
+        if(!el)continue
+        const part=model.spans[i]
+        if(el.firstChild?.nodeType===Node.TEXT_NODE && (span.start>part.start || span.end<part.end)){
+          const range=document.createRange()
+          range.setStart(el.firstChild,Math.max(span.start-part.start,0))
+          range.setEnd(el.firstChild,Math.min(span.end,part.end)-part.start)
+          rects.push(...Array.from(range.getClientRects()))
+        }else rects.push(...Array.from(el.getClientRects()))
+      }
+      setLines(lineBands(rects))
+    }
+    function clear(){
+      edge=null
+      active.current=null
+      root.classList.remove("study-selecting")
+      setLines([])
+      setHandles(false)
+      setDragging(false)
+    }
+    function sync(from:number,to:number){
+      syncing=true
+      try{editor.commands.setTextSelection({from,to})}finally{syncing=false}
+    }
+    function dismiss(){
+      if(!edge)return
+      const pos=editor.state.selection.to
+      clear()
+      sync(pos,pos)
+      notify(null)
+    }
+    function select(next:Edge,touch:boolean,finish=true){
+      const {start,end}=bounds(next)
+      if(start===end){
+        if(finish)dismiss()
+        return
+      }
+      if(!edge)window.getSelection()?.removeAllRanges()
+      edge=next
+      root.classList.add("study-selecting")
+      setHandles(touch)
+      const {first,last}=model.covered({start,end})
+      const whole=start===model.spans[first].start && end===model.spans[last].end
+      active.current={first,last,text:model.text.slice(start,end),whole}
+      paint()
+      if(!finish){setDragging(true);return}
+      setDragging(false)
+      sync(positions[first],positions[last]+1)
+      if(!touch)view.focus()
+      notify(active.current)
+    }
+    function pick(span:Span,touch:boolean,finish=true){
+      select({anchor:span.start,head:span.end,initial:true},touch,finish)
+    }
+    api.current={clear:dismiss,move(first,last){
+      if(edge)pick({start:model.spans[first].start,end:model.spans[last].end},!!root.matches(":not(:focus)"))
+    }}
+    function offsetAt(i:number,x:number){
+      const el=token(i),part=model.spans[i]
+      if(!el || !part)return 0
+      const box=el.getBoundingClientRect()
+      if(x>=box.right)return part.start
+      if(x<=box.left)return part.end
+      if(el.firstChild?.nodeType!==Node.TEXT_NODE)
+        return x>(box.right+box.left)/2?part.start:part.end
+      // Use actual glyph bounds, including ligatures and Arabic vowel marks.
+      const range=document.createRange()
+      for(let p=part.start;p<part.end;){
+        const next=model.step(p,true,false)
+        range.setStart(el.firstChild,p-part.start)
+        range.setEnd(el.firstChild,next-part.start)
+        const r=range.getBoundingClientRect()
+        if(x>=(r.left+r.right)/2)return p
+        p=next
+      }
+      return part.end
+    }
+    function at(x:number,y:number){
+      const el=document.elementFromPoint(x,y)?.closest<HTMLElement>(".verse-word")
+      if(el && root.contains(el))return Number(el.dataset.index)
+      const pos=view.posAtCoords({left:x,top:y})?.pos
+      if(pos==null)return -1
+      const n=editor.state.doc.resolve(pos)
+      return n.nodeAfter?.attrs.index??n.nodeBefore?.attrs.index??-1
+    }
+    function moveTo(g:Gesture,x:number,y:number){
+      const index=at(x,y)
+      if(index<0)return
+      const offset=offsetAt(index,x)
+      if(g.word){
+        const word=model.wordAt(offset)
+        if(word.start<g.word.start)select({anchor:g.word.end,head:word.start},g.touch,false)
+        else select({anchor:g.word.start,head:word.end},g.touch,false)
+      }else select({anchor:g.fixed??g.offset,head:offset},g.touch,false)
+    }
+    function startWord(g:Gesture){
+      g.mode="word"
+      g.word=model.wordAt(g.offset)
+      skipClick=true
+      if(g.touch)root.blur()
+      pick(g.word,g.touch,false)
+    }
+    function down(e:PointerEvent){
+      if(!e.isPrimary){stop();return}
+      if(e.button!==0)return
+      const target=e.target as Element
+      const grip=target.closest<HTMLElement>("[data-study-edge]")
+      if(!grip && target.closest(".study-float,.paper-tools,.study-menu,[data-radix-popper-content-wrapper],[role=dialog]"))return
+      skipClick=false
+      const el=target.closest<HTMLElement>(".verse-word")
+      if(grip && edge){
+        e.preventDefault()
+        const {start,end}=bounds(edge)
+        const first=grip.dataset.studyEdge==="start"
+        grip.setPointerCapture(e.pointerId)
+        const line=grip.getBoundingClientRect()
+        gesture={id:e.pointerId,x:e.clientX-line.left-line.width/2,y:e.clientY-line.top-line.height/2+(first?-21:21),
+          touch:true,mode:"handle",fixed:first?end:start,index:-1,offset:0}
+        setDragging(true)
+        return
+      }
+      if(!el || !root.contains(el)){
+        dismiss()
+        return
+      }
+      const touch=e.pointerType!=="mouse"
+      const index=Number(el.dataset.index)
+      const offset=offsetAt(index,e.clientX)
+      if(!touch)e.preventDefault()
+      if(e.shiftKey && edge){
+        const {start,end}=bounds(edge)
+        select({anchor:offset<start?end:offset>end?start:edge.anchor,head:offset},touch)
+        skipClick=true
+        return
+      }
+      dismiss()
+      const g:Gesture={id:e.pointerId,x:e.clientX,y:e.clientY,touch,index,offset,mode:"pending"}
+      gesture=g
+      if(el.querySelector(".ayah-marker"))return
+      const now=performance.now()
+      if(lastTap===index && now-tapTime<(touch?340:500) && Math.hypot(g.x-lastX,g.y-lastY)<(touch?22:6)){
+        startWord(g)
+        lastTap=-1
+      }else if(touch) hold=window.setTimeout(()=>startWord(g),420)
+    }
+    let lastX=0,lastY=0
+    function move(e:PointerEvent){
+      const g=gesture
+      if(!g || g.id!==e.pointerId)return
+      if(g.mode==="pending"){
+        if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<(g.touch?9:3))return
+        clearTimeout(hold)
+        if(g.touch){gesture=null;lastTap=-1;return}
+        g.mode="letter"
+        skipClick=true
+      }
+      if(e.cancelable)e.preventDefault()
+      const x=e.clientX-(g.mode==="handle"?g.x:0)
+      const y=e.clientY-(g.mode==="handle"?g.y:0)
+      cancelAnimationFrame(frame)
+      function track(){
+        const dy=y<80?-Math.min(16,(80-y)/3):y>innerHeight-90?Math.min(16,(y-innerHeight+90)/3):0
+        if(dy)window.scrollBy(0,dy)
+        moveTo(g!,Math.max(4,Math.min(innerWidth-4,x)),Math.max(60,Math.min(innerHeight-70,y)))
+        if(dy)frame=requestAnimationFrame(track)
+      }
+      track()
+    }
+    function stop(e?:PointerEvent){
+      const g=gesture
+      if(!g || (e && g.id!==e.pointerId))return
+      gesture=null
+      cancelAnimationFrame(frame)
+      clearTimeout(hold)
+      setDragging(false)
+      if(g.mode==="pending"){
+        if(e?.type!=="pointerup")return
+        lastTap=g.index;tapTime=performance.now();lastX=g.x;lastY=g.y
+        if(nodes[g.index].querySelector(".ayah-marker")){
+          const verse=model.verses.get(Number(nodes[g.index].dataset.ayah))
+          if(verse){
+            if(g.touch)root.blur()
+            pick(verse,g.touch)
+            skipClick=true
+          }
+        }else{
+          const part=model.spans[g.index]
+          const pos=positions[g.index]+(g.offset>(part.start+part.end)/2?1:0)
+          sync(pos,pos)
+          if(!g.touch)view.focus()
+        }
+      }else if(edge)select(edge,g.touch)
+    }
+    function key(e:KeyboardEvent){
+      if(e.isComposing || (e.target!==document.body && !root.contains(e.target as Node)))return
+      const marker=(e.target as Element).closest<HTMLElement>(".ayah-marker")
+      if(marker && (e.key==="Enter" || e.key===" ")){
+        const verse=model.verses.get(Number(marker.parentElement?.dataset.ayah))
+        if(verse){e.preventDefault();e.stopPropagation();pick(verse,false)}
+        return
+      }
+      if(edge && e.key==="Escape"){e.preventDefault();dismiss();return}
+      if(e.key!=="ArrowLeft" && e.key!=="ArrowRight")return
+      const forward=e.key==="ArrowLeft"
+      if(!e.shiftKey){
+        if(edge){clear();notify(null)}
+        return
+      }
+      let origin=edge
+      if(!origin){
+        const {empty,$from}=editor.state.selection
+        if(!empty || !root.contains(e.target as Node))return
+        const node=forward?$from.nodeAfter:$from.nodeBefore
+        if(node?.type.name!=="verseWord")return
+        const part=model.spans[node.attrs.index]
+        const pos=forward?part.start:part.end
+        origin={anchor:pos,head:pos}
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      const next=model.extend(origin,forward,e.ctrlKey||e.altKey)
+      select(next,false)
+      const i=model.covered(bounds(next))
+      const el=token(next.head<next.anchor?i.first:i.last)
+      const rect=el?.getBoundingClientRect()
+      if(rect && (rect.top<60 || rect.bottom>innerHeight-70))el?.scrollIntoView({block:"center"})
+    }
+    document.addEventListener("pointerdown",down,capture)
+    document.addEventListener("pointermove",move,capture)
+    document.addEventListener("pointerup",stop,capture)
+    document.addEventListener("pointercancel",stop,capture)
+    document.addEventListener("keydown",key,capture)
+    document.addEventListener("copy",e=>{
+      if(!active.current || !e.clipboardData || (e.target!==document.body && !root.contains(e.target as Node)))return
+      e.preventDefault()
+      e.stopPropagation()
+      e.clipboardData.setData("text/plain",active.current.text)
+    },capture)
+    root.addEventListener("touchmove",e=>{
+      if(gesture?.mode==="word" && e.cancelable)e.preventDefault()
+    },{...capture,passive:false})
+    root.addEventListener("click",e=>{
+      if(skipClick && (e.target as Element).closest(".verse-word")){
+        e.preventDefault();e.stopImmediatePropagation()
+      }
+    },capture)
+    root.addEventListener("dblclick",e=>{
+      const el=(e.target as Element).closest<HTMLElement>(".verse-word")
+      if(!el)return
+      e.preventDefault()
+      if(!skipClick && !el.querySelector(".ayah-marker"))pick(model.wordAt(offsetAt(Number(el.dataset.index),e.clientX)),false)
+    },capture)
+    for(const name of ["contextmenu","mousedown","selectstart"]){
+      root.addEventListener(name,e=>{
+        if((e.target as Element).closest?.(".verse-word")){e.preventDefault();e.stopPropagation()}
+      },capture)
+    }
+    const selection=()=>{if(!syncing && edge)clear()}
+    const update=()=>{refresh();if(edge)paint()}
+    editor.on("selectionUpdate",selection)
+    editor.on("update",update)
+    const resize=new ResizeObserver(paint)
+    resize.observe(root)
+    window.addEventListener("scroll",paint,{signal:controller.signal,passive:true})
+    return ()=>{
+      controller.abort()
+      resize.disconnect()
+      clearTimeout(hold)
+      cancelAnimationFrame(frame)
+      root.classList.remove("study-selecting")
+      editor.off("selectionUpdate",selection)
+      editor.off("update",update)
+      api.current=null
+    }
+  },[editor])
+  const first=lines[0],last=lines[lines.length-1]
+  const layer=<div className="study-bands" aria-hidden="true">
+    {lines.map(({left,right,top,bottom},i)=><i key={i} style={{left,top,width:right-left,height:bottom-top}}/>)}
+    {handles && first && <>
+      <span data-study-edge="start" style={{left:first.right,top:first.top}}/>
+      <span data-study-edge="end" style={{left:last.left,top:last.bottom}}/>
+    </>}
+  </div>
+  return {active,api,layer,dragging}
+}

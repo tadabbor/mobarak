@@ -1,0 +1,36 @@
+import {expect,test} from "bun:test"
+import {bounds,passage,lineBands} from "./study-selection"
+const model=passage(["وَ مِنَ","ٱلنَّاسِ","مَنْ","٣","كَتَبَ","٤"].map((text,i)=>({
+  text,ayah:i<4?3:4,marker:i===3||i===5
+})))
+const pick=(start:number,end:number)=>model.text.slice(start,end)
+test("a number selects only the corresponding verse",()=>{
+  expect(model.verses.get(3)).toEqual({start:0,end:model.spans[2].end})
+  expect(model.verses.get(4)).toEqual(model.spans[4])
+})
+test("double click resolves individual words within one protected node",()=>{
+  const {start,end}=model.wordAt(4)
+  expect(pick(start,end)).toBe("مِنَ")
+  expect(model.covered({start,end})).toEqual({first:0,last:0})
+})
+test("initial selection expands either way, then reverses from the same anchor",()=>{
+  const {start:anchor,end:head}=model.spans[1]
+  const edge={anchor,head,initial:true}
+  const left=model.extend(edge,true,true)
+  const right=model.extend(edge,false,true)
+  expect(pick(left.anchor,left.head)).toBe("ٱلنَّاسِ مَنْ")
+  expect(pick(right.head,right.anchor)).toBe("مِنَ ٱلنَّاسِ")
+  expect(bounds(model.extend(right,true,true))).toEqual(model.spans[1])
+  expect(model.step(0,false,false)).toBe(0)
+  expect(model.step(model.text.length,true,false)).toBe(model.text.length)
+})
+test("letter steps preserve Arabic combining marks",()=>{
+  expect(model.step(0,true,false)).toBe(2)
+  expect(model.step(2,false,false)).toBe(0)
+  const i=model.spans[1].start+2
+  expect(pick(i,model.step(i,true,false))).toBe("نَّ")
+})
+test("one continuous band per visual line, RTL with justified gaps",()=>{
+  expect(lineBands([{left:80,right:100,top:2,bottom:22},{left:30,right:65,top:0,bottom:24},
+    {left:75,right:100,top:35,bottom:55}])).toEqual([{left:30,right:100,top:0,bottom:24},{left:75,right:100,top:35,bottom:55}])
+})

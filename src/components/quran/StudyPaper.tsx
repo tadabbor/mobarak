@@ -6,7 +6,7 @@ import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import {
-  CircleAlert, Ellipsis, Maximize, Minimize, ListRestart, ListEnd,
+  CircleAlert, Ellipsis, Maximize, Minimize,
   Heading1,
   Heading2,
   StickyNote, NotebookText,
@@ -36,7 +36,7 @@ import {
   initialReaderScales,
   readerFontSize,
 } from "@/lib/reader-settings";
-import { changeNumbering, structure, intact, insertBlock } from "./study-structure";
+import { structure, intact, insertBlock } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
   if (editor.isActive("listItem")) {
@@ -382,8 +382,6 @@ export default function StudyPaper({
     ...controls.slice(0,3),
     ["studyIndex",NotebookText,showIndex],
     ...controls.slice(3),
-    ["restartList",ListRestart,(editor:Editor)=>changeNumbering(editor,"restart")],
-    ["continueList",ListEnd,(editor:Editor)=>changeNumbering(editor,"continue")],
     [hide?"showNotes":"hideNotes",hide?Eye:EyeOff,()=>setHide(!hide)],
     ["focus",Maximize,()=>{setRequest(0);setFocus(true)}],
   ] as const;
@@ -409,12 +407,11 @@ export default function StudyPaper({
   },[actionCount]);
   const visible=slots>=actions.length?actions.length:slots-1;
   function actionButton([name,Icon,act]:typeof actions[number],menu:boolean){
-    const rtl=["bullet","ordered","deeper","shallower","restartList","continueList"].includes(name);
+    const rtl=["bullet","ordered","deeper","shallower"].includes(name);
     return <button key={name} type="button"
       title={st(name)} aria-label={st(name)}
       aria-pressed={name==="bold"||name==="ordered"||name==="bullet"?tools[name]:undefined}
-      disabled={name==="undo"||name==="redo"?!tools[name]:
-        (name==="restartList"||name==="continueList")&&!tools.ordered}
+      disabled={(name==="undo"||name==="redo") && !tools[name]}
       onMouseDown={event=>event.preventDefault()}
       onClick={()=>{
         const editor=instance.current;

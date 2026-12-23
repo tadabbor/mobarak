@@ -1,3 +1,4 @@
+import { listStart } from "./study-runs";
 import { formatDigits } from "@/lib/locale-numbers";
 import { quranDisplayText } from "@/lib/quran-display";
 import { displayWordText } from "@/lib/word-parts";
@@ -35,11 +36,12 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
     group: "inline",
     atom: true,
     selectable: false,
-    addAttributes: () => ({ index: { default: null } }),
+    addAttributes: () => ({ index: { default: null }, note: { default: null, rendered: false } }),
     renderHTML: ({ node }) => {
       const { word, ayah } = words[node.attrs.index];
       const attrs = {
         class: "verse-word",
+        ...(node.attrs.note ? { "data-annotation": String(node.attrs.note) } : {}),
         contenteditable: "false",
         lang: "ar",
         "data-ayah": ayah,
@@ -107,11 +109,20 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
           decorations(state) {
             const decorations: Decoration[] = [];
             const counters: number[] = [];
+            const sequences = new Map<DocNode, number>();
+            let section = 0;
             // Each nested container folds independently of the outer document.
             const hidden = new Map<DocNode, number>();
             state.doc.descendants((node, pos, parent) => {
               if (!parent || !node.isBlock) return false;
               const top = parent === state.doc;
+              const start = listStart(sequences.get(parent) ?? 0, node.type.name, !node.content.size, node.attrs.start);
+              if (node.type.name === "orderedList") {
+                decorations.push(Decoration.node(pos, pos + node.nodeSize, {start: String(start)}));
+                sequences.set(parent, start + node.childCount);
+              } else sequences.set(parent, start);
+              if (top && node.type.name === "heading") section = node.attrs.level;
+              else if (top && node.type.name !== "paragraph") section = 0;
               let hiddenLevel = hidden.get(parent) ?? 0;
               const heading = node.type.name === "heading";
               const note = node.type.name === "studyNote";
@@ -146,9 +157,10 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                   if (child.type.name === "verseWord") hasWord = true;
                   return !hasWord;
                 });
-                if (!hasWord && node.textContent)
+                if (hasWord) section = 0;
+                if (!hasWord && (node.textContent || section))
                   decorations.push(
-                    Decoration.node(pos, end, { class: "personal-note" }),
+                    Decoration.node(pos, end, { class: section ? "personal-note heading-body depth-" + section : "personal-note" }),
                   );
                 return;
               }

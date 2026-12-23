@@ -208,3 +208,40 @@
 .study-desk .study-actions-row button:active {
   background: var(--word-selected);
 }
+
+.study-paper .heading-body {
+  margin-block: 0;
+  padding-block: 3px 7px;
+}
+.study-paper .heading-body.depth-2 { margin-inline-start: 10px }
+.study-paper :is(h1,h2):has(+ .heading-body) { margin-block-end: 0 }
+.study-paper:not(.hide-notes) [data-annotation] .quran-word,
+.study-paper:not(.hide-notes) [data-annotation] .ayah-marker {
+  border-bottom: 2px dotted var(--gold-deep);
+  cursor: pointer;
+}
+.study-paper [data-repeat] .quran-word {
+  background: color-mix(in srgb,var(--gold-deep) 19%,transparent);
+  border-radius: .2em;
+}
+.study-paper [data-repeat=active] .quran-word {
+  background: color-mix(in srgb,var(--gold-deep) 46%,transparent);
+}
+.study-float {
+  position:fixed; z-index:12; color:var(--ink); background:var(--paper-2);
+  border:1px solid var(--line-strong); border-radius:14px;
+  box-shadow:0 6px 26px #0003; font: 15px/1.7 Vazirmatn,sans-serif;
+  max-width:calc(100vw - 12px); padding:12px;
+}
+.study-float button {padding:5px 10px; border-radius:9px}
+.study-float button:hover {background:var(--line)}
+.study-float button:disabled {opacity:.4}
+.study-index {inset-inline:0;margin-inline:auto;bottom:85px;width:460px;max-height:65dvh;overflow:auto}
+.study-index .study-entry {display:block;text-align:start;border-top:1px solid var(--line);width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.study-draft {width:320px;max-height:calc(100dvh - 24px);overflow:auto}
+.study-draft textarea {display:block;width:100%;border:1px solid var(--line-strong);border-radius:8px;margin-block:6px;padding:6px;height:90px;background:var(--paper)}
+.study-repeat {display:flex;align-items:center;width:264px;justify-content:space-between;padding:3px;background:color-mix(in srgb,var(--paper) 73%,transparent);border-radius:24px}
+.study-repeat button {display:flex;align-items:center;justify-content:center;position:static;min-width:32px;height:38px;padding:4px;background:transparent;color:inherit}
+.study-repeat .analysis-position-button {flex:1;flex-direction:column;font-size:13px;line-height:1.35}
+@media(max-height:500px){.study-draft{top:8px!important}}
+.study-tip {width:280px;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:hidden}

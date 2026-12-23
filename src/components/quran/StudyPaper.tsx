@@ -6,7 +6,7 @@ import { TableKit } from "@tiptap/extension-table";
 import {
   Heading1,
   Heading2,
-  StickyNote,
+  StickyNote, NotebookText,
   Eye,
   EyeOff,
   Bold,
@@ -24,6 +24,7 @@ import { studyT as st } from "@/lib/study-messages";
 import { studyDocument } from "@/lib/study-document";
 import type { SurahData } from "@/lib/quran";
 import "./study-paper.css";
+import StudyOverlay from "./StudyOverlay";
 import type { ReaderSearchState } from "./ReaderSearchHighlights";
 import { readStored, writeStored } from "@/lib/reader-storage";
 import {
@@ -80,7 +81,7 @@ const indentation = Extension.create({
 const controls = [
   ["chapter", Heading1, (e: Editor) => insertBlock(e, 1)],
   ["section", Heading2, (e: Editor) => insertBlock(e, 2)],
-  ["addNote", StickyNote, (e: Editor) => insertBlock(e, 0)],
+  ["addNote", StickyNote, () => false],
   ["undo", Undo2, (e: Editor) => e.commands.undo()],
   ["redo", Redo2, (e: Editor) => e.commands.redo()],
   ["bold", Bold, (e: Editor) => e.commands.toggleBold()],
@@ -110,6 +111,8 @@ export default function StudyPaper({
   storageKey: string;
   onChange: (done: boolean) => void;
 }) {
+  const [activeEditor,setActiveEditor] = useState<Editor|null>(null);
+  const [request,setRequest] = useState(0);
   const [hide, setHide] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
@@ -204,6 +207,7 @@ export default function StudyPaper({
         editor.schema.nodeFromJSON(original).toJSON(),
       );
       instance.current = editor;
+      setActiveEditor(editor);
       queueMicrotask(() => {
         if (!editor.isDestroyed) setStatus(saved ? "saved" : "unchanged");
       });
@@ -335,6 +339,7 @@ export default function StudyPaper({
   }, [data, highlights]);
   return (
     <>
+      {activeEditor && !activeEditor.isDestroyed && <StudyOverlay editor={activeEditor} data={data} hide={hide} request={request} jump={jump}/>}
       <div className="paper-tools" ref={toolbar}>
         <div className="study-actions-row">
           {controls.map(([name, Icon, act]) => (
@@ -352,7 +357,7 @@ export default function StudyPaper({
               onClick={() => {
                 const editor = instance.current;
                 if (editor) {
-                  if (name === "addNote") setHide(false);
+                  if (name === "addNote") { setHide(false); setRequest(n=>Math.abs(n)+1); return; }
                   editor.commands.focus();
                   act(editor);
                 }
@@ -361,6 +366,7 @@ export default function StudyPaper({
               <Icon size={18} />
             </button>
           ))}
+          <button title={st("notes")} aria-label={st("notes")} onClick={()=>{setHide(false);setRequest(n=>-Math.abs(n)-1)}}><NotebookText size={18}/></button>
           <button
             title={st(hide ? "showNotes" : "hideNotes")}
             aria-label={st(hide ? "showNotes" : "hideNotes")}

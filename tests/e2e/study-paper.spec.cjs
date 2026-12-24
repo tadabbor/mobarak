@@ -1,8 +1,11 @@
 const { test, expect } = require("@playwright/test");
 async function tool(page,title) {
-  const button = page.getByTitle(title,{exact:true});
-  if (!(await button.isVisible())) await page.getByTitle("ابزارهای بیشتر").click();
-  await button.click();
+  const direct = page.locator(".study-actions-row").getByTitle(title,{exact:true});
+  if(await direct.isVisible())return direct.click();
+  await expect(page.locator(".study-menu")).toHaveCount(0);
+  await page.getByTitle("ابزارهای بیشتر").click();
+  await page.locator(".study-menu[data-state=open]").getByTitle(title,{exact:true}).click();
+  await expect(page.locator(".study-menu")).toHaveCount(0);
 }
 async function quick(page, query) {
   await page.locator(".reader-quick-search-trigger").click();

@@ -97,7 +97,6 @@ export default function StudyDesk() {
     setCounts(old => old[n] === count ? old : {...old, [n]: count});
   }
   const [statusHost,setStatusHost] = useState<HTMLSpanElement|null>(null);
-  const [transferHost, setTransferHost] = useState<HTMLSpanElement | null>(null);
   const [revision, setRevision] = useState(0);
   const [receipt, setReceipt] = useState("");
   useEffect(() => {
@@ -216,7 +215,6 @@ export default function StudyDesk() {
                 </button>
               )}
               <span className="study-status-host" ref={setStatusHost}/>
-              <span className="study-transfer-host" ref={setTransferHost} />
               <StudyGuide/>
 
             </>
@@ -337,7 +335,6 @@ export default function StudyDesk() {
           statusHost={statusHost}
           additional={number===20 ? taha : []}
           entryCount={countFor(number)}
-          transferHost={transferHost}
           onImported={(target) => {
             writeStored(modifiedKey(target.n),Date.now());
             updateCount(target.n, readCount(target.n));

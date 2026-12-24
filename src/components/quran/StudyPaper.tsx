@@ -87,7 +87,7 @@ export default function StudyPaper({
   destination,
   highlights,
   storageKey,
-  transferHost, statusHost, meta, go, additional, entryCount,
+  statusHost, meta, go, additional, entryCount,
   onImported,
   onChange,
 }: {
@@ -95,7 +95,6 @@ export default function StudyPaper({
   destination: { ayah?: number; heading?: number };
   highlights: ReaderSearchState | null;
   storageKey: string;
-  transferHost: HTMLElement | null;
   statusHost: HTMLElement | null;
   additional: AdditionalEntry[];
   entryCount: number;
@@ -439,10 +438,11 @@ export default function StudyPaper({
       </>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
         {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
-          transfer={<StudyTransfer editor={activeEditor} data={data} onImported={onImported}
-            unsafe={status === "storageError" || status === "studyChanged"}/>}/>}
-        {transferHost && meta && createPortal(
-          <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go}/>,transferHost)}
+          indexActions={close=><>
+            {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go} onPick={close}/>}
+            <StudyTransfer editor={activeEditor} data={data} onImported={onImported}
+              unsafe={status === "storageError" || status === "studyChanged"}/>
+          </>}/>}
       </>}
       <div className={"paper-tools"+(focus?" study-focus":"")} ref={toolbar}>
         {focus ? <button className="icon-btn study-exit" onClick={()=>setFocus(false)} title={st("exitFocus")} aria-label={st("exitFocus")}><Minimize size={20}/></button> :

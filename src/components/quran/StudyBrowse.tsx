@@ -47,6 +47,7 @@ export function jumpToHeading(editor:Editor, block:number) {
 }
 
 type BrowseProps = {
+  onPick:()=>void;
   editor:Editor; meta:Meta; n:number;
   go:(n:number,ayah?:number,heading?:number)=>void;
 };
@@ -124,7 +125,7 @@ export function StudyGrip({onDismiss}:{onDismiss:()=>void}) {
         }}/>;
 }
 
-export function StudyBrowse({editor,meta,n,go}:BrowseProps) {
+export function StudyBrowse({editor,meta,n,go,onPick}:BrowseProps) {
   const [open,setOpen]=useState(false);
   const [list,setList]=useState<Study[]>([]);
 
@@ -138,6 +139,7 @@ export function StudyBrowse({editor,meta,n,go}:BrowseProps) {
   }
   function pick(book:number, block?:number) {
     setOpen(false);
+    onPick();
     if(book!==n)go(book,undefined,block);
     else if(block!==undefined)requestAnimationFrame(()=>jumpToHeading(editor,block));
   }

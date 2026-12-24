@@ -177,8 +177,8 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
   return (
     <Dialog open={open} onOpenChange={toggle}>
       <DialogTrigger asChild>
-        <button type="button" className="transfer-trigger" title={st("transfer")} aria-label={st("transfer")}>
-          <StudyFileIcon size={18}/><span>{st("transferShort")}</span>
+        <button type="button" className="icon-btn transfer-trigger" title={st("transfer")} aria-label={st("transfer")}>
+          <StudyFileIcon size={19}/>
         </button>
       </DialogTrigger>
       <DialogContent dir={studyDirection()} className="study-transfer" showCloseButton={false}>

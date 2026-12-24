@@ -58,8 +58,8 @@ function excerpt(row:StudyEntry, words:Words) {
   return parts.join(" ");
 }
 
-export default function StudyIndex({editor, words, name, additional, close, edit, transfer}:{
-  transfer:ReactNode;
+export default function StudyIndex({editor, words, name, additional, close, edit, actions}:{
+  actions:ReactNode;
   editor:Editor; words:Words; name:string; additional:AdditionalEntry[];
   close:()=>void; edit:(index:number)=>void;
 }) {
@@ -81,7 +81,7 @@ export default function StudyIndex({editor, words, name, additional, close, edit
       <StudyGrip onDismiss={close}/>
       <div className="transfer-title">
         <DialogTitle>{st("indexOf",{name})} <span>({studyDigits(count)})</span></DialogTitle>
-        {transfer}
+        {actions}
         <DialogClose aria-label={st("close")} className="icon-btn"><X size={18}/></DialogClose>
       </div>
       <DialogDescription className="sr-only">{st("changes",{count})}</DialogDescription>

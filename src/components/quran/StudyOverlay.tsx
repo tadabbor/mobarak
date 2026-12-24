@@ -42,8 +42,8 @@ function beside(rect:DOMRect,width:number,height:number) {
   return clamp(rect.right-width,top,width,height,view)
 }
 
-export default function StudyOverlay({editor,data,hide,request,jump,additional,transfer}:{
-  transfer:ReactNode;
+export default function StudyOverlay({editor,data,hide,request,jump,additional,indexActions}:{
+  indexActions:(close:()=>void)=>ReactNode;
   additional:AdditionalEntry[];
   editor:Editor;data:SurahData;hide:boolean;request:number;jump:(ayah:number)=>void
 }) {
@@ -278,7 +278,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,t
       <StudyMatchBands editor={editor} match={match}/>}
     <StudyNumbering editor={editor}/>
     {tip && !match && !selection.dragging && !draft && !indexOpen && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
-    {indexOpen && <StudyIndex transfer={transfer} editor={editor} words={words} additional={additional} name={data.fa}
+    {indexOpen && <StudyIndex actions={indexActions(()=>setIndexOpen(false))} editor={editor} words={words} additional={additional} name={data.fa}
       close={()=>setIndexOpen(false)} edit={edit}/>}
     {draft && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
       <textarea key={draft.index} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}

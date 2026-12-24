@@ -243,12 +243,8 @@
 .study-entry[data-kind=heading]>span>span {font-weight:700}
 .study-entry small svg {color:var(--tint,var(--gold-deep))}
 .study-index .transfer-title h2 {flex:1;min-width:0;overflow-wrap:anywhere}
-.study-index .transfer-trigger {
-  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:6px;
-  min-height:40px;padding-inline:10px;border-radius:10px;border:1px solid var(--line-strong);
-  background:var(--paper-2);color:var(--ink);font:500 13px Vazirmatn,sans-serif;cursor:pointer;
-}
-.study-index .transfer-trigger:is(:hover,:focus-visible) {background:var(--word-hover)}
+.study-transfer.study-index .transfer-title {gap:3px}
+.study-index .transfer-title .icon-btn {flex:0 0 36px;min-width:36px;width:36px;height:36px}
 .study-index .transfer-title h2 span {font-size:14px;color:var(--ink-soft)}
 .study-entry svg {flex:none;color:var(--ink-soft)}
 .study-index[dir=ltr] .study-entry>svg {transform:scaleX(-1)}
@@ -257,8 +253,6 @@
 .study-draft button {padding:2px 8px}
 .study-tip {width:280px;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:hidden}
 
-.study-transfer-host {display:inline-flex;flex-shrink:0}
-.study-transfer-host:empty {display:none}
 .study-transfer {
   width:min(410px,calc(100vw - 24px));
   padding:18px 20px 20px;
@@ -277,7 +271,7 @@
   gap:8px;
 }
 .transfer-title h2 {font:700 18px/1.6 Vazirmatn,sans-serif}
-.transfer-title .icon-btn {margin-inline-end:-6px}
+.transfer-title .icon-btn:last-child {margin-inline-end:-6px}
 .study-transfer .transfer-help,.transfer-card time {color:var(--ink-soft);font:13px/1.8 Vazirmatn,sans-serif}
 .transfer-card {min-width:0;background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .transfer-card strong {font-size:16px}
@@ -363,14 +357,11 @@
   .study-index-trigger {min-width:36px}
 }
 .study-save {display:inline-flex;color:var(--ink-soft)}
-.study-transfer-host {align-items:center;gap:3px}
-.study-header .study-transfer-host .icon-btn {min-width:36px;width:36px}
 .study-navigation .study-header .quick-surah-search {max-width:380px}
 @media(max-width:540px){
   .study-desk {padding-inline:10px}
   .study-navigation .study-header {gap:1px}
   .study-navigation .study-header .icon-btn {width:34px;min-width:34px;padding:4px}
-  .study-transfer-host {gap:0}
 }
 @media(max-width:370px){
   .study-navigation .study-header h1 {display:block;font-size:13px}

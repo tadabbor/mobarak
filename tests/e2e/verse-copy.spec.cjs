@@ -19,14 +19,21 @@ for(const mode of ['flow','mushaf'])test(`native copy: ${mode} keeps partial wor
  });
  await page.keyboard.press('Control+C');
  const copied=await page.evaluate(()=>navigator.clipboard.readText());
- expect(copied).toMatch(/^سوره بقره، آیات ۲-۴: /);expect(copied).not.toContain('\n');
+ expect(copied).toMatch(/^سوره بقره آیات ۲-۴: /);expect(copied).not.toContain('\n');
  expect(copied).not.toMatch(/^[\p{M}]/u);expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
  await page.evaluate(()=>localStorage.setItem('mubarak.copy-format.v1',JSON.stringify({format:'compact'})));
  await page.keyboard.press('Control+C');
- expect(await page.evaluate(()=>navigator.clipboard.readText())).toMatch(/\[بقره، ۲-۴\]$/);
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).toMatch(/\[بقره ۲-۴\]$/);
  await page.evaluate(()=>localStorage.setItem('mubarak.copy-format.v1',JSON.stringify({format:'custom',shareTemplate:'{surah} {verses}\n{inline}\n{link}'})));
  await page.keyboard.press('Control+C');
- await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toMatch(/^بقره ۲-۴\n.+\(۲\) — .+\(۴\) — .+\nhttps:/);
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toMatch(/^بقره ۲-۴\n.+\(۲\) — .+\(۴\) — .+$/);
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).not.toContain('https:');
+ const anchors=await page.evaluate(async()=>{
+  const [item]=await navigator.clipboard.read();
+  const doc=new DOMParser().parseFromString(await (await item.getType('text/html')).text(),'text/html');
+  return Array.from(doc.links,a=>[a.textContent,a.href]);
+ });
+ expect(anchors).toContainEqual(['۲-۴','https://mobarak.app/s/2/a/2']);
  if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
   await expect(surface.locator('.quran-native-selection > span').first()).toBeAttached();
   const bands=await surface.locator('.quran-native-selection > span').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().toJSON()));
@@ -44,10 +51,10 @@ test('share dialog copies consecutive and separate verses without hidden glyphs'
  await dialog.locator('.verse-share-verse .font-quran').nth(1).click();
  await dialog.getByRole('button',{name:'متن',exact:true}).click();
  let copied=await page.evaluate(()=>navigator.clipboard.readText());
- expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\[حج، ۱-۲\]$/);expect(copied).not.toContain('\n');expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
+ expect(copied).not.toMatch(/^سوره/);expect(copied).toMatch(/\[حج ۱-۲\]$/);expect(copied).not.toContain('\n');expect(copied).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u);
  await dialog.locator('.verse-share-verse .font-quran').nth(1).click();await dialog.locator('.verse-share-verse .font-quran').nth(2).click();
  await dialog.getByRole('button',{name:'متن',exact:true}).click();
- copied=await page.evaluate(()=>navigator.clipboard.readText());expect(copied).toMatch(/\[حج، ۱، ۳\]$/);expect(copied).not.toContain('\n');
+ copied=await page.evaluate(()=>navigator.clipboard.readText());expect(copied).toMatch(/\[حج ۱، ۳\]$/);expect(copied).not.toContain('\n');
  await dialog.getByRole('button',{name:'لینک',exact:true}).click();
  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe('https://mobarak.app/s/22/a/1\nhttps://mobarak.app/s/22/a/3');
  const image=dialog.getByRole('button',{name:'تصویر',exact:true});
@@ -182,10 +189,10 @@ test('share selection, range, sample and available actions stay in sync',async({
  await dialog.locator('.comparison-info').click();
  await expect(page.getByRole('tooltip')).toContainText('نگه‌داشتن');
  await page.keyboard.press('Escape');
- await expect(preview).toContainText('سوره حج، آیات ۶۸-۷۰');
+ await expect(preview).toContainText('سوره حج آیات ۶۸-۷۰');
  await expect(preview).not.toContainText('…');
  await dialog.getByRole('button',{name:'متن',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('سوره حج، آیات ۶۸-۷۰');
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('سوره حج آیات ۶۸-۷۰');
  expect(await page.evaluate(()=>window.unexpectedShare)).toBeUndefined();
  await surah.click();
  await list.getByRole('button').first().click();
@@ -219,8 +226,9 @@ test('custom template inserts at caret, previews, persists on reload and resets'
  await expect(format.locator('.reader-display-modes button svg')).toHaveCount(3);
  await format.getByRole('button',{name:'سفارشی'}).click();
  await expect(format.locator('.chip')).toHaveCount(7);
+ await expect(format.locator('.chip').last()).toHaveText('آیه بدون شماره');
  await expect(editor).toHaveAttribute('rows','3');
- const defaultTemplate='{بسم اللّه}\n{آیه} {ترجمه کل}\n[{سوره}، {شماره آیه}] {پیوند}';
+ const defaultTemplate='{بسم اللّه}\n{آیه} {ترجمه کل}\n[{سوره} {شماره آیه}]';
  await expect(editor).toHaveValue(defaultTemplate);
  const customButton=format.getByRole('button',{name:'سفارشی'});
  await expect(customButton).toHaveAttribute('aria-expanded','true');

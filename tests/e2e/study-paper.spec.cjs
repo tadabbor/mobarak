@@ -1,4 +1,9 @@
 const { test, expect } = require("@playwright/test");
+async function tool(page,title) {
+  const button = page.getByTitle(title,{exact:true});
+  if (!(await button.isVisible())) await page.getByTitle("ابزارهای بیشتر").click();
+  await button.click();
+}
 async function quick(page, query) {
   await page.locator(".reader-quick-search-trigger").click();
   const input = page.locator(".quick-surah-search input[type=search]");
@@ -22,10 +27,10 @@ test("personal text, structure and progress follow the selected surah", async ({
   await page.keyboard.press("Control+End");
   await page.keyboard.press("Enter");
   await page.keyboard.insertText("شرط");
-  for (let i = 0; i < 3; i++) await page.getByTitle("افزایش تورفتگی").click();
+  for (let i = 0; i < 3; i++) await tool(page,"افزایش تورفتگی");
   await expect(editor.locator("p").last()).toHaveAttribute("style", /3.75em/);
-  await page.getByTitle("جدول شرط و جواب").click();
-  await expect(editor.locator("td")).toHaveCount(6);
+  await expect(page.getByTitle("جدول شرط و جواب")).toHaveCount(0);
+  await expect(editor.locator("td")).toHaveCount(0);
   await choose.click();
   await expect(page.locator("[data-surah-row]")).toHaveCount(114);
   await page.locator('[data-surah-row="114"]').click();
@@ -33,10 +38,10 @@ test("personal text, structure and progress follow the selected surah", async ({
   await expect(editor).not.toContainText("شرط");
   await page.reload();
   await choose.click();
-  await expect(page.locator('[data-surah-row="1"]')).toContainText("✅");
+  await expect(page.locator('[data-surah-row="1"] .study-surah-badge bdi')).toHaveText(/^[١-٩][٠-٩]*$/);
   await page.locator('[data-surah-row="1"]').click();
   await expect(editor).toContainText("شرط");
-  await expect(editor.locator("td")).toHaveCount(6);
+  await expect(editor.locator("td")).toHaveCount(0);
 });
 
 test("split a verse and format the new paragraph", async ({ page }) => {
@@ -51,7 +56,7 @@ test("split a verse and format the new paragraph", async ({ page }) => {
   await expect(editor.locator("ol li .ayah-marker").first()).toHaveText("١");
 });
 
-test("verse lock, nested headings and collapsible notes", async ({ page }) => {
+test("verse lock, nested headings and anchored notes", async ({ page }) => {
   await page.goto("/study/taha?s=1");
   const editor = page.locator(".study-paper .tiptap");
   const words = editor.locator(".verse-word");
@@ -69,21 +74,23 @@ test("verse lock, nested headings and collapsible notes", async ({ page }) => {
   await page.getByTitle("عنوان بخش").click();
   await page.keyboard.insertText("سیاق اول");
   await words.nth(4).click();
-  await page.getByTitle("درج یادداشت").click();
-  await page.keyboard.insertText("توضیح من");
-  await expect(editor.locator("aside")).toContainText("توضیح من");
-  await page.getByTitle("پنهان کردن یادداشت‌ها").click();
-  await expect(editor.locator("aside")).toBeHidden();
-  await page.getByTitle("نمایش یادداشت‌ها").click();
-  await editor.locator(".note-toggle").click();
-  await expect(editor.locator("aside")).toBeHidden();
-  await editor.locator(".note-toggle").click();
+  await tool(page,"درج یادداشت");
+  const draft=page.getByRole("textbox",{name:"متن یادداشت"});
+  await draft.fill("توضیح من");
+  await page.locator(".study-draft").getByTitle("بستن").click();
+  await expect(editor.locator("[data-annotation]")).toHaveAttribute("data-annotation","توضیح من");
+  await tool(page,"پنهان کردن یادداشت‌ها");
+  await expect(page.locator(".study-paper.hide-notes")).toBeVisible();
+  await tool(page,"نمایش یادداشت‌ها");
+  await editor.locator("[data-annotation]").click();
+  await expect(draft).toHaveValue("توضیح من");
+  await page.locator(".study-draft").getByTitle("بستن").click();
   await editor.locator(".fold-toggle:not(.note-toggle)").first().click();
   await expect(editor.locator("h2")).toBeHidden();
   await editor.locator(".fold-toggle:not(.note-toggle)").first().click();
   await expect(editor.locator("h2")).toContainText("سیاق اول");
   await page.reload();
-  await expect(editor.locator("aside")).toContainText("توضیح من");
+  await expect(editor.locator("[data-annotation]")).toHaveAttribute("data-annotation","توضیح من");
   expect(await words.allTextContents()).toEqual(original);
 });
 
@@ -246,7 +253,7 @@ test("Persian list markers and chapter-first outline survive folding and reload"
   await expect.poll(numbers).toEqual(expected);
   await page.keyboard.insertText("فهرست");
   await page.getByTitle("فهرست شماره‌دار").click();
-  await expect(editor.locator("ol li")).toHaveCSS("list-style-type", "persian");
+  await expect(editor.locator("ol li .study-number")).toHaveText("١.");
   await editor.locator(".fold-toggle").first().click();
   await expect(editor.locator("h2").first()).toBeHidden();
   await expect.poll(numbers).toEqual(expected);
@@ -256,29 +263,48 @@ test("Persian list markers and chapter-first outline survive folding and reload"
   await expect(outline.nth(3)).toHaveText("هدینگ");
 });
 
-test("heading commands convert the entire current line, including inside notes", async ({
-  page,
-}) => {
+test("heading commands convert the entire personal line and the index keeps file actions", async ({page}) => {
   await page.goto("/study/taha?s=1");
   const editor = page.locator(".study-paper .tiptap");
   await editor.locator(".verse-word").nth(2).click();
-  await page.getByTitle("درج یادداشت").click();
+  await page.getByTitle("عنوان فصل").click();
   await page.keyboard.insertText("متن کامل عنوان");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await page.getByTitle("عنوان فصل").click();
-  const heading = editor.locator("aside h1");
-  await expect(heading).toHaveText("متن کامل عنوان");
-  await expect(heading).toHaveAttribute("data-heading-number", "۱");
-  await expect(editor.locator("aside p")).toHaveCount(0);
   await page.getByTitle("عنوان بخش").click();
-  await expect(editor.locator("aside h2")).toHaveText("متن کامل عنوان");
-  await expect(editor.locator("aside .fold-toggle")).toHaveCSS("float", "left");
+  await expect(editor.locator("h2")).toHaveText("متن کامل عنوان");
+  await expect(editor.locator("h1")).toHaveCount(0);
   await page.reload();
-  await expect(editor.locator("aside h2")).toHaveAttribute(
-    "data-heading-number",
-    "۱",
-  );
+  await expect(editor.locator("h2")).toHaveAttribute("data-heading-number", "۱");
+  await expect(page.locator(".study-header").getByTitle("مطالعات من")).toHaveCount(0);
+  await page.locator(".study-index-trigger").click();
+  const index=page.locator(".study-index");
+  await expect(index.getByTitle("مطالعات من")).toBeVisible();
+  const transfer=index.getByTitle("ورود و خروج فایل دفتر");
+  await expect(transfer).toHaveText("");
+  await expect(transfer).toHaveCSS("border-top-width","0px");
+  await transfer.click();
+  await expect(page.getByRole("button",{name:"انتخاب فایل دفتر"})).toBeVisible();
+});
+
+test.describe("touch editing",()=>{
+  test.use({hasTouch:true});
+  test("one tap after a verse allows Enter, two taps select the verse",async({page})=>{
+    await page.goto("/study/taha?s=22");
+    const editor=page.locator(".study-paper .tiptap");
+    const marker=editor.locator(".ayah-marker").first();
+    await marker.tap();
+    await expect(editor).toBeFocused();
+    await expect(page.locator(".study-repeat")).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(editor.locator("p").first().locator(".ayah-marker")).toHaveCount(1);
+    await expect(editor.locator("p").nth(1).locator(".verse-word").first()).toHaveAttribute("data-ayah","2");
+    const second=editor.locator(".ayah-marker").nth(1);
+    await second.tap();
+    await second.tap();
+    await expect(page.locator("[data-study-edge]")).toHaveCount(2);
+    await expect(page.locator(".study-repeat")).toBeVisible();
+  });
 });
 
 test("one bottom bar follows the keyboard, with help and the reader search settings", async ({
@@ -288,9 +314,9 @@ test("one bottom bar follows the keyboard, with help and the reader search setti
   const bar = page.locator(".paper-tools");
   await expect(bar).toHaveCount(1);
   await expect(page.locator(".study-floating,.study-pins")).toHaveCount(0);
-  await expect(page.getByText(/واژه‌های قرآن قفل/)).toHaveCount(0);
+  await expect(page.getByText(/واژه‌های قرآن ثابت/)).toHaveCount(0);
   await page.getByRole("button", { name: "راهنمای دفتر مطالعه" }).click();
-  await expect(page.getByText(/واژه‌های قرآن قفل/)).toBeVisible();
+  await expect(page.getByText(/واژه‌های قرآن ثابت/)).toBeVisible();
   await page.keyboard.press("Escape");
   await page.evaluate(() => {
     Object.defineProperty(visualViewport, "height", {

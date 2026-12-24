@@ -143,7 +143,7 @@
 }
 .study-navigation {
   position: sticky;
-  top: 0;
+  top: var(--app-update-height, 0px);
   z-index: 5;
   background: var(--paper);
 }
@@ -182,7 +182,7 @@
   max-width: 900px;
   min-height: 100dvh;
   margin-inline: auto;
-  padding: env(safe-area-inset-top) 16px 96px;
+  padding: max(env(safe-area-inset-top), var(--app-update-height, 0px)) 16px 96px;
   color: var(--ink);
   background: var(--paper);
   font:

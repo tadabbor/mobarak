@@ -1,7 +1,7 @@
 import { BISMILLAH } from './branding'
 import { versePath } from './verse-link'
 import { t, currentLanguage } from './i18n'
-import { formatDigits } from './locale-numbers'
+import { formatDigits, normalizeDigits } from './locale-numbers'
 import { quranDisplayText } from './quran-display'
 import { DEFAULT_COPY_SETTINGS, DEFAULT_SHARE_TEMPLATE, type CopySettings } from './copy-settings'
 
@@ -160,8 +160,9 @@ export function verseClipboard(verses: CopiedVerse[], intro?: string, settings: 
       const index = links.push({label, href:rangeUrl(s, from)}) - 1
       return marker + index + marker
     }).join('، '))
-  const parts = marked.split(new RegExp(marker + '(\\d+)' + marker, 'g'))
-    .map((value,i) => i % 2 ? links[Number(value)] : value)
+  // Localized heading templates also format the digits inside the link markers.
+  const parts = marked.split(new RegExp(marker + '(\\p{Nd}+)' + marker, 'gu'))
+    .map((value,i) => i % 2 ? links[Number(normalizeDigits(value))] : value)
   const html = parts.map(part => typeof part === 'string' ? escapeHtml(part)
     : `<a href="${part.href}">${escapeHtml(part.label)}</a>`).join('').replace(/\r?\n/g, '<br>')
   return {text, parts, html: `<div dir="auto" style="white-space:pre-wrap">${html}</div>`}

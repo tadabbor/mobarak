@@ -341,3 +341,19 @@ test("one bottom bar follows the keyboard, with help and the reader search setti
     )
     .toBe('"quran"');
 });
+
+test("the notebook header stays accessible below an update notice",async({page})=>{
+  await page.route("**/api/version",route=>route.fulfill({json:{version:"next-test-build",releases:[]}}));
+  await page.goto("/study/taha?s=22");
+  const notice=page.locator(".app-update-notice");
+  await expect(notice).toBeVisible();
+  const index=page.locator(".study-index-trigger");
+  await expect(index).toBeVisible();
+  await page.evaluate(()=>window.scrollTo(0,600));
+  await expect.poll(async()=>{
+    const [bar,button]=await Promise.all([notice.boundingBox(),index.boundingBox()]);
+    return button.y-(bar.y+bar.height);
+  }).toBeGreaterThanOrEqual(-1);
+  await index.click();
+  await expect(page.locator(".study-index")).toBeVisible();
+});

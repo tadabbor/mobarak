@@ -112,3 +112,12 @@ test('body numbers link even without a citation', () => {
   expect(html).toContain('(<a href="https://mobarak.app/s/2/a/2">۲</a>)')
   expect(html).toContain('(<a href="https://mobarak.app/s/2/a/3">۳</a>)')
 })
+
+test('localized preset references retain clickable ranges and the exact plain-text preview', () => {
+  for (const format of ['full','compact'] as const) {
+    const {html,text,parts}=verseClipboard([verse(2),verse(3),verse(5)],undefined,{format})
+    expect(parts.map(part=>typeof part==='string'?part:part.label).join('')).toBe(text)
+    expect(html).toContain('<a href="https://mobarak.app/s/2/a/2">۲-۳</a>، <a href="https://mobarak.app/s/2/a/5">۵</a>')
+    expect(html).not.toContain('\\uE000')
+  }
+})

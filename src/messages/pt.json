@@ -16,7 +16,7 @@
   "copy.token.translation": "Tradução completa",
   "copy.token.inline": "Tradução por versículo",
   "copy.token.basmala": "Basmala",
-  "copy.token.link": "Link",
+  "copy.token.unnumbered": "Versículo sem número",
   "copy.resetTemplate": "Redefinir modelo",
   "copy.preview": "Prévia",
   "copy.gestures": "Toque para marcar ou desmarcar um versículo · Mantenha pressionado para marcar ou desmarcar um intervalo",

@@ -16,7 +16,7 @@
   "copy.token.translation": "Gesamtübersetzung",
   "copy.token.inline": "Übersetzung je Vers",
   "copy.token.basmala": "Basmala",
-  "copy.token.link": "Link",
+  "copy.token.unnumbered": "Vers ohne Nummer",
   "copy.resetTemplate": "Vorlage zurücksetzen",
   "copy.preview": "Vorschau",
   "copy.gestures": "Tippen zum Auswählen oder Abwählen eines Verses · Halten zum Auswählen oder Abwählen eines Bereichs",

@@ -16,7 +16,7 @@
   "copy.token.translation": "完整翻译",
   "copy.token.inline": "逐节翻译",
   "copy.token.basmala": "奉主名",
-  "copy.token.link": "链接",
+  "copy.token.unnumbered": "不带编号的经文",
   "copy.resetTemplate": "重置模板",
   "copy.preview": "输出预览",
   "copy.gestures": "轻触选择或取消一节 · 长按选择或取消一段",

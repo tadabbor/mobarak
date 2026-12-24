@@ -16,7 +16,7 @@
   "copy.token.translation": "Hela översättningen",
   "copy.token.inline": "Översättning per vers",
   "copy.token.basmala": "Basmala",
-  "copy.token.link": "Länk",
+  "copy.token.unnumbered": "Vers utan nummer",
   "copy.resetTemplate": "Återställ mall",
   "copy.preview": "Förhandsvisning",
   "copy.gestures": "Tryck för att markera eller avmarkera en vers · Håll för att markera eller avmarkera ett intervall",

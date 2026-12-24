@@ -16,7 +16,7 @@
   "copy.token.translation": "Весь перевод",
   "copy.token.inline": "Перевод после каждого аята",
   "copy.token.basmala": "Басмала",
-  "copy.token.link": "Ссылка",
+  "copy.token.unnumbered": "Аят без номера",
   "copy.resetTemplate": "Сбросить шаблон",
   "copy.preview": "Предпросмотр",
   "copy.gestures": "Коснитесь, чтобы выбрать аят или снять выделение · Удерживайте, чтобы выбрать диапазон или снять выделение",

@@ -16,7 +16,7 @@
   "copy.token.translation": "Toplu çeviri",
   "copy.token.inline": "Her ayetten sonra çeviri",
   "copy.token.basmala": "Besmele",
-  "copy.token.link": "Bağlantı",
+  "copy.token.unnumbered": "Numarasız ayet",
   "copy.resetTemplate": "Şablonu sıfırla",
   "copy.preview": "Önizleme",
   "copy.gestures": "Ayeti seçmek veya kaldırmak için dokunun · Aralığı seçmek veya temizlemek için basılı tutun",

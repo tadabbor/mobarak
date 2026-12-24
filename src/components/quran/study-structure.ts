@@ -127,19 +127,6 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
         filterTransaction: (tr) =>
           !tr.docChanged || intact(tr.doc, words.length),
         props: {
-          handleClickOn(view, _pos, node, nodePos, event) {
-            if (node.type.name !== "verseWord") return false;
-            const box = (event.target as HTMLElement).getBoundingClientRect();
-            const cursor =
-              nodePos + (event.clientX < box.left + box.width / 2 ? 1 : 0);
-            view.dispatch(
-              view.state.tr.setSelection(
-                TextSelection.create(view.state.doc, cursor),
-              ),
-            );
-            view.focus();
-            return true;
-          },
           decorations(state) {
             const decorations: Decoration[] = [];
             const counters: number[] = [];

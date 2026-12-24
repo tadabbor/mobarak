@@ -293,7 +293,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     </div>}
     {match && !selection.dragging && !draft && !indexOpen && <nav ref={bar} dir="rtl" className="study-float study-repeat" style={point}
       onMouseDown={e=>e.preventDefault()} aria-label={studyT("selectionTools")}>
-      <button aria-label="جابه‌جایی" style={{touchAction:"none",cursor:"grab"}}
+      <button aria-label={studyT("moveTools")} style={{touchAction:"none",cursor:"grab"}}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={left:e.clientX-point.left,top:e.clientY-point.top}}}
         onLostPointerCapture={()=>drag.current=null}
         onPointerMove={e=>{if(drag.current)setPoint(clamp(e.clientX-drag.current.left,e.clientY-drag.current.top,e.currentTarget.parentElement?.offsetWidth??304,42))}}><GripVertical size={14}/></button>
@@ -310,7 +310,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
           count={studyDigits(current+1)+" از "+studyDigits(match.hits.length)} label="همهٔ تکرارها"
           onSelect={loc=>move(match.hits.findIndex(h=>h.location[0]===loc[0] && h.location[1]===loc[1]))}/></span>}
       />}
-      <button aria-label="بستن" onClick={()=>{selection.api.current?.clear();setMatch(null)}}><X size={14}/></button>
+      <button aria-label={studyT("close")} onClick={()=>{selection.api.current?.clear();setMatch(null)}}><X size={14}/></button>
     </nav>}
   </>
 }

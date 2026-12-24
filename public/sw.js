@@ -2,10 +2,11 @@
 const CACHE = 'quran-startup-v1'
 const PACKS = 'quran-offline-packs-v1'
 const SHELL = '/__last-successful-document'
+const STUDY = '/__study-taha-document'
 const CANDIDATE = '/__reader-update-candidate'
 function shellFor(url) {
   const path = url.pathname
-  if (/^\/study\/taha\/?$/.test(path)) return '/__study-taha-document'
+  if (/^\/study\/taha\/?$/.test(path)) return STUDY
   if (/^\/about(?:\/index\.html)?\/?$/.test(path)) return '/__about-document'
   if (/^\/(?:q|search)?\/?$|^\/(?:p|page)\/\d+\/?$|^\/s\/\d+(?:\/a\/\d+(?:\/w\/\d+)?)?\/?$|^\/surah\/\d+(?:\/ayah\/\d+(?:\/word\/\d+)?)?\/?$/.test(path)) return SHELL
   return null
@@ -47,10 +48,23 @@ async function stageShell(cache, response) {
   }))
 }
 
+// Separate offline documents must advance together after a manual update.
+// Mark the other document for a network attempt, keeping its working fallback.
+async function savedDocument(cache, url) {
+  const key = shellFor(url)
+  if (key !== STUDY && key !== SHELL) return
+  await cache.delete(key + '-stale')
+  if (url.searchParams.has('_refresh')) {
+    const other = key === STUDY ? SHELL : STUDY
+    if (await cache.match(other)) await cache.put(other + '-stale', new Response('1'))
+  }
+}
+
 async function saveShell(cache, url, response) {
   if (!cache || !response.ok) return
   await stageShell(cache, response)
   await cache.put(shellFor(url), response)
+  await savedDocument(cache, url)
 }
 
 self.addEventListener('fetch', event => {
@@ -82,7 +96,8 @@ self.addEventListener('fetch', event => {
       const cachedAssets = assets && await Promise.all(assets.map(asset => cache.match(asset).catch(() => null)))
       if (!cachedAssets || cachedAssets.some(response => !response)) saved = null
     }
-    const explicitUpdate = url.searchParams.has('_refresh') || url.searchParams.has('_startupRetry')
+    const explicitUpdate = url.searchParams.has('_refresh') || url.searchParams.has('_startupRetry') ||
+      (hasPriorShell && !!await cache.match(shellFor(url) + '-stale').catch(() => null))
     const layoutData = url.pathname === '/data/meta.json' || /^\/data\/surah\/\d+\.json$/.test(url.pathname)
     const revision = (layoutData || font) && url.searchParams.get('sha256')
     const logo = url.pathname === '/icons/app-logo-v3-maskable-512.png'
@@ -194,6 +209,8 @@ self.addEventListener('message', event => {
       const candidate = await cache.match(CANDIDATE)
       if (candidate?.url && candidate.url === event.data.navigation) {
         await cache.put(SHELL, candidate)
+        await savedDocument(cache, new URL(candidate.url))
+        await cache.delete(CANDIDATE)
         return
       }
     }

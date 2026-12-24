@@ -17,36 +17,20 @@ export function passage(parts:{text:string;ayah:number;marker:boolean}[]) {
     return {start,end:text.length}
   })
   const words=Array.from(text.matchAll(/\S+/gu),m=>({start:m.index!,end:m.index!+m[0].length}))
-  const breaks=[0]
-  if(typeof Intl.Segmenter==="function"){
-    for(const s of new Intl.Segmenter("ar",{granularity:"grapheme"}).segment(text))
-      breaks.push(s.index+s.segment.length)
-  }else{
-    for(const m of text.matchAll(/.\p{M}*/gu)) breaks.push(m.index!+m[0].length)
+  function step(pos:number,forward:boolean){
+    if(forward)return words.find(w=>w.end>pos)?.end??text.length
+    for(let i=words.length-1;i>=0;i--)if(words[i].start<pos)return words[i].start
+    return 0
   }
-  function step(pos:number,forward:boolean,word:boolean){
-    if(word){
-      if(forward)return words.find(w=>w.end>pos)?.end??text.length
-      for(let i=words.length-1;i>=0;i--)if(words[i].start<pos)return words[i].start
-      return 0
-    }
-    let low=0,high=breaks.length
-    while(low<high){
-      const mid=(low+high)>>>1
-      if(breaks[mid]<pos || (forward && breaks[mid]===pos))low=mid+1
-      else high=mid
-    }
-    return forward?breaks[low]??text.length:breaks[low-1]??0
-  }
-  function extend(edge:Edge,forward:boolean,word:boolean):Edge {
+  function extend(edge:Edge,forward:boolean):Edge {
     const {start,end}=bounds(edge)
     const {anchor,head}=edge.initial?{anchor:forward?start:end,head:forward?end:start}:edge
-    if(word && (forward?head<anchor:head>anchor)){
+    if(forward?head<anchor:head>anchor){
       const next=forward?words.find(w=>w.start>head)?.start:
         words[words.findIndex(w=>w.end>=head)-1]?.end
       return {anchor,head:forward?Math.min(next??anchor,anchor):Math.max(next??anchor,anchor)}
     }
-    return {anchor,head:step(head,forward,word)}
+    return {anchor,head:step(head,forward)}
   }
   function wordAt(pos:number){
     return words.find(w=>w.end>=pos)??words[words.length-1]

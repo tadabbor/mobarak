@@ -16,7 +16,7 @@
   "copy.token.translation": "Celý překlad",
   "copy.token.inline": "Překlad po každém verši",
   "copy.token.basmala": "Basmala",
-  "copy.token.link": "Odkaz",
+  "copy.token.unnumbered": "Verš bez čísla",
   "copy.resetTemplate": "Obnovit šablonu",
   "copy.preview": "Náhled",
   "copy.gestures": "Klepnutím vyberete nebo zrušíte výběr verše · Podržením vyberete nebo zrušíte výběr rozsahu",

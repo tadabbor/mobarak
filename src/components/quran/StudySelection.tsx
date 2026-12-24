@@ -7,8 +7,8 @@ import {bounds,lineBands,matchBands,passage,type Edge,type Span,type Line} from 
 type Pick=WordSlice & {text:string}
 type API={clear:()=>void;move:(hit:WordSlice)=>void}
 type Gesture={
-  id:number;x:number;y:number;touch:boolean;index:number;offset:number
-  mode:"pending"|"word"|"letter"|"handle";fixed?:number;word?:Span
+  id:number;x:number;y:number;touch:boolean;index:number;word:Span
+  mode:"pending"|"word"|"handle";fixed?:number
 }
 
 function wordRects(el:Element,skip:number,trim:number){
@@ -62,18 +62,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         const part=model.spans[i]
         rects.push(...wordRects(el,Math.max(0,span.start-part.start),Math.max(0,part.end-span.end)))
       }
-      const bands=lineBands(rects)
-      // A single Shift step over justified whitespace should visibly move the edge.
-      const start=bands[0],end=bands[bands.length-1]
-      if(start && span.start<model.spans[first].start){
-        const prev=token(first-1)?.getBoundingClientRect()
-        if(prev && prev.left>start.right && prev.bottom>start.top)start.right=prev.left
-      }
-      if(end && span.end>model.spans[last].end){
-        const next=token(last+1)?.getBoundingClientRect()
-        if(next && next.right<end.left && next.top<end.bottom)end.left=next.right
-      }
-      setLines(bands)
+      setLines(lineBands(rects))
     }
     function clear(){
       edge=null
@@ -123,25 +112,24 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
     api.current={clear:dismiss,move({index,last,skip,trim}){
       pick({start:model.spans[index].start+skip,end:model.spans[last].end-trim},touchMode)
     }}
-    function offsetAt(i:number,x:number){
-      const el=token(i),part=model.spans[i]
-      if(!el || !part)return 0
-      const box=el.getBoundingClientRect()
-      if(x>=box.right)return part.start
-      if(x<=box.left)return part.end
-      if(el.firstChild?.nodeType!==Node.TEXT_NODE)
-        return x>(box.right+box.left)/2?part.start:part.end
-      // Use actual glyph bounds, including ligatures and Arabic vowel marks.
-      const range=document.createRange()
-      for(let p=part.start;p<part.end;){
-        const next=model.step(p,true,false)
-        range.setStart(el.firstChild,p-part.start)
-        range.setEnd(el.firstChild,next-part.start)
-        const r=range.getBoundingClientRect()
-        if(x>=(r.left+r.right)/2)return p
-        p=next
+    // A protected node can display two words ("وَ ٱلَّذِينَ"). Only the
+    // whitespace boundary is selectable, never individual glyphs or marks.
+    function wordAt(i:number,x:number){
+      const part=model.spans[i]
+      const el=token(i)
+      if(!el || !/\s/u.test(model.text.slice(part.start,part.end)))return part
+      let nearest=part,distance=Infinity
+      for(const m of model.text.slice(part.start,part.end).matchAll(/\S+/gu)){
+        const skip=m.index!,trim=part.end-part.start-skip-m[0].length
+        for(const box of wordRects(el,skip,trim)){
+          const d=Math.max(0,box.left-x,x-box.right)
+          if(d<distance){nearest={start:part.start+skip,end:part.end-trim};distance=d}
+        }
       }
-      return part.end
+      return nearest
+    }
+    function verse(i:number){
+      return model.verses.get(Number(nodes[i].dataset.ayah))
     }
     function at(x:number,y:number){
       const el=document.elementFromPoint(x,y)?.closest<HTMLElement>(".verse-word")
@@ -154,16 +142,13 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
     function moveTo(g:Gesture,x:number,y:number){
       const index=at(x,y)
       if(index<0)return
-      const offset=offsetAt(index,x)
-      if(g.word){
-        const word=model.wordAt(offset)
-        if(word.start<g.word.start)select({anchor:g.word.end,head:word.start},g.touch,false)
-        else select({anchor:g.word.start,head:word.end},g.touch,false)
-      }else select({anchor:g.fixed??g.offset,head:offset},g.touch,false)
+      const word=wordAt(index,x)
+      const anchor=g.fixed??(word.start<g.word.start?g.word.end:g.word.start)
+      select({anchor,head:word.start<anchor?word.start:word.end},g.touch,false)
     }
     function startWord(g:Gesture){
       g.mode="word"
-      g.word=model.wordAt(g.offset)
+      if(nodes[g.index].querySelector(".ayah-marker"))g.word=verse(g.index)??g.word
       skipClick=true
       if(g.touch)root.blur()
       pick(g.word,g.touch,false)
@@ -184,7 +169,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         grip.setPointerCapture(e.pointerId)
         const line=grip.getBoundingClientRect()
         gesture={id:e.pointerId,x:e.clientX-line.left-line.width/2,y:e.clientY-line.top-line.height/2+(first?-21:21),
-          touch:true,mode:"handle",fixed:first?end:start,index:-1,offset:0}
+          touch:true,mode:"handle",fixed:first?end:start,index:-1,word:{start,end}}
         setDragging(true)
         return
       }
@@ -194,18 +179,18 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       }
       const touch=e.pointerType!=="mouse"
       const index=Number(el.dataset.index)
-      const offset=offsetAt(index,e.clientX)
+      const word=wordAt(index,e.clientX)
       if(!touch)e.preventDefault()
       if(e.shiftKey && edge){
         const {start,end}=bounds(edge)
-        select({anchor:offset<start?end:offset>end?start:edge.anchor,head:offset},touch)
+        const anchor=word.end<=start?end:word.start>=end?start:edge.anchor
+        select({anchor,head:word.start<anchor?word.start:word.end},touch)
         skipClick=true
         return
       }
       dismiss()
-      const g:Gesture={id:e.pointerId,x:e.clientX,y:e.clientY,touch,index,offset,mode:"pending"}
+      const g:Gesture={id:e.pointerId,x:e.clientX,y:e.clientY,touch,index,word,mode:"pending"}
       gesture=g
-      if(el.querySelector(".ayah-marker"))return
       const now=performance.now()
       if(lastTap===index && now-tapTime<(touch?340:500) && Math.hypot(g.x-lastX,g.y-lastY)<(touch?22:6)){
         startWord(g)
@@ -220,7 +205,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<(g.touch?9:3))return
         clearTimeout(hold)
         if(g.touch){gesture=null;lastTap=-1;return}
-        g.mode="letter"
+        g.mode="word"
         skipClick=true
       }
       if(e.cancelable)e.preventDefault()
@@ -245,19 +230,12 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       if(g.mode==="pending"){
         if(e?.type!=="pointerup")return
         lastTap=g.index;tapTime=performance.now();lastX=g.x;lastY=g.y
-        if(nodes[g.index].querySelector(".ayah-marker")){
-          const verse=model.verses.get(Number(nodes[g.index].dataset.ayah))
-          if(verse){
-            if(g.touch)root.blur()
-            pick(verse,g.touch)
-            skipClick=true
-          }
-        }else{
-          const part=model.spans[g.index]
-          const pos=positions[g.index]+(g.offset>(part.start+part.end)/2?1:0)
-          sync(pos,pos)
-          if(!g.touch)view.focus()
-        }
+        const box=token(g.index)?.getBoundingClientRect()
+        // Focus synchronously on tap so the mobile keyboard opens for Enter.
+        const after=nodes[g.index].querySelector(".ayah-marker") || (box && g.x<(box.left+box.right)/2)
+        const pos=positions[g.index]+(after?1:0)
+        sync(pos,pos)
+        view.focus()
       }else if(edge)select(edge,g.touch)
     }
     function key(e:KeyboardEvent){
@@ -288,7 +266,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       }
       e.preventDefault()
       e.stopPropagation()
-      const next=model.extend(origin,forward,e.ctrlKey||e.altKey)
+      const next=model.extend(origin,forward)
       select(next,false)
       const i=model.covered(bounds(next))
       const el=token(next.head<next.anchor?i.first:i.last)
@@ -318,7 +296,10 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       const el=(e.target as Element).closest<HTMLElement>(".verse-word")
       if(!el)return
       e.preventDefault()
-      if(!skipClick && !el.querySelector(".ayah-marker"))pick(model.wordAt(offsetAt(Number(el.dataset.index),e.clientX)),false)
+      if(skipClick)return
+      const index=Number(el.dataset.index)
+      const span=el.querySelector(".ayah-marker")?verse(index):wordAt(index,e.clientX)
+      if(span)pick(span,false)
     },capture)
     for(const name of ["contextmenu","mousedown","selectstart"]){
       root.addEventListener(name,e=>{

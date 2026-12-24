@@ -16,7 +16,7 @@
   "copy.token.translation": "คำแปลทั้งหมด",
   "copy.token.inline": "คำแปลแต่ละโองการ",
   "copy.token.basmala": "บัสมะละฮ์",
-  "copy.token.link": "ลิงก์",
+  "copy.token.unnumbered": "โองการไม่มีเลขกำกับ",
   "copy.resetTemplate": "คืนค่าแม่แบบ",
   "copy.preview": "ตัวอย่าง",
   "copy.gestures": "แตะเพื่อเลือกหรือยกเลิกโองการ · กดค้างเพื่อเลือกหรือยกเลิกช่วง",

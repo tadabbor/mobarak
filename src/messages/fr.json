@@ -16,7 +16,7 @@
   "copy.token.translation": "Traduction intégrale",
   "copy.token.inline": "Traduction par verset",
   "copy.token.basmala": "Basmala",
-  "copy.token.link": "Lien",
+  "copy.token.unnumbered": "Verset sans numéro",
   "copy.resetTemplate": "Réinitialiser le modèle",
   "copy.preview": "Aperçu",
   "copy.gestures": "Toucher pour sélectionner ou désélectionner un verset · Maintenir pour sélectionner ou désélectionner une plage",

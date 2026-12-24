@@ -16,19 +16,21 @@ test("double click resolves individual words within one protected node",()=>{
 test("initial selection expands either way, then reverses from the same anchor",()=>{
   const {start:anchor,end:head}=model.spans[1]
   const edge={anchor,head,initial:true}
-  const left=model.extend(edge,true,true)
-  const right=model.extend(edge,false,true)
+  const left=model.extend(edge,true)
+  const right=model.extend(edge,false)
   expect(pick(left.anchor,left.head)).toBe("ٱلنَّاسِ مَنْ")
   expect(pick(right.head,right.anchor)).toBe("مِنَ ٱلنَّاسِ")
-  expect(bounds(model.extend(right,true,true))).toEqual(model.spans[1])
-  expect(model.step(0,false,false)).toBe(0)
-  expect(model.step(model.text.length,true,false)).toBe(model.text.length)
+  expect(bounds(model.extend(right,true))).toEqual(model.spans[1])
+  expect(model.step(0,false)).toBe(0)
+  expect(model.step(model.text.length,true)).toBe(model.text.length)
 })
-test("letter steps preserve Arabic combining marks",()=>{
-  expect(model.step(0,true,false)).toBe(2)
-  expect(model.step(2,false,false)).toBe(0)
-  const i=model.spans[1].start+2
-  expect(pick(i,model.step(i,true,false))).toBe("نَّ")
+test("Shift extends to whole displayed words, even with vowel marks",()=>{
+  const edge={anchor:0,head:0}
+  const first=model.extend(edge,true)
+  expect(pick(0,first.head)).toBe("وَ")
+  const second=model.extend(first,true)
+  expect(pick(0,second.head)).toBe("وَ مِنَ")
+  expect(model.extend(second,false)).toEqual(first)
 })
 test("one continuous band per visual line, RTL with justified gaps",()=>{
   expect(lineBands([{left:80,right:100,top:2,bottom:22},{left:30,right:65,top:0,bottom:24},

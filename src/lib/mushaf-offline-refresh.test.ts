@@ -78,3 +78,52 @@ test('reading prefetch verifies Quran files first and reuses them during the ful
   await download('core')
   expect(requests).toEqual([...reading, extra])
 })
+
+test('updating the reader refreshes the notebook on next online visit and vice versa', async () => {
+  const origin='https://mobarak.app'
+  for(const [a,b] of [['/s/22','/study/taha?s=22'],['/study/taha?s=22','/s/22']]){
+    const entries=new Map<string, Response>()
+    let online=true, version='old'
+    const cache={
+      match:async (key:string)=>entries.get(key),
+      put:async (key:string,value:Response)=>{entries.set(key,value)},
+      delete:async (key:string)=>entries.delete(key),
+    }
+    const handlers:Record<string,((e:unknown)=>void)[]>={}
+    runInNewContext(readFileSync('public/sw.js','utf8'),{
+      self:{location:{origin},addEventListener:(type:string,handler:(e:unknown)=>void)=>{
+        (handlers[type]??=[]).push(handler)
+      }},
+      caches:{open:async()=>cache},URL,Response,Headers,Uint8Array,crypto,AbortSignal,
+      fetch:async (input:{url:string})=>{
+        if(!online)throw Error('offline')
+        const response=new Response(version,{headers:{'content-type':'text/html'}})
+        const clone=response.clone.bind(response)
+        response.clone=()=>Object.defineProperty(clone(),'url',{value:input.url})
+        return response
+      }
+    })
+    async function visit(path:string){
+      const tasks:Promise<void>[]=[]
+      const url=origin+path
+      const waitUntil=(task:Promise<void>)=>tasks.push(task)
+      let result:Promise<Response>=Promise.resolve(new Response('unhandled'))
+      handlers.fetch.forEach(fn=>fn({request:{method:'GET',mode:'navigate',url},waitUntil,
+        respondWith:(value:Promise<Response>)=>{result=value}}))
+      const page=await result
+      await Promise.all(tasks)
+      handlers.message.forEach(fn=>fn({data:{type:'CACHE_READER',document:url,navigation:url,ready:true},waitUntil}))
+      await Promise.all(tasks)
+      return page.clone().text()
+    }
+    expect(await visit(b)).toBe('old')
+    version='new'
+    expect(await visit(a+(a.includes('?')?'&':'?')+'_refresh=1')).toBe('new')
+    online=false
+    expect(await visit(b)).toBe('old')
+    online=true
+    expect(await visit(b)).toBe('new')
+    version='later'
+    expect(await visit(b)).toBe('new')
+  }
+})

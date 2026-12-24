@@ -16,7 +16,7 @@
   "copy.token.translation": "전체 번역",
   "copy.token.inline": "구절별 번역",
   "copy.token.basmala": "바스말라",
-  "copy.token.link": "링크",
+  "copy.token.unnumbered": "절 번호 없는 본문",
   "copy.resetTemplate": "서식 초기화",
   "copy.preview": "미리보기",
   "copy.gestures": "탭하여 구절 선택 또는 해제 · 길게 눌러 범위 선택 또는 해제",

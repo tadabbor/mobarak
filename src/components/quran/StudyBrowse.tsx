@@ -179,7 +179,7 @@ export function StudyGuide() {
       <DialogDescription className="transfer-help">{st("hint")}</DialogDescription>
       <div className="study-example" dir="rtl">
         <b>{st("exampleTitle")}</b>
-        <div className="font-quran"><span data-tint="gold">وَمِنَ النَّاسِ</span> مَنْ يُجَادِلُ فِي اللَّهِ</div>
+        <div className="font-quran"><span data-tint="gold">{"وَمِنَ النَّاسِ"}</span>{" مَنْ يُجَادِلُ فِي اللَّهِ"}</div>
         <span>‹　{studyDigits(1)} {st("of")} {studyDigits(4)}　›</span>
       </div>
       {steps.map(([Icon,label])=><div key={label} className="study-guide-step"><Icon size={18}/><span>{st(label)}</span></div>)}

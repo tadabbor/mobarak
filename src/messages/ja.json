@@ -16,7 +16,7 @@
   "copy.token.translation": "全文の翻訳",
   "copy.token.inline": "各節の翻訳",
   "copy.token.basmala": "バスマラ",
-  "copy.token.link": "リンク",
+  "copy.token.unnumbered": "節番号なしの本文",
   "copy.resetTemplate": "初期化",
   "copy.preview": "プレビュー",
   "copy.gestures": "タップで節を選択・解除 · 長押しで範囲を選択・解除",

@@ -16,7 +16,7 @@
   "copy.token.translation": "Pełne tłumaczenie",
   "copy.token.inline": "Tłumaczenie po każdym wersecie",
   "copy.token.basmala": "Basmala",
-  "copy.token.link": "Link",
+  "copy.token.unnumbered": "Werset bez numeru",
   "copy.resetTemplate": "Przywróć szablon",
   "copy.preview": "Podgląd",
   "copy.gestures": "Dotknij, aby zaznaczyć lub odznaczyć werset · Przytrzymaj, aby zaznaczyć lub odznaczyć zakres",

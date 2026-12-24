@@ -16,7 +16,7 @@
   "copy.token.translation": "Terjemahan penuh",
   "copy.token.inline": "Terjemahan setiap ayat",
   "copy.token.basmala": "Basmalah",
-  "copy.token.link": "Pautan",
+  "copy.token.unnumbered": "Ayat tanpa nombor",
   "copy.resetTemplate": "Tetapkan semula templat",
   "copy.preview": "Pratonton",
   "copy.gestures": "Ketik untuk memilih atau membuang ayat · Tekan lama untuk memilih atau membuang julat",

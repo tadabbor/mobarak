@@ -21,11 +21,20 @@ export function recitationUrl(surah:number,ayah:number,reciter:Reciter=RECITER) 
   if(reciter.tanzilDirectory||reciter.everyAyahDirectory)return `${process.env.NEXT_PUBLIC_DESKTOP==='1'?'https://quran-vajeh.vercel.app':''}/api/recitation?r=${encodeURIComponent(reciter.id)}&s=${surah}&a=${ayah}`
   return source
 }
+export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2]
+export const REPEAT_OPTIONS = [1, 2, 3, 5, 10, 0]
+export interface PracticeRange { from: number; to: number; verse: number; rounds: number; pause: number }
+
+export function playbackClock(seconds: number): string {
+  const time = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0
+  return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`
+}
+
 export interface PlaybackPosition { ayah: number; verseRound: number; surahRound: number }
 /** A repeat count of zero means repeat until stopped. */
-export function nextRecitation(p: PlaybackPosition, total: number, verseRepeats: number, surahRepeats: number): PlaybackPosition | null {
+export function nextRecitation(p: PlaybackPosition, total: number, verseRepeats: number, surahRepeats: number, first = 1): PlaybackPosition | null {
   if (verseRepeats === 0 || p.verseRound < verseRepeats) return { ...p, verseRound: p.verseRound + 1 }
   if (p.ayah < total) return { ...p, ayah: p.ayah + 1, verseRound: 1 }
-  if (surahRepeats === 0 || p.surahRound < surahRepeats) return { ayah: 1, verseRound: 1, surahRound: p.surahRound + 1 }
+  if (surahRepeats === 0 || p.surahRound < surahRepeats) return { ayah: first, verseRound: 1, surahRound: p.surahRound + 1 }
   return null
 }

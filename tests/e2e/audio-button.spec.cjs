@@ -1,11 +1,9 @@
 const {test,expect}=require('@playwright/test');
-// Characterization coverage for the toolbar's recitation button cycle.
+// Characterization coverage for the bottom dock's recitation button cycle.
 //
 // One control, three interaction phases: closed (open the player with its
 // controls), open with controls (collapse them), collapsed (bring them back
-// and resume). The labels and aria state describe each phase. The button
-// currently lives inline in page.tsx; these tests pin the cycle through the
-// real UI before it moves into its own component.
+// and resume). The labels and aria state describe each phase. The same bottom control opens and folds the player.
 
 async function setup(page){
  await page.addInitScript(()=>{
@@ -26,9 +24,9 @@ test('the recitation button opens the player, collapses its controls and brings 
  await expect(page.locator('.reader-toolbar')).toBeVisible({timeout:20000});
 
  // Closed: offered as "play from the current ayah". The label changes with
- // each phase, so the button is located structurally (the toolbar's third
- // icon button, between search and translation).
- const button=page.locator('.reader-toolbar > button[aria-busy]');
+ // each phase, so follow the dock toggle throughout.
+ await expect(page.locator('.reader-toolbar > button[aria-busy]')).toHaveCount(0);
+ const button=page.locator('.recitation-dock .recitation-toggle');
  await expect(button).toBeVisible();
  await expect(button).toHaveAttribute('aria-label','پخش تلاوت از آیهٔ فعلی');
  await expect(button).toHaveAttribute('aria-expanded','false');

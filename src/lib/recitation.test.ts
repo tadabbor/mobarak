@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { nextRecitation, recitationUrl, recitationSourceUrl, RECITERS, needsOpeningBasmalah } from './recitation'
+import { playbackClock, nextRecitation, recitationUrl, recitationSourceUrl, RECITERS, needsOpeningBasmalah } from './recitation'
 test('opening basmalah belongs only before verse one outside Fatiha and Tawbah',()=>{
  for(let s=1;s<=114;s++){
   expect(needsOpeningBasmalah(s,1)).toBe(s!==1&&s!==9)
@@ -30,4 +30,25 @@ test('each additional Tanzil reciter has a separate proxy and cache identity',()
  expect(supported.length).toBeGreaterThan(2)
  expect(new Set(supported.map(r=>recitationUrl(20,72,r))).size).toBe(supported.length)
  expect(RECITERS.some(r=>/afasy|alafasy/i.test(r.id))).toBe(false)
+})
+
+test('playback clock handles missing metadata and pads seconds before digit localization', () => {
+  expect(playbackClock(NaN)).toBe('0:00')
+  expect(playbackClock(Infinity)).toBe('0:00')
+  expect(playbackClock(-1)).toBe('0:00')
+  expect(playbackClock(9.9)).toBe('0:09')
+  expect(playbackClock(61.5)).toBe('1:01')
+})
+
+test('practice repeats the selected verses after each complete recitation and translation pair', () => {
+  let position = {ayah:4, verseRound:1, surahRound:1}
+  const played: number[] = []
+  for (let i=0; i<10; i++) {
+    played.push(position.ayah)
+    const next = nextRecitation(position, 5, 2, 2, 4)
+    if (!next) break
+    position = next
+  }
+  expect(played).toEqual([4,4,5,5,4,4,5,5])
+  expect(nextRecitation({ayah:4,verseRound:1,surahRound:3}, 4, 1, 0, 4)).toEqual({ayah:4,verseRound:1,surahRound:4})
 })

@@ -650,7 +650,10 @@ test("glass focus button floats above the page and bold is immediate",async({pag
   const top=(await first.boundingBox()).y;
   await page.getByTitle("حالت تمرکز").click();
   await expect.poll(async()=>(await first.boundingBox()).y).toBeLessThan(top-30);
-  await page.getByTitle("بازگشت به ویرایش").click();
+  const exit=page.getByTitle("بازگشت به ویرایش");
+  await page.mouse.move(5,200);
+  await expect(exit).toHaveCSS("opacity","0.55");
+  await exit.click();
   await first.dblclick();
   await page.locator(".study-repeat").getByTitle("پررنگ").click();
   await expect(editor.locator("strong .quran-word").first()).toBeVisible();
@@ -698,6 +701,9 @@ test("add matches in order and apply one list transaction to selected matches",a
   await tool(page,"فهرست نشانه‌دار");
   for(const n of [3,8,11])await expect(editor.locator(`ul li .verse-word[data-ayah="${n}"][data-word="1"]`)).toHaveCount(1);
   await expect(editor.locator('ul li .verse-word[data-ayah="75"]')).toHaveCount(0);
+  await expect(add).toHaveAttribute("data-selected","3");
+  await page.keyboard.press("Escape");
+  await expect(add).toHaveCount(0);
   await tool(page,"برگرداندن تغییر");
   await expect(editor.locator("ul")).toHaveCount(0);
   await word(3).dblclick({position:{x:box.width-4,y:box.height/2}});
@@ -719,7 +725,23 @@ test("add matches in order and apply one list transaction to selected matches",a
   await page.keyboard.press("Control+d");
   await page.keyboard.press("Backspace");
   await expect(add).toHaveAttribute("data-selected","2");
+  const expectIndent=async amount=>{
+    await expect(add).toHaveAttribute("data-selected","2");
+    for(const n of [3,8])await expect(word(n).locator("xpath=ancestor::p")).toHaveAttribute("style",amount);
+    await expect(word(11).locator("xpath=ancestor::p")).not.toHaveAttribute("style",/1\.25em|2\.5em/);
+  };
+  await page.keyboard.press("Tab");
+  await expectIndent(/1\.25em/);
+  await page.keyboard.press("Tab");
+  await expectIndent(/2\.5em/);
+  await page.keyboard.press("Shift+Tab");
+  await expectIndent(/1\.25em/);
   await tool(page,"افزایش تورفتگی");
-  for(const n of [3,8])await expect(word(n).locator("xpath=ancestor::p")).toHaveAttribute("style",/1.25em/);
-  await expect(word(11).locator("xpath=ancestor::p")).not.toHaveAttribute("style",/1.25em/);
+  await expectIndent(/2\.5em/);
+  await page.keyboard.press("Control+d");
+  await expect(add).toHaveAttribute("data-selected","3");
+  await page.keyboard.press("Backspace");
+  await expect(add).toHaveAttribute("data-selected","2");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".study-repeat,.study-bands i")).toHaveCount(0);
 });

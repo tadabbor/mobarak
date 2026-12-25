@@ -1,6 +1,7 @@
 "use client";
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode,type RefObject} from "react"
 import type {Editor} from "@tiptap/core"
+import type {Transaction} from "@tiptap/pm/state"
 import {ListMinus, ListPlus, GripVertical, X, Trash2, Pencil, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
 import {writeRangeNote,type RangeNote} from "@/lib/study-notes"
@@ -183,8 +184,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       if(!multiple || (name!=="ordered" && name!=="bullet" && name!=="deeper" && name!=="shallower"))return false
       const starts=new Set(selectedHits().map(hit=>hit.index))
       const next=hits[(current+count)%hits.length]
-      finishSelection()
-      formatOccurrences(editor,starts,name,next.index)
+      formatOccurrences(editor,starts,name,next.index,hits[current])
       return true
     }
     function key(e:KeyboardEvent){
@@ -264,8 +264,8 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
         showNotes(anchor,notes)
       },350)
     }
-    function nativeSelection(){
-      if(selection.active.current)return
+    function nativeSelection({transaction}:{transaction:Transaction}){
+      if(selection.active.current || transaction.getMeta("studyMulti"))return
       const {from,to,empty}=editor.state.selection
       setOpen(false);setPalette(false);setCopy(null)
       if(empty){setMatch(null);return}
@@ -349,9 +349,10 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       tr.removeMark(from,to,type)
       if(!remove)tr.addMark(from,to,type.create(color?{color}:undefined))
     }
+    if(match?.count)tr.setMeta("studyMulti",true)
     if(tr.docChanged)editor.view.dispatch(tr)
     setPalette(false)
-    if(match)finishSelection()
+    if(match && !match.count)finishSelection()
   }
   async function copySelection(){
     if(!match)return
@@ -434,7 +435,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
           count={studyDigits(current+1)+" از "+studyDigits(match.hits.length)} label="همهٔ تکرارها"
           onSelect={loc=>move(match.hits.findIndex(h=>h.location[0]===loc[0] && h.location[1]===loc[1]))}/></span>}
       />}
-      <button aria-label={studyT("close")} onClick={()=>{selection.api.current?.clear();setMatch(null)}}><X size={14}/></button>
+      <button aria-label={studyT("close")} onClick={finishSelection}><X size={14}/></button>
     </nav>}
   </>
 }

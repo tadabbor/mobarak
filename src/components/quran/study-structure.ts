@@ -453,7 +453,7 @@ export function insertBlock(editor: Editor, level: number): boolean {
 // selection spanning the intervening verses. Split the relevant paragraphs
 // from right to left in one transaction so Undo restores all of them.
 export type RepeatBlock="ordered"|"bullet"|"deeper"|"shallower";
-export function formatOccurrences(editor:Editor,starts:Set<number>,command:RepeatBlock,next:number){
+export function formatOccurrences(editor:Editor,starts:Set<number>,command:RepeatBlock,next:number,anchor:{index:number;last:number}){
   const {state,view}=editor;
   const tr=state.tr;
   const list=command==="ordered" || command==="bullet";
@@ -517,5 +517,16 @@ export function formatOccurrences(editor:Editor,starts:Set<number>,command:Repea
       tr.replaceWith(pos,pos+wrapper.nodeSize,parts);
     }
   }
-  if(tr.docChanged)view.dispatch(tr);
+  if(!tr.docChanged)return;
+  // List replacements can map the selection to the edge of the new list.
+  // Restore the original occurrence using immutable word ids after all splits.
+  let from=-1,to=-1;
+  tr.doc.descendants((node,pos)=>{
+    if(to>=0)return false;
+    if(node.type.name!=="verseWord")return;
+    if(node.attrs.index===anchor.index)from=pos;
+    if(node.attrs.index===anchor.last)to=pos+node.nodeSize;
+  });
+  if(from>=0 && to>from)tr.setSelection(TextSelection.create(tr.doc,from,to));
+  view.dispatch(tr.setMeta("studyMulti",true));
 }

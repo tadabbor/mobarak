@@ -5,6 +5,7 @@ import type {WordSlice} from "./study-phrases"
 import {notesOn,noteTracks,type RangeNote} from "@/lib/study-notes"
 import type {Node as DocNode} from "@tiptap/pm/model"
 import type {Editor} from "@tiptap/core"
+import type {Transaction} from "@tiptap/pm/state"
 import {bounds,lineBands,matchBands,passage,type Edge,type Span,type Line} from "./study-selection"
 
 type Pick=WordSlice & {text:string}
@@ -342,7 +343,9 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         if((e.target as Element).closest?.(".verse-word")){e.preventDefault();e.stopPropagation()}
       },capture)
     }
-    const selection=()=>{if(!syncing && edge)clear()}
+    const selection=({transaction}:{transaction:Transaction})=>{
+      if(!syncing && edge && !transaction.getMeta("studyMulti"))clear()
+    }
     const update=()=>{if(edge){refresh();paint()}else dirty=true}
     editor.on("selectionUpdate",selection)
     editor.on("update",update)

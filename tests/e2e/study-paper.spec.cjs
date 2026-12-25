@@ -673,6 +673,13 @@ for(const [kind,title] of [["ol","فهرست شماره‌دار"],["ul","فهر
     await page.keyboard.insertText("ایمان آوردگان");
     await expect(item).toContainText("ایمان آوردگان");
     await expect(item.locator(".study-label-colon")).toHaveCount(1);
+    const label=item.locator(".study-item-label");
+    await expect(label).toHaveCSS("font-weight","400");
+    const textColor=await item.evaluate(el=>getComputedStyle(el).color);
+    for(const part of [label,item.locator(".study-label-colon")]){
+      await expect(part).toHaveCSS("color",textColor);
+      await expect(part).toHaveCSS("font-size",await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize));
+    }
     const right=async()=>item.evaluate(el=>el.getBoundingClientRect().right);
     const before=await right();
     await tool(page,"افزایش تورفتگی");

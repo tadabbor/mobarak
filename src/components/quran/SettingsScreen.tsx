@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Settings, X } from 'lucide-react'
-import { t } from '@/lib/i18n'
+import ReadingPreview from './ReadingPreview'
+import { t, uiDirection } from '@/lib/i18n'
 import type { Meta, Translator } from '@/lib/quran'
 import { AppearanceColors } from './Appearance'
 import LanguageSettings from './LanguageSettings'
@@ -17,6 +18,8 @@ import type { ReadingMode } from '@/lib/reading-route'
 type Tab = 'appearance' | 'language' | 'downloads'
 
 interface Props {
+  showTranslation: boolean
+  onTranslation: (visible: boolean) => void
   meta: Meta
   /** The reader's current view. Owned by useReadingRoute, not by this screen. */
   mode: ReadingMode
@@ -33,14 +36,26 @@ interface Props {
   onClose: () => void
 }
 
-export default function SettingsScreen({ meta, mode, onMode, translator, onTranslator, scale, onScale, onClose }: Props) {
+export default function SettingsScreen({ showTranslation, onTranslation, meta, mode, onMode, translator, onTranslator, scale, onScale, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('appearance')
+  const screen = useRef<HTMLElement>(null)
+  useEffect(() => {
+    screen.current?.querySelector('button')?.focus()
+  }, [])
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'appearance', label: t('appearance.title') },
-    { id: 'language', label: t('language.settings') },
-    { id: 'downloads', label: t('downloads.manage') },
+    { id: 'appearance', label: t('settings.study') },
+    { id: 'language', label: t('settings.language') },
+    { id: 'downloads', label: t('settings.downloads') },
   ]
-  return <section className="settings-screen" role="dialog" aria-modal="true" aria-label={t('ui.6badcac8c1')} dir="rtl">
+  return <section ref={screen} onKeyDown={event => {
+    if (event.defaultPrevented) return
+    if (event.key === 'Escape') { event.stopPropagation(); onClose() }
+    if (event.key !== 'Tab') return
+    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,summary,a[href],[tabindex="0"]')].filter(el => el.getClientRects().length)
+    const first = controls[0], last = controls.at(-1)
+    if (event.shiftKey && event.target === first) { event.preventDefault(); last?.focus() }
+    else if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus() }
+  }} className="settings-screen" role="dialog" aria-modal="true" aria-label={t('ui.6badcac8c1')} dir={uiDirection()}>
     <header className="settings-screen-header">
       <h2><Settings size={22} aria-hidden="true" />{t('ui.6badcac8c1')}</h2>
       <button type="button" className="icon-btn" onClick={onClose} aria-label={t('ui.313cbecb4d')}><X size={22} /></button>
@@ -48,11 +63,13 @@ export default function SettingsScreen({ meta, mode, onMode, translator, onTrans
     <nav className="settings-screen-tabs" aria-label={t('ui.6badcac8c1')}>
       {tabs.map(item => <button key={item.id} type="button" aria-current={tab === item.id ? 'page' : undefined} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.label}</button>)}
     </nav>
-    <div className="settings-screen-content nice-scroll">
-      {tab === 'appearance' && <div className="settings-stack">
-        <AppearanceColors />
-        <ReaderDisplayControls mode={mode} onMode={onMode} scale={scale} onScale={onScale} />
-        <ReadingScreenSettings />
+    <div key={tab} className="settings-screen-content nice-scroll">
+      {tab === 'appearance' && <div className="settings-stack reading-settings">
+        <ReadingPreview meta={meta} mode={mode} translator={translator} scale={scale} visible={showTranslation} />
+        <ReaderDisplayControls mode={mode} onMode={onMode} scale={scale} onScale={onScale} showTranslation={showTranslation} onTranslation={onTranslation}>
+          <ReadingScreenSettings />
+          <AppearanceColors />
+        </ReaderDisplayControls>
       </div>}
       {tab === 'language' && <div className="settings-stack"><LanguageSettings translator={translator} onTranslation={onTranslator} /><CalendarSettings /></div>}
       {tab === 'downloads' && <div className="settings-stack"><DownloadsManager meta={meta} /><OfflineSettings /></div>}

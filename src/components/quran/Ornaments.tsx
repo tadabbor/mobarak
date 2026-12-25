@@ -2,8 +2,14 @@ import readerArabic from '../../../public/data/reader-arabic.json'
 import {t} from '@/lib/i18n'
 import { toFa, type SurahMeta } from '@/lib/quran'
 
-export function AyahMarker({ n }: { n: number }) {
-  return <span className="ayah-marker" aria-hidden><span>{toFa(n)}</span></span>
+export function AyahMarker({ n, ornate }: { n: number; ornate?: boolean }) {
+  return <span className="ayah-marker" aria-hidden>
+    {ornate && <svg viewBox="-16 -16 32 32" className="verse-rosette" fill="none" stroke="currentColor">
+      {Array.from({ length: 12 }, (_, i) => <path key={i} transform={'rotate(' + i * 30 + ')'} d="M-3.1 -11.6 Q-2 -14 0 -15 Q2 -14 3.1 -11.6" />)}
+      <circle r="12" /><circle r="10.5" strokeWidth=".6" />
+    </svg>}
+    <span>{toFa(n)}</span>
+  </span>
 }
 
 export function SujudMark({kind}:{kind:'obligatory'|'recommended'}) {

@@ -22,8 +22,66 @@ for(let start=1;start<=604;start+=30){
    for(const seg of starts)await expect(section.locator('.band-title').filter({hasText:meta.surahs[seg.s-1].ar})).toBeVisible();
    await expect(section.locator('.bismillah-line')).toHaveCount(starts.filter(seg=>meta.surahs[seg.s-1].b).length);
    await page.evaluate(()=>document.fonts.ready);
-   const clipped=await section.locator('.mushaf-line').evaluateAll(lines=>lines.flatMap(line=>{const r=line.getBoundingClientRect();return [...line.children].filter(child=>{const c=child.getBoundingClientRect();return c.left<r.left-2||c.right>r.right+2}).map(child=>child.textContent)}));
-   expect(clipped,`page ${number}: text fits horizontally`).toEqual([]);
+   await assertFit(section,number);
   }
  });
 }
+
+async function assertFit(section,number){
+ const result=await section.evaluate(el=>{
+  const scroll=el.closest('[data-reading-scroll]'), view=scroll.getBoundingClientRect();
+  const left=Math.max(0,view.left+scroll.clientLeft),right=Math.min(innerWidth,view.left+scroll.clientLeft+scroll.clientWidth);
+  const clipped=[...el.querySelectorAll('.mushaf-page-pan,.mushaf-line,.mushaf-line > *, .mushaf-line .quran-word,.surah-band,.bismillah-line')].filter(node=>{
+   const rect=node.getBoundingClientRect(),line=node.closest('.mushaf-line')?.getBoundingClientRect();
+   return rect.left<left-1||rect.right>right+1||node.scrollWidth>node.clientWidth+1&&node.clientWidth>0||
+    (line&&(rect.left<line.left-1||rect.right>line.right+1));
+  }).map(n=>n.outerHTML.slice(0,120));
+  const lines=[...el.querySelectorAll('.mushaf-line')];
+  const edges=lines.map(line=>{
+    const a=line.firstElementChild.getBoundingClientRect(),b=line.lastElementChild.getBoundingClientRect();
+    const box=line.getBoundingClientRect();
+    return Math.max(box.right-a.right,b.left-box.left);
+  });
+  const frame=el.querySelector('.mushaf-typeset').getBoundingClientRect();
+  const bottomGap=frame.bottom-lines.at(-1).getBoundingClientRect().bottom;
+  return {clipped,edges,bottomGap,words:[...el.querySelectorAll('.mushaf-line [data-pos]')].map(w=>[+w.closest('.mushaf-line').dataset.line,+w.dataset.surah,+w.dataset.ayah,+w.dataset.pos])};
+ });
+ expect(result.clipped,'viewport on page '+number).toEqual([]);
+ if(number===48){
+  expect(Math.max(...result.edges),'ordinary lines align to both margins').toBeLessThan(2);
+  expect(result.bottomGap,'no large blank area below the last line').toBeLessThan(50);
+ }
+ expect(result.words).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).flatMap(v=>v.w.map((w,i)=>[w.l,seg.s,v.n,i+1]))));
+}
+test('source lines stay inside the reading viewport across rotation',async({page})=>{
+ test.setTimeout(120000);
+ await page.addInitScript(()=>{localStorage.setItem('mubarak.ui-language.v1','fa');localStorage.setItem('mushaf.showTrans','true')});
+ for(const n of [1,2,48,106,596,604]){
+  await page.goto('/p/'+n);
+  const section=page.locator('[data-mushaf-page="'+n+'"]');
+  await expect(section.locator('.mushaf-line').first()).toBeVisible();
+  for(const [width,height] of [[320,740],[740,320],[360,800]]){
+   await page.setViewportSize({width,height});
+   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+   await assertFit(section,n);
+  }
+ }
+});
+
+test('rotating a scrolled page keeps the current source line visible',async({page})=>{
+ await page.addInitScript(()=>{localStorage.setItem('mubarak.ui-language.v1','fa');localStorage.setItem('mushaf.showTrans','false')})
+ await page.setViewportSize({width:740,height:320})
+ await page.goto('/p/48')
+ const line=page.locator('[data-mushaf-page="48"] [data-line="9"]')
+ await expect(line).toBeAttached()
+ await page.evaluate(()=>document.fonts.ready)
+ await line.evaluate(el=>el.scrollIntoView({block:'start'}))
+ await expect(line).toBeInViewport()
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+ await page.setViewportSize({width:360,height:700})
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+ await expect(line).toBeInViewport()
+ await page.setViewportSize({width:740,height:320})
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+ await expect(line).toBeInViewport()
+})

@@ -3,13 +3,17 @@ import {listDownloadedPacks,deleteDownloadedPack} from './downloads'
 test('partial downloads use actual cache entries; removal clears duplicate copies but preserves Quran data',async()=>{
  const originalFetch=globalThis.fetch,cacheDescriptor=Object.getOwnPropertyDescriptor(globalThis,'caches'),locationDescriptor=Object.getOwnPropertyDescriptor(globalThis,'location')
  const origin='http://localhost',stores=new Map<string,Set<string>>([
-  ['quran-offline-packs-v1',new Set([origin+'/data/mizan/20.json',origin+'/data/meta.json'])],
+  ['quran-offline-packs-v1',new Set([origin+'/data/mizan/20.json',origin+'/data/meta.json',origin+encodeURI('/data/maqayis/ابد.json')])],
   ['quran-startup-v1',new Set([origin+'/data/mizan/20.json'])],
  ])
- globalThis.fetch=(async()=>Response.json({groups:{core:[{url:'/data/meta.json',bytes:10}],mizan:[{url:'/data/mizan/20.json',bytes:100},{url:'/data/mizan/21.json',bytes:200}]}})) as unknown as typeof fetch
+ globalThis.fetch=(async()=>Response.json({groups:{core:[{url:'/data/meta.json',bytes:10}],maqayis:[{url:'/data/maqayis/ابد.json',bytes:41}],mizan:[{url:'/data/mizan/20.json',bytes:100},{url:'/data/mizan/21.json',bytes:200}]}})) as unknown as typeof fetch
  Object.defineProperty(globalThis,'location',{configurable:true,value:{origin}})
  Object.defineProperty(globalThis,'caches',{configurable:true,value:{keys:async()=>[...stores.keys()],open:async(name:string)=>({keys:async()=>[...stores.get(name)!].map(url=>({url})),delete:async(url:string)=>stores.get(name)!.delete(url)})}})
  try{
+  const inventory=await listDownloadedPacks()
+  const dictionary=inventory.find(item=>item.id==='maqayis')!
+  expect(dictionary).toMatchObject({count:1,remaining:0,bytes:41})
+  await deleteDownloadedPack(dictionary)
   const packs=await listDownloadedPacks()
   expect(packs).toHaveLength(1);expect(packs[0].count).toBe(1);expect(packs[0].total).toBe(2);expect(packs[0].bytes).toBe(200)
   await deleteDownloadedPack(packs[0]);expect(await listDownloadedPacks()).toEqual([])

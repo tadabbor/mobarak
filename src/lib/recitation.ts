@@ -3,7 +3,7 @@ import sources from '../../public/data/recitation-sources.json'
 /** Verified ayah sources; each recording keeps its own cache identity. */
 export const RECITERS=sources as {id:string;name:string;source:string;sourcePage:string;tanzilDirectory?:string;everyAyahDirectory?:string}[]
 export type Reciter = typeof RECITERS[number]
-export const AUDIO_TRANSLATIONS=translationAudio as (Reciter&{language:string})[]
+export const AUDIO_TRANSLATIONS=translationAudio as (Reciter&{language:string;narrator?:string})[]
 export const AUDIO_SOURCES=[...RECITERS,...AUDIO_TRANSLATIONS]
 export const RECITER: Reciter = RECITERS[0]
 export const AUDIO_ORIGIN = 'https://verses.quran.com'

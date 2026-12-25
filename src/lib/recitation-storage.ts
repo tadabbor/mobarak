@@ -34,9 +34,9 @@ export async function audioDownloadStatus(s: number, total: number,reciter:Recit
   const saved=all.filter(item=>item.surah===s && item.pinned && item.id.startsWith(`${reciter.id}:`))
   return { complete:saved.length===total, count:saved.length, bytes:saved.reduce((sum,item)=>sum+item.audio.size,0) }
 }
-export async function deleteRecitation(s: number,reciter:Reciter=RECITER) {
-  const all = await transact<AudioEntry[]>('readonly', store => store.getAll())
-  for (const entry of all.filter(item => item.surah === s && item.id.startsWith(`${reciter.id}:`))) await transact('readwrite', store => store.delete(entry.id))
+export async function deleteRecitation(s: number,reciter:Pick<Reciter,'id'>=RECITER) {
+  const prefix = reciter.id + ':' + s + ':'
+  await transact('readwrite', store => store.delete(IDBKeyRange.bound(prefix, prefix + '\uffff')))
 }
 export async function cleanAudioCache() {
   const db=await database()
@@ -54,7 +54,8 @@ export async function cleanAudioCache() {
 export async function getVerseAudio(s: number, a: number, signal: AbortSignal, pin = false,reciter:Reciter=RECITER): Promise<{ blob: Blob; saved: boolean }> {
   const existing = await read(s,a,reciter).catch(() => undefined)
   signal.throwIfAborted()
-  if (existing && (existing.pinned || Date.now()-existing.used < MAX_AGE)) {
+  if (existing?.audio.size && (existing.pinned || Date.now()-existing.used < MAX_AGE)) {
+    if (pin && existing.pinned) return { blob: existing.audio, saved: true }
     await put({ ...existing, used: Date.now(), pinned: existing.pinned || pin }).catch(error => { if (pin) throw error })
     return { blob: existing.audio, saved: true }
   }
@@ -86,7 +87,7 @@ export async function listDownloadedRecitations():Promise<DownloadedRecitation[]
    const cursor=request.result
    if(!cursor)return
    const item=cursor.value as AudioEntry
-   if(item.pinned){
+   if(item.pinned && item.audio.size){
     const reciterId=item.id.slice(0,item.id.lastIndexOf(':',item.id.lastIndexOf(':')-1)),id=`${reciterId}:${item.surah}`
     const row=rows.get(id)??{reciterId,surah:item.surah,count:0,bytes:0}
     row.count++;row.bytes+=item.audio.size;rows.set(id,row)

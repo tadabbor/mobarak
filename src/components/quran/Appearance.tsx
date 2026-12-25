@@ -2,11 +2,11 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { t } from '@/lib/i18n'
-import { APPEARANCE_KEY, COLOR_FIELDS, DEFAULT_PALETTES, appearanceCss, parseAppearance, type Appearance, type ColorField, type ReaderTheme } from '@/lib/appearance'
+import { APPEARANCE_KEY, lowContrast, COLOR_FIELDS, DEFAULT_PALETTES, appearanceCss, parseAppearance, type Appearance, type ColorField, type ReaderTheme } from '@/lib/appearance'
 
 import { readStored, writeStored } from '@/lib/reader-storage'
 import { syncNativeAppearance } from '@/lib/native-appearance'
-import { Moon, Sun, Monitor } from 'lucide-react'
+import { Moon, Sun, Monitor, SlidersHorizontal } from 'lucide-react'
 
 type Preference = ReaderTheme | 'system'
 
@@ -94,19 +94,30 @@ export function ThemeSelector() {
 }
 
 export function AppearanceColors() {
-  const { colors, update, reset } = useContext(AppearanceContext)
-  return <section className="appearance-colors" aria-label={t('appearance.colors')}>
-    <h3 className="text-sm font-bold">{t('appearance.colors')}</h3>
-    {(['paper', 'night'] as const).map(theme => <fieldset key={theme}>
+  const { theme, colors, update, reset } = useContext(AppearanceContext)
+  const palette = { ...DEFAULT_PALETTES[theme], ...colors[theme] }
+  return <details className="appearance-colors">
+    <summary className="cursor-pointer font-bold"><SlidersHorizontal size={20} className="inline me-2" aria-hidden="true" />{t('settings.colors')}
+      <span className="inline-flex mx-3 align-middle">{COLOR_FIELDS.map(field =>
+        <span key={field} className="size-4 -ms-1 border rounded-full" style={{ background: palette[field], borderColor: 'var(--line-strong)' }} />
+      )}</span>
+    </summary>
+    <fieldset>
       <legend>{t(theme === 'paper' ? 'ui.a97a005a42' : 'ui.95b1ddc4a1')}</legend>
+      <div className="rounded-lg border p-3" style={{ background: palette.background, color: palette.text, borderColor: palette.gold }}>
+        <div className="p-2 rounded" style={{ background: palette.surface, borderInlineStart: '4px solid '+palette.accent }}>
+          {t('appearance.text')} <span style={{ background: palette.highlight }}>{t('appearance.highlight')}</span>{' '}
+          <span style={{ background: palette.selected }}>{t('appearance.selected')}</span>
+        </div>
+      </div>
+      {lowContrast(palette) && <p role="alert" className="rounded-lg p-2 text-sm contrast-warning">{t('settings.contrast')}</p>}
       {COLOR_FIELDS.map(field => <label key={field}>
-        <span>{t(`appearance.${field}`)}</span>
-        <input type="color" value={colors[theme][field] || DEFAULT_PALETTES[theme][field]}
-          aria-label={`${t(theme === 'paper' ? 'ui.a97a005a42' : 'ui.95b1ddc4a1')} — ${t(`appearance.${field}`)}`}
-          onInput={event => update(theme, field, event.currentTarget.value)}
+        <span className="flex-1">{t(`appearance.${field}`)}</span>
+        <code dir="ltr">{palette[field]}</code>
+        <input type="color" value={palette[field]} aria-label={t(`appearance.${field}`)}
           onChange={event => update(theme, field, event.target.value)} />
       </label>)}
       <button type="button" className="chip min-h-11" onClick={() => reset(theme)}>{t('appearance.reset')}</button>
-    </fieldset>)}
-  </section>
+    </fieldset>
+  </details>
 }

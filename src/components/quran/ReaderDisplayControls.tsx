@@ -9,6 +9,8 @@ import { ThemeSelector } from './Appearance'
 import { IconTranslate } from './Ornaments'
 
 export interface ReaderDisplayProps {
+  showTranslation: boolean
+  onTranslation: (visible: boolean) => void
   mode: ReadingMode
   onMode: (mode: ReadingMode) => void
   scale: number
@@ -16,9 +18,7 @@ export interface ReaderDisplayProps {
 }
 
 /** Both placements use the reader's existing route and presentation owners. */
-export default function ReaderDisplayControls({ mode, onMode, scale, onScale, translation }: ReaderDisplayProps & {
-  translation?: { visible: boolean; onChange: (visible: boolean) => void }
-}) {
+export default function ReaderDisplayControls({ mode, onMode, scale, onScale, showTranslation, onTranslation, children }: React.PropsWithChildren<ReaderDisplayProps>) {
   return <div className="reader-display-controls">
     <section>
       <h3><BookOpen size={20} aria-hidden="true" />{t('ui.88619bd189')}</h3>
@@ -30,22 +30,20 @@ export default function ReaderDisplayControls({ mode, onMode, scale, onScale, tr
         </button>)}
       </div>
     </section>
-    <ThemeSelector />
-    {translation && <section className="reader-display-translation">
-      <span><IconTranslate size={22} />{t('ui.2d6258b160')}</span>
-      <button type="button" className="reader-display-switch" role="switch" aria-label={t('ui.2d6258b160')} aria-checked={translation.visible} onClick={() => translation.onChange(!translation.visible)}><span /></button>
-    </section>}
     <section>
       <h3><Type size={20} aria-hidden="true" />{t('ui.1fe7007e7e')}</h3>
-      {translation ? <div className="reader-display-scale" dir="ltr">
+      {mode === 'mushaf' ? <p className="text-sm text-[var(--ink-soft)]">{t('settings.auto')}</p> : <div className="reader-display-scale settings-scale" dir="ltr">
         <button type="button" className="icon-btn" aria-label={t('ui.2e81f56c3d')} disabled={scale <= MIN_SCALE} onClick={() => onScale(clampScale(scale - .15))}><span className="reader-scale-small">A</span>−</button>
         <input type="range" min={MIN_SCALE} max={MAX_SCALE} step={.05} value={scale} aria-label={t('ui.1fe7007e7e')} aria-valuetext={`${toFa(Math.round(scale * 100))}٪`} onChange={event => onScale(clampScale(Number(event.target.value)))} />
         <button type="button" className="icon-btn" aria-label={t('ui.8b885c6faa')} disabled={scale >= MAX_SCALE} onClick={() => onScale(clampScale(scale + .15))}><span className="reader-scale-large">A</span>+</button>
-      </div> : <div className="settings-scale">
-        <button type="button" className="icon-btn" aria-label={t('ui.8b885c6faa')} disabled={scale >= MAX_SCALE} onClick={() => onScale(clampScale(scale + .15))}>+</button>
         <output>{toFa(Math.round(scale * 100))}٪</output>
-        <button type="button" className="icon-btn" aria-label={t('ui.2e81f56c3d')} disabled={scale <= MIN_SCALE} onClick={() => onScale(clampScale(scale - .15))}>−</button>
       </div>}
     </section>
+    <ThemeSelector />
+    <section className="reader-display-translation">
+      <span><IconTranslate size={22} />{t('ui.2d6258b160')}</span>
+      <button type="button" className="reader-display-switch" role="switch" aria-label={t('ui.2d6258b160')} aria-checked={showTranslation} onClick={() => onTranslation(!showTranslation)}><span /></button>
+    </section>
+    {children}
   </div>
 }

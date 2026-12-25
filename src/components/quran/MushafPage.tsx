@@ -5,6 +5,9 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Meta, SurahData, SurahMeta } from '@/lib/quran'
 import { AyahMarker, Bismillah, SujudMark, SurahBand } from './Ornaments'
 import { sujudKind } from '@/lib/sujud'
+import { MIN_WORD_GAP, mushafType } from '@/lib/mushaf-type'
+import { displayWordText } from '@/lib/word-parts'
+import QuranText from './QuranText'
 import SelectableWord from './SelectableWord'
 import { rootColorStyle } from '@/lib/comparison-colors'
 import { analysisRangeContains, isAnalysisRange, matchesAnalysis, type AnalysisSelection } from '@/lib/analysis'
@@ -28,7 +31,7 @@ interface Props {
   meta: Meta
   page: number
   pageData: Map<number, SurahData>
-  fontSize: number
+  preview?: boolean
   selection: Selection | null
   mutedComparisonRoots?: Set<string>
   comparisonRoots?: Record<string, number>
@@ -40,7 +43,7 @@ interface Props {
   onWordTap: (sel: Selection) => void
 }
 
-export default function MushafPage({ meta, page, pageData, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onWordTap, onOpenSurahs }: Props) {
+export default function MushafPage({ meta, page, pageData, preview, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onWordTap, onOpenSurahs }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => {
     const map = new Map<number, LineItem[]>()
@@ -79,7 +82,7 @@ export default function MushafPage({ meta, page, pageData, fontSize, selection, 
 
   const lineNums = Array.from({ length: 16 }, (_, i) => i).filter(ln => {
     const items = lines.get(ln)
-    return items && items.length > 0
+    return (!preview || ln >= 13) && items && items.length > 0
   })
 
   // lines containing the highlighted root → edge ticks (at-a-glance root map)
@@ -99,20 +102,41 @@ export default function MushafPage({ meta, page, pageData, fontSize, selection, 
     let live = true
     const measure = () => {
       if (!live) return
-      // Keep the chosen font size. Fixed mushaf lines may widen the page;
-      // its RTL scroll container exposes every word without shrinking glyphs.
-      frame.style.fontSize = `${fontSize}px`
-      frame.style.minWidth = '0px'
       const pageLines = [...frame.querySelectorAll<HTMLElement>('.mushaf-line')]
-      const padding = getComputedStyle(frame)
-      let neededWidth = 0
+      if (!pageLines.length || !frame.clientWidth) return
+      const available = pageLines[0].getBoundingClientRect().width - 1
+      if (available <= 0) return
+      // Read intrinsic runs at a common size before justifying. Batch writes
+      // and reads to avoid one synchronous layout per line.
+      const probe = available / 16
+      frame.style.fontSize = probe + 'px'
       for (const line of pageLines) {
-        const children = [...line.children] as HTMLElement[]
-        const gap = parseFloat(getComputedStyle(line).columnGap) || 0
-        const needed = children.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0) + gap * Math.max(0, children.length - 1)
-        neededWidth = Math.max(neededWidth, needed)
+        line.style.fontSize = ''
+        line.style.columnGap = '0px'
+        line.style.justifyContent = 'center'
       }
-      frame.style.minWidth = `${Math.ceil(neededWidth + parseFloat(padding.paddingLeft) + parseFloat(padding.paddingRight) + 2)}px`
+      const spanWidth = (line: HTMLElement) =>
+        line.firstElementChild!.getBoundingClientRect().right - line.lastElementChild!.getBoundingClientRect().left
+      const runs = pageLines.map(line => ({ units: spanWidth(line) / probe, gaps: line.childElementCount - 1 }))
+      const { base, sizes } = mushafType(available, runs, page <= 2)
+      frame.style.fontSize = base + 'px'
+      pageLines.forEach((line, i) => {
+        line.style.fontSize = sizes[i].size + 'px'
+        line.style.columnGap = (sizes[i].short ? .2 : MIN_WORD_GAP) + 'em'
+      })
+      // Hinting can move the last glyph by a fraction of a pixel.
+      for (let pass = 0; pass < 4; pass++) {
+        const widths = pageLines.map(spanWidth)
+        if (widths.every(w => w <= available)) break
+        widths.forEach((w,i) => {
+          if (w <= available) return
+          sizes[i].size *= (available - 1) / w
+          pageLines[i].style.fontSize = sizes[i].size + 'px'
+        })
+      }
+      pageLines.forEach((line,i) => {
+        if (!sizes[i].short) line.style.justifyContent = 'space-between'
+      })
       for (const line of pageLines) {
         line.removeAttribute('data-comparison-band')
         const bounds = line.getBoundingClientRect()
@@ -154,16 +178,18 @@ export default function MushafPage({ meta, page, pageData, fontSize, selection, 
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
     document.fonts.ready.then(measure)
-    return () => { live = false; observer.disconnect() }
-  }, [analysisSelection, comparisonRange, pageData, fontSize, page])
+    document.fonts.addEventListener("loadingdone", measure)
+    return () => { live = false; observer.disconnect(); document.fonts.removeEventListener("loadingdone", measure) }
+  }, [analysisSelection, comparisonRange, pageData, preview, page])
 
   const n = lineNums.length
 
   return (
     <div
       ref={frameRef} data-quran-copy-surface
-      className="font-quran relative h-full w-full flex flex-col justify-between px-3 py-2 sm:px-6 sm:py-3"
-      style={{ fontSize, lineHeight: 1.75, color: 'var(--ink)' }}
+      className="font-quran mushaf-typeset relative w-full"
+      data-opening={page <= 2 || undefined}
+      style={{ lineHeight: 1.75, color: 'var(--ink)' }}
       dir="rtl"
     >
       {tickIdx.map(idx => (
@@ -180,16 +206,17 @@ export default function MushafPage({ meta, page, pageData, fontSize, selection, 
         if (items.length === 1 && items[0].kind === 'bism')
           return <Bismillah key={ln} />
         return (
-          <div key={ln} className="mushaf-line">
+          <div key={ln} data-line={ln} className="mushaf-line">
             {items.map((it, i) => {
               if (it.kind === 'marker') {
                 const preceding = items.slice(0, i).reverse().find(item => item.kind === 'word')
                 const comparisonMark = preceding?.kind === 'word' && comparisonRange?.s === preceding.s ? comparisonSide(it.n, comparisonRange) : undefined
                 const analysisMarker = preceding?.kind === 'word' && analysisRangeContains(analysisSelection, preceding.s, preceding.a)
                 const kind = preceding?.kind === 'word' ? sujudKind(preceding.s, it.n) : null
-                return <span key={i} data-analysis-marker={analysisMarker?'true':undefined} data-comparison-side={comparisonMark} data-comparison-range={comparisonMark === 'source' ? 'true' : undefined}>{kind&&<SujudMark kind={kind}/>}<AyahMarker n={it.n} /></span>
+                return <span key={i} data-analysis-marker={analysisMarker?'true':undefined} data-comparison-side={comparisonMark} data-comparison-range={comparisonMark === 'source' ? 'true' : undefined}>{kind&&<SujudMark kind={kind}/>}<AyahMarker n={it.n} ornate /></span>
               }
               if (it.kind !== 'word') return null
+              if (preview) return <span key={i}><QuranText text={displayWordText(it)} /></span>
               const isFlash = flash && flash.s === it.s && flash.a === it.a && flash.pos === it.pos
               const activeSelection = isAnalysisRange(analysisSelection) ? null : analysisSelection?.tab === 'word' ? analysisSelection : selection
               const isSelected = activeSelection?.s === it.s && activeSelection.a === it.a && activeSelection.pos === it.pos

@@ -18,10 +18,10 @@ export function installNativeOffline() {
     return remote
   }) as typeof window.fetch
 }
-export async function downloadNativeOffline(groups: string[], progress?: (done: number, total: number) => void) {
+export async function downloadNativeOffline(groups: string[], progress?: (done: number, total: number) => void, signal?: AbortSignal) {
   installNativeOffline()
   const request = original || fetch
-  const response = await request(ORIGIN + '/offline-manifest.json', { cache: 'no-store' })
+  const response = await request(ORIGIN + '/offline-manifest.json', { signal, cache: 'no-store' })
   if (!response.ok) throw new Error('manifest')
   const manifest = await response.json()
   const cache = await caches.open(CACHE)
@@ -29,6 +29,7 @@ export async function downloadNativeOffline(groups: string[], progress?: (done: 
   let cursor = 0, done = 0
   const results = await Promise.allSettled(Array.from({ length: 6 }, async () => {
     while (cursor < files.length) {
+      signal?.throwIfAborted()
       const file = files[cursor++]
       const url = new URL(file.url, window.location.origin).href
       const saved = await cache.match(url)
@@ -36,14 +37,14 @@ export async function downloadNativeOffline(groups: string[], progress?: (done: 
         // Compare the bundled file before downloading data already in the APK.
         let result: Response | undefined
         try {
-          const local = await request(url)
+          const local = saved ?? await request(url, { signal })
           if (local.ok) {
             const bytes = await local.clone().arrayBuffer()
             const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('')
             if (digest === file.sha256) result = local
           }
         } catch {}
-        result ??= await request(ORIGIN + encodeURI(file.url), { cache: 'no-store' })
+        result ??= await request(ORIGIN + encodeURI(file.url), { signal, cache: 'no-store' })
         if (!result.ok) throw new Error('download')
         const bytes = await result.arrayBuffer()
         const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('')
@@ -55,6 +56,7 @@ export async function downloadNativeOffline(groups: string[], progress?: (done: 
       progress?.(++done, files.length)
     }
   }))
-  if (results.some(result => result.status === 'rejected')) throw new Error('download')
+  const failure = results.find(result => result.status === 'rejected')
+  if (failure) throw failure.reason
 }
 installNativeOffline()

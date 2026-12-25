@@ -74,7 +74,7 @@ self.addEventListener('fetch', event => {
   const navigation = request.mode === 'navigate'
   const staticAsset = url.pathname.startsWith('/_next/static/')
   const font = /^\/(?:data\/)?fonts\//.test(url.pathname)
-  const asset = staticAsset || font || ['/data/', '/icons/', '/images/', '/about/'].some(prefix => url.pathname.startsWith(prefix))
+  const asset = url.pathname === '/offline-manifest.json' || staticAsset || font || ['/data/', '/icons/', '/images/', '/about/'].some(prefix => url.pathname.startsWith(prefix))
   if (navigation) {
     const alias = url.pathname.match(/^\/s=(\d+)\/?$/)
     if (alias) {
@@ -150,11 +150,17 @@ let syncing = Promise.resolve()
 self.addEventListener('message', event => {
   if (event.data?.type !== 'DOWNLOAD_PACKS') return
   const port = event.ports[0]
+  let paused = false
+  if (port) port.onmessage = ({ data }) => { if (data?.pause) paused = true }
   const task = syncing.then(async () => {
+    if (paused) throw new Error('paused')
     const response = await fetch('/offline-manifest.json', { cache: 'no-store', signal: AbortSignal.timeout(30000) })
     if (!response.ok) throw new Error('manifest')
     const manifest = await response.json()
     const cache = await caches.open(PACKS)
+    const visited = await caches.open(CACHE)
+    // The automatic first sync may precede the first visit to Downloads.
+    await visited.put('/offline-manifest.json', Response.json(manifest)).catch(() => {})
     const files = event.data.groups.flatMap(group => {
       if (group === 'reading') return manifest.groups.core.filter(isReadingFile)
       return manifest.groups[group] || []
@@ -162,27 +168,31 @@ self.addEventListener('message', event => {
     files.sort((a, b) => Number(isReadingFile(b)) - Number(isReadingFile(a)))
     let done = 0, cursor = 0
     const results = await Promise.allSettled(Array.from({ length: 6 }, async () => {
-      while (cursor < files.length) {
+      while (!paused && cursor < files.length) {
         const file = files[cursor++]
         const url = new URL(file.url, self.location.origin).href
         const saved = await cache.match(url)
         if (saved?.headers.get('x-content-sha256') !== file.sha256) {
-          const result = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(60000) })
+          const local = saved || await visited.match(url)
+          const result = local?.ok && await digest(await local.clone().arrayBuffer()) === file.sha256
+            ? local : await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(60000) })
           if (!result.ok) throw new Error('download')
           const bytes = await result.arrayBuffer()
-          const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('')
-          if (digest !== file.sha256) throw new Error('integrity')
+          const hash = await digest(bytes)
+          if (hash !== file.sha256) throw new Error('integrity')
           const headers = new Headers(result.headers)
           headers.delete('content-encoding'); headers.delete('content-length')
-          headers.set('x-content-sha256', digest)
+          headers.set('x-content-sha256', hash)
           await cache.put(url, new Response(bytes, { headers }))
         }
         port?.postMessage({ done: ++done, total: files.length })
       }
     }))
-    if (results.some(result => result.status === 'rejected')) throw new Error('download')
+    if (paused) throw new Error('paused')
+    const failure = results.find(result => result.status === 'rejected')
+    if (failure) throw failure.reason
     port?.postMessage({ complete: true, total: files.length })
-  }).catch(() => port?.postMessage({ error: 'download' }))
+  }).catch(error => port?.postMessage({ error: error?.name === 'QuotaExceededError' ? 'quota' : 'download' }))
   syncing = task
   event.waitUntil(task)
 })

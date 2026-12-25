@@ -159,7 +159,7 @@ export default function Home() {
   const { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, writeReadingVerse, prepareQuickVisit } = route
   const scale = presentation.scaleFor(mode)
   const { setScaleFor } = presentation
-  const setScale = useCallback((value: React.SetStateAction<number>) => setScaleFor(mode, value), [mode, setScaleFor])
+  const setScale = useCallback((value: React.SetStateAction<number>) => mode === 'flow' && setScaleFor(mode, value), [mode, setScaleFor])
   /**
    * QuranSearch's close control: the panel owns its own open flag, but only the
    * route hook knows how to unwind the search URL it wrote.
@@ -819,7 +819,7 @@ export default function Home() {
             </div>
           ) : mode === 'mushaf' ? (
             <ContinuousMushaf meta={meta} page={page} navigationRevision={mushafNavigationRevision}
-              onPageChange={setPage} onContentReady={onMushafContentReady} showTrans={showTrans} translator={translator} scale={scale}
+              onPageChange={setPage} onContentReady={onMushafContentReady} showTrans={showTrans} translator={translator}
               selection={sel ? analysisSelection ?? sel : null}
               highlightRoot={sel ? (analysisSelection?.tab === 'root' ? analysisSelection.root : null) : comparisonRoot}
               analysisSelection={sel ? analysisSelection : audioVerse ? {...audioVerse,tab:'verse',pos:1,root:null,text:''} : null} comparisonRange={comparisonRange}
@@ -918,7 +918,7 @@ export default function Home() {
           onScale={setScale}
         />
       )}
-      {settingsOpen && <SettingsScreen meta={meta} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsScreen showTranslation={showTrans} onTranslation={setShowTrans} meta={meta} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onClose={() => setSettingsOpen(false)} />}
 
       {showComparison && (
         <RangeComparison key={`${comparisonSurah}:${comparison.entryRevision}`} surahN={comparisonSurah} meta={meta}

@@ -67,6 +67,7 @@ test('reading prefetch verifies Quran files first and reuses them during the ful
     await Promise.all(tasks)
   }
   await download('reading')
+  expect(await entries.get('/offline-manifest.json')?.clone().json()).toEqual({groups:{core}})
   expect(requests).toEqual(reading)
   for (const file of core.slice(1)) {
     expect(entries.get(origin + file.url)?.headers.get('x-content-sha256')).toBe(file.sha256)

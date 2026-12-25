@@ -18,20 +18,32 @@ settings placement.
 
 ## Font calibration and mode memory
 
-Both surfaces use `readerFontSize` (22px at 100%). Mushaf never silently fits
-the font downward: fixed source lines expand their page's width and the local
-RTL horizontal scroll container exposes the full line. Vertical virtualization
-and source line grouping remain unchanged; the application itself does not
-overflow horizontally.
+Continuous reading uses `readerFontSize` (22px at 100%). The range, buttons,
+pinch and Ctrl/wheel adjust flow only. `useReaderPresentation` preserves
+`mushaf.scales.v1` and the legacy `mushaf.scale` fallback. The old mushaf
+scale remains stored but does not control fixed lines. Both settings and
+the toolbar display the same automatic sizing notice in mushaf mode.
 
-`useReaderPresentation` owns independent scales under the append-only
-`mushaf.scales.v1` key (`{mushaf, flow}`). Missing values migrate from the existing
-`mushaf.scale`; that legacy key retains the last edited value for compatibility.
-Changing mode selects its remembered value without overwriting the other one.
-Slider, settings buttons, pinch and Ctrl/wheel all update the active mode.
-Persistence happens after the edit, without a delayed write that could outlive
-a quick mode change. `reader-font-memory.spec.cjs` checks rendered pixel sizes,
-mode round trips, reload, and local horizontal overflow at large font sizes.
+`MushafPage` keeps source lines and measures unshrinkable runs in the DOM,
+including verse markers. `mushaf-type.ts` uses the median fitted size as
+the page reference. Ordinary lines share both margins. When needed, the
+renderer adjusts the font size proportionally to keep spaces close to
+0.11–0.34 em. It does not distort letterforms. The opening spread and
+short endings stay centered. Equal-height rows distribute spare vertical
+space within the ruled frame. The fit runs again on width
+and font changes before calculating comparison and analysis rectangles.
+Height can grow. With translation enabled, translations follow each page
+so the Arabic line map stays intact. The virtual reader records the visible
+line during scrolling for restoration when the window changes size.
+`mushaf-render.spec.cjs` compares the actual reading viewport with content
+bounds, including rotation. `reader-font-memory.spec.cjs` checks flow recall.
+
+The Reading tab uses `ReadingPreview` with 94:6 or lines 13–15 of page 596.
+`ReaderDisplayControls` shares mode, size, theme and translation with the eye
+menu. Only settings adds the wake-lock control and expandable color editor.
+The editor operates on the resolved paper or night palette and warns below
+4.5:1 contrast for body text on the page, sheet or highlights. Language
+and calendar settings retain their existing preference owners.
 
 ## Responsive reader layout
 

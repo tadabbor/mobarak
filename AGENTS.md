@@ -164,9 +164,14 @@ add a second instance without discussing it first.
   `tests/e2e/reader-settings.spec.cjs`.
 - Font calibration is shared through `readerFontSize` in `reader-settings.ts`.
   `useReaderPresentation` owns per-mode scales in `mushaf.scales.v1`, seeded from
-  the legacy `mushaf.scale` without renaming it. Fixed mushaf lines pan inside
-  their page when needed rather than shrinking the selected font silently.
+  the legacy `mushaf.scale` without renaming it. Only flow accepts scale changes.
+  MushafPage fits source lines to usable width after font loading and resizing.
+  Keep the original line grouping and do not widen the page or stretch glyphs.
   See `docs/reader-display.md` and `tests/e2e/reader-font-memory.spec.cjs`.
+- Download inventory and search belong to `src/lib/download-library.ts`.
+  `DownloadsManager` uses `useDownloadQueue` for serialized jobs and
+  `OfflineSettings.downloadOffline` for worker/native pack transfers.
+  See `docs/offline-data.md` and `tests/e2e/download-library.spec.cjs`.
 - `src/lib/study-anchors.ts`: `anchorOptions(kind, surah, source, personal)` —
   the single place that decides which entity a study note can be anchored to
   (verse, root, lemma, form, or context). It was inline in `StudyNotebook.tsx`

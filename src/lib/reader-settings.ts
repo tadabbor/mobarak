@@ -11,7 +11,7 @@
 import { isTranslator, type Translator } from './translations'
 import type { ReadingMode } from './verse-link'
 
-/** Shared physical font calibration; mode controls wrapping, not glyph size. */
+/** Continuous reading calibration. Fixed mushaf lines measure their own width. */
 export const READER_BASE_FONT_SIZE = 22
 export const readerFontSize = (scale: number) => READER_BASE_FONT_SIZE * scale
 export type ReaderScales = Record<ReadingMode, number>

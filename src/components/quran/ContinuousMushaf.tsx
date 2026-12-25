@@ -4,8 +4,8 @@ import {t} from '@/lib/i18n'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { loadSurah, loadTrans, toFa, type Meta, type SurahData, type Translations, type Translator } from '@/lib/quran'
 import MushafPage from './MushafPage'
-import FlowPage from './FlowPage'
-import { readerFontSize } from '@/lib/reader-settings'
+import { translationDirection, translationLanguage } from '@/lib/translations'
+
 
 type ReadingProps = Pick<ComponentProps<typeof MushafPage>, 'selection' | 'highlightRoot' | 'analysisSelection' | 'comparisonRange' | 'comparisonRoots' | 'mutedComparisonRoots' | 'flash' | 'onWordTap' | 'onOpenSurahs'>
 type Bundle = { data: Map<number, SurahData>; translations: Map<number, Translations> }
@@ -13,8 +13,8 @@ const bundles = new Map<string, Bundle>()
 const totalPages = 604
 const PAGE_GAP = 12
 
-function PageContent({ meta, page, showTrans, translator, fontSize, flowFont, pageHeight, onReady, onMeasure, ...reading }: ReadingProps & {
-  meta: Meta; page: number; showTrans: boolean; translator: Translator; fontSize: number; flowFont: number; pageHeight: number
+function PageContent({ meta, page, showTrans, translator, pageHeight, onReady, onMeasure, ...reading }: ReadingProps & {
+  meta: Meta; page: number; showTrans: boolean; translator: Translator; pageHeight: number
   onReady: () => void; onMeasure: (page: number, height: number) => void
 }) {
   const key = `${page}:${showTrans}:${translator}`
@@ -55,15 +55,13 @@ function PageContent({ meta, page, showTrans, translator, fontSize, flowFont, pa
     {!bundle ? <div className="flex items-center justify-center" style={{ minHeight: pageHeight }}>
       {error ? <button className="chip" onClick={() => setRetry(n => n + 1)}>{t("ui.34bee90de8")}</button>
         : <p className="text-xs" role="status" style={{ color: 'var(--ink-faint)' }}>{t("ui.d588c14502")}{' '}{toFa(page)}…</p>}
-    </div> : showTrans ? <div className="px-3 py-4" style={{ minHeight: pageHeight }}>
-      {meta.pages[page - 1].map(seg => {
-        const data = bundle.data.get(seg.s)!
-        return <FlowPage key={seg.s} sm={{ ...meta.surahs[seg.s - 1], b: seg.f === 1 && meta.surahs[seg.s - 1].b }}
-          surah={{ ...data, v: data.v.filter(v => v.n >= seg.f && v.n <= seg.t) }} trans={bundle.translations.get(seg.s) ?? null}
-          showTrans translator={translator} fontSize={flowFont} {...reading} />
-      })}
-    </div> : <div className="mushaf-page-pan nice-scroll" dir="rtl" style={{ minHeight: pageHeight }}>
-      <MushafPage meta={meta} page={page} pageData={bundle.data} fontSize={fontSize} {...reading} />
+    </div> : <div className="mushaf-page-pan" dir="rtl" style={{ minHeight: pageHeight }}>
+      <MushafPage meta={meta} page={page} pageData={bundle.data} {...reading} />
+      {showTrans && <div className="px-4 py-3 leading-8" dir={translationDirection(translator)} lang={translationLanguage(translator)}>
+        {meta.pages[page - 1].map(seg => bundle.data.get(seg.s)!.v.filter(v => v.n >= seg.f && v.n <= seg.t).map(v =>
+          <span key={v.n} data-translation-surah={seg.s} data-translation-verse={v.n}>{toFa(v.n)} {bundle.translations.get(seg.s)?.[String(v.n)]?.[translator] || t('translation.unavailable')}{' '}</span>
+        ))}
+      </div>}
     </div>}
     <div className="mushaf-page-divider" aria-label={t("ui.562b3acae1",{p0:(toFa(page))})}>
       <span>{t("ui.d2ef137028")}{' '}{toFa(page)}</span>
@@ -72,9 +70,9 @@ function PageContent({ meta, page, showTrans, translator, fontSize, flowFont, pa
 }
 
 /** Keep cheap page placeholders, mounting Quran text only near the viewport. */
-export default function ContinuousMushaf({ meta, page, navigationRevision, onPageChange, onContentReady, showTrans, translator, scale, ...reading }: ReadingProps & {
+export default function ContinuousMushaf({ meta, page, navigationRevision, onPageChange, onContentReady, showTrans, translator, ...reading }: ReadingProps & {
   meta: Meta; page: number; navigationRevision: number; onPageChange: (page: number) => void; onContentReady: () => void
-  showTrans: boolean; translator: Translator; scale: number
+  showTrans: boolean; translator: Translator
 }) {
   const scroll = useRef<HTMLDivElement>(null)
   const sections = useRef(new Map<number, HTMLElement>())
@@ -85,10 +83,12 @@ export default function ContinuousMushaf({ meta, page, navigationRevision, onPag
   const [size, setSize] = useState({ w: 360, h: 700 })
   const [range, setRange] = useState({ from: Math.max(1, page - 2), to: Math.min(totalPages, page + 2) })
   const frame = useRef(0)
+  const anchor = useRef<{ page: number; line: string; top: number } | null>(null)
+  const lastNavigation = useRef(navigationRevision)
+  const committedSize = useRef(size)
   const report = useRef(onPageChange)
   report.current = onPageChange
-  const fontSize = readerFontSize(scale)
-  const pageHeight = Math.ceil(Math.max(size.h - 44, fontSize * 29))
+  const pageHeight = Math.ceil(Math.max(size.h - 44, Math.min(size.w, 640) * 1.35))
   const rowHeight = pageHeight + 44 + PAGE_GAP
   const findPage = useCallback((y: number) => {
     let low = 1, high = totalPages
@@ -102,11 +102,19 @@ export default function ContinuousMushaf({ meta, page, navigationRevision, onPag
   const update = useCallback(() => {
     if (!scroll.current) return
     const el = scroll.current
+    // A scroll event can arrive between viewport resize and React committing
+    // the new placeholder heights. Keep the last stable line until both agree.
+    if (el.clientWidth !== committedSize.current.w || el.clientHeight !== committedSize.current.h) return
     const first = findPage(el.scrollTop)
     const last = findPage(el.scrollTop + el.clientHeight)
     const next = { from: Math.max(1, first - 2), to: Math.min(totalPages, last + 2) }
     setRange(old => old.from === next.from && old.to === next.to ? old : next)
     const active = findPage(el.scrollTop + Math.min(120, el.clientHeight * .2))
+    const top = el.getBoundingClientRect().top
+    const lines = sections.current.get(active)?.querySelectorAll<HTMLElement>('.mushaf-line')
+    const visible = lines && [...lines].find(line => line.getBoundingClientRect().bottom > top + 2)
+    anchor.current = visible && visible.getBoundingClientRect().top < top + el.clientHeight
+      ? { page: active, line: visible.dataset.line!, top: visible.getBoundingClientRect().top - top } : null
     if (active !== current.current) { current.current = active; report.current(active) }
   }, [findPage])
   const schedule = useCallback(() => {
@@ -130,9 +138,29 @@ export default function ContinuousMushaf({ meta, page, navigationRevision, onPag
     const p = requested.current
     current.current = p
     setRange({ from: Math.max(1, p - 2), to: Math.min(totalPages, p + 2) })
-    scroll.current?.scrollTo({ top: sections.current.get(p)?.offsetTop ?? 0, behavior: 'instant' })
+    const el = scroll.current
+    const section = sections.current.get(p)
+    const saved = lastNavigation.current === navigationRevision ? anchor.current : null
+    lastNavigation.current = navigationRevision
+    const line = saved?.page === p && section?.querySelector<HTMLElement>(`[data-line="${saved.line}"]`)
+    if (el && line && saved) {
+      // The font fit and browser scroll anchoring may settle after this
+      // layout effect. Correct their residual displacement on the next frame.
+      const align = () => {
+        if (line.isConnected) el.scrollTop += line.getBoundingClientRect().top - el.getBoundingClientRect().top - saved.top
+      }
+      align()
+      const restore = requestAnimationFrame(() => {
+        align()
+        committedSize.current = size
+        schedule()
+      })
+      return () => cancelAnimationFrame(restore)
+    }
+    committedSize.current = size
+    el?.scrollTo({ top: section?.offsetTop ?? 0, behavior: 'instant' })
     schedule()
-  }, [navigationRevision, rowHeight, showTrans, schedule])
+  }, [navigationRevision, size, showTrans, schedule])
 
   return <div ref={scroll} data-reading-scroll data-continuous-mushaf className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden nice-scroll"
     onScroll={schedule} style={{ overscrollBehaviorY: 'contain' }}>
@@ -142,7 +170,7 @@ export default function ContinuousMushaf({ meta, page, navigationRevision, onPag
         data-mushaf-page={p} aria-label={t("ui.f9119fddb7",{p0:(toFa(p))})} className="relative w-full max-w-[640px] mx-auto"
         style={{ minHeight: visible ? rowHeight : heights.current.get(p) ?? rowHeight, paddingBottom: PAGE_GAP }}>
         {visible && <PageContent key={`${p}:${showTrans}`} meta={meta} page={p} showTrans={showTrans} translator={translator}
-          fontSize={fontSize} flowFont={fontSize} pageHeight={pageHeight} onReady={onContentReady} onMeasure={measure} {...reading} />}
+          pageHeight={pageHeight} onReady={onContentReady} onMeasure={measure} {...reading} />}
       </section>
     })}
   </div>

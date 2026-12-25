@@ -55,3 +55,18 @@ export function appearanceCss(value: Appearance): string {
     return `${selector}{${Object.entries(paletteVariables({ highlight: DEFAULT_PALETTES[theme].highlight, selected: DEFAULT_PALETTES[theme].selected, ...value[theme] })).map(([key, color]) => `${key}:${color}`).join(';')}}`
   }).join('\n')
 }
+
+export function lowContrast(palette: Palette) {
+  function luminance(hex: string) {
+    const [r, g, b] = [1, 3, 5].map(i => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4
+    })
+    return .2126 * r + .7152 * g + .0722 * b
+  }
+  const text = luminance(palette.text)
+  return [palette.background, palette.surface, palette.highlight, palette.selected].some(color => {
+    const bg = luminance(color)
+    return (Math.max(text, bg) + .05) / (Math.min(text, bg) + .05) < 4.5
+  })
+}

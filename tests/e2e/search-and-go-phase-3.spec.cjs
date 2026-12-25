@@ -720,7 +720,7 @@ test('navigation starts in a side panel and expands the same search field on foc
   const settings=page.locator('.settings-screen');
   await expect(settings).toBeVisible();
   await expect(settings.getByRole('button',{name:'آموزش',exact:true})).toHaveCount(0);
-  await settings.getByRole('button',{name:'زبان رابط و ترجمه'}).click();
+  await settings.getByRole('button',{name:'زبان و تقویم'}).click();
   await expect(settings.locator('.copy-format-settings,.settings-guide')).toHaveCount(0);
 
 });

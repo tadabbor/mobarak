@@ -52,7 +52,9 @@ test("split a verse and format the new paragraph", async ({ page }) => {
   const editor = page.locator(".study-paper .tiptap");
   await editor.click();
   await editor.locator(".verse-word").nth(1).click();
+  for(const title of ["عنوان فصل","عنوان بخش"])await expect(page.getByTitle(title,{exact:true})).toBeDisabled();
   await page.keyboard.press("Enter");
+  for(const title of ["عنوان فصل","عنوان بخش"])await expect(page.getByTitle(title,{exact:true})).toBeDisabled();
   await page.getByTitle("فهرست نشانه‌دار").click();
   await expect(editor.locator("ul li .ayah-marker").first()).toHaveText("١");
   await page.getByTitle("فهرست شماره‌دار").click();
@@ -114,12 +116,12 @@ test("reader typography and jump by number or phrase", async ({ page }) => {
   await expect(hit).toHaveAttribute("data-ayah", "2");
   await expect(hit).toBeInViewport();
 });
-test("pinch controls text size and bottom toolbar heading acts at the tapped word", async ({
+test("pinch controls text size and bottom toolbar heading acts at the tapped verse boundary", async ({
   page,
 }) => {
   await page.goto("/study/taha?s=1");
   const paper = page.locator(".study-paper");
-  const word = paper.locator(".verse-word").nth(5);
+  const word = paper.locator('.verse-word[data-ayah="2"] .quran-word').first();
   await word.click();
   await page
     .locator(".study-actions-row")
@@ -236,7 +238,7 @@ test("Persian list markers and chapter-first outline survive folding and reload"
 }) => {
   await page.goto("/study/taha?s=1");
   const editor = page.locator(".study-paper .tiptap");
-  await editor.locator(".verse-word").nth(1).click();
+  await editor.locator(".ayah-marker").first().click();
   for (const label of [
     "عنوان فصل",
     "عنوان بخش",
@@ -269,7 +271,7 @@ test("Persian list markers and chapter-first outline survive folding and reload"
 test("heading commands convert the entire personal line and the index keeps file actions", async ({page}) => {
   await page.goto("/study/taha?s=1");
   const editor = page.locator(".study-paper .tiptap");
-  await editor.locator(".verse-word").nth(2).click();
+  await editor.locator(".ayah-marker").first().click();
   await page.getByTitle("عنوان فصل").click();
   await page.keyboard.insertText("متن کامل عنوان");
   await page.keyboard.press("ArrowRight");
@@ -395,6 +397,31 @@ test("verse notes survive reload and tint leaves the final space clear",async({p
   await page.reload();
   await expect(editor.locator("[data-annotation]")).toHaveCount(1);
   await expect(editor.locator("[data-annotation-start]")).toHaveCount((await verse.count())-1);
+  const underline=page.locator(".study-note-lines i");
+  // A note has one unbroken underline per visual line, including justified
+  // gaps but excluding the whitespace after the last word.
+  const checkLines=async()=>{
+    const boxes=await verse.evaluateAll(tokens=>{
+      const lines=[];
+      for(const token of tokens){
+        const r=token.getBoundingClientRect();
+        let previous=lines[lines.length-1];
+        if(!previous || Math.abs(previous.top-r.top)>3)lines.push({top:r.top,left:r.left,right:r.right});
+        else { previous.left=Math.min(previous.left,r.left);previous.right=Math.max(previous.right,r.right); }
+      }
+      return lines;
+    });
+    await expect(underline).toHaveCount(boxes.length);
+    await expect.poll(async()=>underline.evaluateAll((lines,expected)=>lines.length===expected.length &&
+      lines.every((line,i)=>{
+        const rect=line.getBoundingClientRect();
+        return Math.abs(rect.left-expected[i].left)<1 && Math.abs(rect.right-expected[i].right)<1;
+      }),boxes)).toBe(true);
+  };
+  await checkLines();
+  await page.setViewportSize({width:320,height:740});
+  await page.evaluate(()=>document.fonts.ready.then(()=>true));
+  await checkLines();
   await verse.last().click();
   await expect(draft.locator("textarea")).toHaveValue("شرح آیه");
   await draft.getByTitle("رنگ نشانه").click();
@@ -405,12 +432,13 @@ test("verse notes survive reload and tint leaves the final space clear",async({p
   await expect(editor.locator('[data-tint="mint"] .verse-word').last()).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
   await draft.getByTitle("حذف",{exact:true}).click();
   await expect(editor.locator("[data-annotation],[data-annotation-start]")).toHaveCount(0);
+  await expect(underline).toHaveCount(0);
 });
 
 test("heading buttons toggle off and the fold chevron follows expansion",async({page})=>{
   await page.goto("/study?s=1");
   const editor=page.locator(".study-paper .tiptap");
-  await editor.locator(".verse-word").nth(2).click();
+  await editor.locator(".ayah-marker").first().click();
   await tool(page,"عنوان فصل");
   await page.keyboard.insertText("عنوان آزمایشی");
   const toggle=editor.locator(".fold-toggle").first();
@@ -446,7 +474,7 @@ test("heading buttons toggle off and the fold chevron follows expansion",async({
 test("a backward list selection touching the previous paragraph leaves that paragraph alone",async({page})=>{
   await page.goto("/study?s=1");
   const editor=page.locator(".study-paper .tiptap");
-  await editor.locator(".verse-word").nth(1).click();
+  await editor.locator(".ayah-marker").first().click();
   await tool(page,"عنوان فصل");
   for(const value of ["عنوان","اول","دوم"]){
     await page.keyboard.insertText(value);

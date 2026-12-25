@@ -29,6 +29,7 @@ import {modifiedKey} from "@/lib/study-transfer";
 import type { Meta, SurahData } from "@/lib/quran";
 import "./study-paper.css";
 import StudyOverlay from "./StudyOverlay";
+import {StudyNoteLines} from "./StudySelection";
 import type { ReaderSearchState } from "./ReaderSearchHighlights";
 import { readStored, writeStored } from "@/lib/reader-storage";
 import {
@@ -36,7 +37,7 @@ import {
   initialReaderScales,
   readerFontSize,
 } from "@/lib/reader-settings";
-import { structure, intact, insertBlock, toggleStudyList } from "./study-structure";
+import { structure, intact, insertBlock, toggleStudyList, canPlaceHeading } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
   if (editor.isActive("listItem")) {
@@ -143,15 +144,16 @@ export default function StudyPaper({
   const [focus,setFocus] = useState(false);
   const [more,setMore]=useState(false);
   const [slots,setSlots]=useState(7);
-  const [tools,setTools]=useState({undo:false,redo:false,heading:0,ordered:false,bold:false,bullet:false});
+  const [tools,setTools]=useState({undo:false,redo:false,heading:0,allowHeading:false,ordered:false,bold:false,bullet:false});
   useEffect(()=>{
     if(!activeEditor || activeEditor.isDestroyed)return;
     const update=()=>{
       const next={undo:activeEditor.can().undo(),redo:activeEditor.can().redo(),
+        allowHeading:canPlaceHeading(activeEditor.state),
         heading:Number(activeEditor.getAttributes("heading").level??0),
         ordered:activeEditor.isActive("orderedList"),bullet:activeEditor.isActive("bulletList"),
         bold:activeEditor.isActive("bold")};
-      setTools(old=>old.heading===next.heading && old.undo===next.undo && old.redo===next.redo && old.ordered===next.ordered &&
+      setTools(old=>old.allowHeading===next.allowHeading && old.heading===next.heading && old.undo===next.undo && old.redo===next.redo && old.ordered===next.ordered &&
         old.bold===next.bold && old.bullet===next.bullet?old:next);
     };
     update();
@@ -408,7 +410,8 @@ export default function StudyPaper({
     return <button key={name} type="button"
       title={st(name)} aria-label={st(name)}
       aria-pressed={name==="chapter"?tools.heading===1:name==="section"?tools.heading===2:name==="bold"||name==="ordered"||name==="bullet"?tools[name]:undefined}
-      disabled={(name==="undo"||name==="redo") && !tools[name]}
+      disabled={(name==="chapter" || name==="section") ? !tools.allowHeading :
+        (name==="undo"||name==="redo") && !tools[name]}
       onPointerDown={event=>event.preventDefault()}
       onMouseDown={event=>event.preventDefault()}
       onClick={()=>{
@@ -439,6 +442,7 @@ export default function StudyPaper({
         </span>
       </>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
+        {!hide && <StudyNoteLines editor={activeEditor}/>}
         {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
           indexActions={close=><>
             {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go} onPick={close}/>}

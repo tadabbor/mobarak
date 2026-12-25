@@ -3,8 +3,9 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
-  version:'0.8.2',date:'2026-12-25',title:'ویرایش عنوان‌ها در دفتر مطالعه',changeKinds:['fix','improvement'],changes:[
-    'اگر بین آیات عنوانی اضافه کردید و هنوز خالی است، با زدن دوبارهٔ همان دکمه، آیات به چیدمان قبلی برمی‌گردند. متن عنوان‌های نوشته‌شده حفظ می‌شود.',
+  version:'0.8.2',date:'2026-12-25',title:'یادداشت‌ها و عنوان‌های دفتر مطالعه',changeKinds:['fix','fix','improvement'],changes:[
+    'زیر عبارت یادداشت‌دار در هر سطر یک خط پیوسته می‌بینید. با زدن روی هر واژهٔ آن، همان یادداشت باز می‌شود.',
+    'عنوان‌ها را فقط در مرز آیات می‌توانید بگذارید. اگر بین آیات عنوانی اضافه کردید و هنوز خالی است، با زدن دوبارهٔ همان دکمه، آیات به چیدمان قبلی برمی‌گردند. متن عنوان‌های نوشته‌شده حفظ می‌شود.',
     'فلش باز و بسته کردن هر بخش با وسط عنوان تراز می‌شود، حتی وقتی عنوان چند خط دارد.',
   ],
 },{

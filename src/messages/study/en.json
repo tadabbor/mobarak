@@ -145,7 +145,7 @@
   "noOutline": "Add headings with H1 and H2.",
   "foldAll": "Collapse all",
   "unfoldAll": "Expand all",
-  "helpHeading": "Use H1 for chapters and H2 for sections.",
+  "helpHeading": "At the start of a surah or between verses, use H1 for chapters and H2 for sections.",
   "pickVerse": "Select verse {n}",
   "listOptions": "Numbering",
   "moveTools": "Move toolbar",

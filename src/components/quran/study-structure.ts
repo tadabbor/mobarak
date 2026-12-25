@@ -5,7 +5,7 @@ import { displayWordText } from "@/lib/word-parts";
 
 import type { studyDocument } from "@/lib/study-document";
 import { Extension, Mark, Node, type Editor } from "@tiptap/core";
-import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import type { Node as DocNode } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { studyDigits, studyT as st } from "@/lib/study-messages";
@@ -52,7 +52,24 @@ export function numberedItems(doc: DocNode) {
   return values;
 }
 
+const headingBoundary=new PluginKey<boolean>("studyHeadingBoundary");
+export const canPlaceHeading=(state:EditorState)=>headingBoundary.getState(state)===true;
+
 export function structure(words: ReturnType<typeof studyDocument>["words"]) {
+  // Enter and list commands can split a verse across blocks. Use the
+  // immutable word sequence rather than paragraph starts for headings.
+  function boundary(state:EditorState){
+    const {$from}=state.selection;
+    if($from.parent.type.name==="heading")return true;
+    const previous=$from.nodeBefore, next=$from.nodeAfter;
+    if(previous?.type.name==="verseWord")return !words[previous.attrs.index]?.word;
+    if(next?.type.name==="verseWord")return !words[next.attrs.index-1]?.word;
+    let allowed=true;
+    state.doc.nodesBetween(0,$from.pos,node=>{
+      if(node.type.name==="verseWord")allowed=!words[node.attrs.index]?.word;
+    });
+    return allowed;
+  }
   const word = Node.create({
     name: "verseWord",
     inline: true,
@@ -132,9 +149,23 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
       },
     ],
     addProseMirrorPlugins: () => [
-      new Plugin({
-        filterTransaction: (tr) =>
-          !tr.docChanged || intact(tr.doc, words.length),
+      new Plugin<boolean>({
+        key:headingBoundary,
+        state:{
+          init:(_,state)=>boundary(state),
+          apply:(tr,value,_,state)=>tr.docChanged || tr.selectionSet ? boundary(state) : value,
+        },
+        filterTransaction: (tr,state) => {
+          if(!tr.docChanged)return true;
+          if(!canPlaceHeading(state) && state.selection.$from.depth){
+            // Also cover native heading shortcuts on a personal paragraph
+            // placed inside a verse. Keep existing legacy headings editable.
+            const pos=state.selection.$from.before(1);
+            if(pos<tr.doc.content.size && tr.doc.nodeAt(pos)?.type.name==="heading" && state.doc.nodeAt(pos)?.type.name!=="heading")
+              return false;
+          }
+          return intact(tr.doc, words.length);
+        },
         props: {
           decorations(state) {
             const parentBlock=state.selection.$from.parent;
@@ -306,7 +337,7 @@ export function toggleStudyList(editor:Editor,ordered:boolean) {
 export function insertBlock(editor: Editor, level: number): boolean {
   const { state, view } = editor;
   const { $from } = state.selection;
-  if (!$from.parent.isTextblock) return false;
+  if (!$from.parent.isTextblock || (level && !canPlaceHeading(state))) return false;
   if (
     level &&
     !$from.parent.content.content.some(

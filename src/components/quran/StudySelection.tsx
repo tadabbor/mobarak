@@ -1,5 +1,6 @@
 "use client"
 import {useEffect,useLayoutEffect,useEffectEvent,useRef,useState} from "react"
+import {createPortal} from "react-dom"
 import type {WordSlice} from "./study-phrases"
 import type {Editor} from "@tiptap/core"
 import {bounds,lineBands,matchBands,passage,type Edge,type Span,type Line} from "./study-selection"
@@ -359,6 +360,57 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
     </>}
   </div>
   return {active,api,layer,dragging}
+}
+
+// Notes belong to a range, not to each atom. Measure the visible tokens
+// and paint once per line, outside ProseMirror so marks and text stay intact.
+export function StudyNoteLines({editor}:{editor:Editor}){
+  const [lines,setLines]=useState<Line[]>([])
+  const layer=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const root=editor.view.dom
+    let frame=0
+    function measure(){
+      if(!layer.current || editor.isDestroyed)return
+      const parts=root.querySelectorAll<HTMLElement>("[data-annotation],[data-annotation-start]")
+      if(!parts.length){
+        setLines(old=>old.length?[]:old)
+        return
+      }
+      const origin=layer.current.getBoundingClientRect()
+      const notes=new Map<string,Line[]>()
+      parts.forEach(part=>{
+        const id=part.dataset.annotationStart??part.dataset.index!
+        const token=part.querySelector(".quran-word,.ayah-marker")
+        if(!token)return
+        const rects=notes.get(id)??[]
+        for(const box of Array.from(token.getClientRects())){
+          rects.push({left:box.left-origin.left,right:box.right-origin.left,
+            top:box.top-origin.top,bottom:box.bottom-origin.top})
+        }
+        notes.set(id,rects)
+      })
+      setLines(Array.from(notes.values()).flatMap(lineBands))
+    }
+    function schedule(){
+      cancelAnimationFrame(frame)
+      frame=requestAnimationFrame(measure)
+    }
+    const observer=new ResizeObserver(schedule)
+    observer.observe(root)
+    editor.on("update",schedule)
+    document.fonts.addEventListener("loadingdone",schedule)
+    measure()
+    return ()=>{
+      observer.disconnect()
+      editor.off("update",schedule)
+      document.fonts.removeEventListener("loadingdone",schedule)
+      cancelAnimationFrame(frame)
+    }
+  },[editor])
+  return createPortal(<div className="study-note-lines" aria-hidden="true" ref={layer}>
+    {lines.map(({left,right,bottom},i)=><i key={i} style={{left,top:bottom,width:right-left}}/>)}
+  </div>,editor.view.dom.parentElement!)
 }
 
 // The editor can take over a selection (e.g. Shift+Up). Use the same

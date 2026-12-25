@@ -3,7 +3,8 @@ import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "reac
 import type {Editor} from "@tiptap/core"
 import {GripVertical, X, Trash2, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
-import {StudyMatchBands,useVerseSelection} from "./StudySelection"
+import {writeRangeNote,type RangeNote} from "@/lib/study-notes"
+import {StudyMatchBands,StudyNoteLines,editorNotes,useVerseSelection} from "./StudySelection"
 import StudyNumbering from "./StudyNumbering"
 import StudyIndex from "./StudyIndex"
 import type {AdditionalEntry} from "@/lib/study-index"
@@ -20,7 +21,7 @@ import {studyColors,type Shade} from "./study-runs"
 
 type Hit = WordSlice & {location:AnalysisLocation}
 type Match = {hits:Hit[]; current:number; length:number;phrase?:string; from:number;to:number; plain?:boolean;native?:boolean}
-type Entry = {index:number; last:number; text:string}
+type Entry = RangeNote & {anchor:number}
 type Point = {left:number;top:number}
 function viewport(){
   const view=window.visualViewport
@@ -60,23 +61,28 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
   const [indexOpen,setIndexOpen]=useState(false)
   const [tip,setTip]=useState<(Point & {text:string})|null>(null)
   const [draft,setDraft]=useState<(Entry & Point & {existing:boolean})|null>(null)
+  const [choices,setChoices]=useState<(Point & {anchor:number;notes:ReturnType<typeof editorNotes>})|null>(null)
+  const [preview,setPreview]=useState<RangeNote|null>(null)
   const [palette,setPalette]=useState(false)
   const [copy,setCopy]=useState<"ok"|"failed"|null>(null)
   const bar=useRef<HTMLElement>(null)
   const box=useRef<HTMLDivElement>(null)
   useEffect(()=>{
-    if(!draft)return
-    function outside(e:PointerEvent){
-      if(!box.current?.contains(e.target as Node)){setDraft(null);setPalette(false)}
+    if(!draft && !choices)return
+    function dismiss(){
+      setDraft(null);setChoices(null);setPreview(null);setPalette(false)
     }
-    function close(e:KeyboardEvent){if(e.key==="Escape"){setDraft(null);setPalette(false)}}
+    function outside(e:PointerEvent){
+      if(!box.current?.contains(e.target as Node))dismiss()
+    }
+    function close(e:KeyboardEvent){if(e.key==="Escape")dismiss()}
     document.addEventListener("pointerdown",outside,true)
     document.addEventListener("keydown",close)
     return ()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",close)}
-  },[!!draft])
+  },[!!draft,!!choices])
   useLayoutEffect(()=>{
     const panel=box.current
-    const index=draft?.index
+    const index=draft?.anchor??choices?.anchor
     if(!panel || index===undefined)return
     function position(){
       if(editor.isDestroyed || !panel || index===undefined)return
@@ -100,7 +106,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       target?.addEventListener("scroll",position,options)
     }
     return ()=>{observer.disconnect();controller.abort()}
-  },[draft?.index,editor,palette])
+  },[draft?.anchor,choices?.anchor,editor,palette])
   useLayoutEffect(()=>{
     const nav=bar.current
     if(!nav)return
@@ -143,15 +149,18 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     const {from,to}=editor.state.selection
     setMatch({hits,native,current:results?.current??0,length:results?.length??0,phrase:results?.phrase,from,to})
   }
-  function edit(index:number,last?:number) {
+  function edit(index:number,last=index,anchor=index) {
     selection.api.current?.clear()
-    const el=element(index)
+    const el=element(anchor)
     if(!el)return
     setIndexOpen(false)
     setTip(null)
     setPalette(false)
     setMatch(null)
-    setDraft({index,last:last!==undefined && last>index?last:Number(el.dataset.annotationEnd??index),existing:!!el.dataset.annotation,text:el.dataset.annotation??"",...beside(el.getBoundingClientRect(),240,84)})
+    setChoices(null)
+    setPreview(null)
+    const note=editorNotes(editor.state.doc).find(n=>n.index===index && n.last===last)
+    setDraft({index,last,anchor,existing:!!note,text:note?.text??"",...beside(el.getBoundingClientRect(),240,84)})
   }
   useEffect(()=>{
     if(request===seen.current || editor.isDestroyed)return
@@ -180,17 +189,26 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     let timer=0
     function annotation(event:MouseEvent){
       const token=(event.target as Element).closest<HTMLElement>("[data-annotation],[data-annotation-start]")
-      const start=token?.dataset.annotationStart
-      return start===undefined?token:element(Number(start))
+      if(!token || hide)return
+      const anchor=Number(token.dataset.index)
+      const notes=editorNotes(editor.state.doc).filter(n=>n.index<=anchor && n.last>=anchor)
+      if(notes.length)return {anchor,notes,token}
     }
     function click(event:MouseEvent){
+      clearTimeout(timer)
       const target=annotation(event)
-      if(!hide && target && editor.state.selection.empty){
-        clearTimeout(timer)
-        timer=window.setTimeout(()=>{
-          if(!selection.active.current && editor.state.selection.empty)edit(Number(target.dataset.index))
-        },350)
-      }
+      if(!target || !editor.state.selection.empty)return
+      timer=window.setTimeout(()=>{
+        if(editor.isDestroyed || selection.active.current || !editor.state.selection.empty)return
+        const {notes,anchor,token}=target
+        if(!token.isConnected)return
+        if(notes.length===1)edit(notes[0].index,notes[0].last,anchor)
+        else {
+          setTip(null)
+          setDraft(null)
+          setChoices({anchor,notes,...beside(token.getBoundingClientRect(),276,notes.length*68)})
+        }
+      },350)
     }
     function nativeSelection(){
       if(selection.active.current)return
@@ -211,8 +229,8 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     }
     function hover(event:MouseEvent){
       const target=annotation(event)
-      if(!hide && target?.dataset.annotation)
-        setTip({text:target.dataset.annotation,...beside((event.target as Element).getBoundingClientRect(),280,120)})
+      if(target)
+        setTip({text:target.notes.map(n=>n.text).join("\n"),...beside((event.target as Element).getBoundingClientRect(),280,120)})
       else setTip(null)
     }
     function clear(){setTip(null)}
@@ -242,10 +260,10 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     const tr=editor.state.tr
     tr.doc.descendants((node,pos)=>{
       if(node.type.name!=="verseWord" || node.attrs.index!==draft.index)return
-      const note=text.trim()||null
-      const end=note && draft.last>draft.index?draft.last:null
-      if(node.attrs.note!==note)tr.setNodeAttribute(pos,"note",note)
-      if(node.attrs.noteEnd!==end)tr.setNodeAttribute(pos,"noteEnd",end)
+      const attrs=writeRangeNote(node.attrs,draft.last,text)
+      for(const [key,value] of Object.entries(attrs)){
+        if(node.attrs[key]!==value)tr.setNodeAttribute(pos,key,value)
+      }
     })
     if(tr.docChanged)editor.view.dispatch(tr)
     setDraft({...draft,text,existing:!!text.trim()})
@@ -293,11 +311,21 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     {match && !selection.dragging && (match.native || match.hits.length>1) &&
       <StudyMatchBands editor={editor} match={match}/>}
     <StudyNumbering editor={editor}/>
-    {tip && !match && !selection.dragging && !draft && !indexOpen && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
+    {!hide && <StudyNoteLines editor={editor} active={draft??preview} onPick={edit}/>}
+    {choices && !hide && <div ref={box} className="study-float study-note-choices" dir="rtl" role="dialog"
+      aria-label={studyT("notes")} style={{left:choices.left,top:choices.top}} onMouseLeave={()=>setPreview(null)}>
+      {choices.notes.map(note=><button type="button" key={note.index+"-"+note.last} data-track={note.track}
+        onMouseEnter={()=>setPreview(note)} onFocus={()=>setPreview(note)} onBlur={()=>setPreview(null)}
+        onClick={()=>edit(note.index,note.last,choices.anchor)}>
+        <bdi className="font-quran" lang="ar">{originalText(note.index,note.last)}</bdi>
+        <span dir="auto">{note.text}</span>
+      </button>)}
+    </div>}
+    {tip && !choices && !match && !selection.dragging && !draft && !indexOpen && !hide && <aside role="tooltip" className="study-float study-tip" dir="auto" style={{left:tip.left,top:tip.top}}>{tip.text}</aside>}
     {indexOpen && <StudyIndex actions={indexActions(()=>setIndexOpen(false))} editor={editor} words={words} additional={additional} name={data.fa}
       close={()=>setIndexOpen(false)} edit={edit}/>}
     {draft && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
-      <textarea key={draft.index} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}
+      <textarea key={draft.index+"-"+draft.last} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}
         value={draft.text} onChange={e=>save(e.target.value)}/>
       <div className="draft-controls">
         <button aria-label={studyT("close")} title={studyT("close")} onClick={()=>setDraft(null)}><X size={15}/></button>

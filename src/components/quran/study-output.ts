@@ -1,3 +1,4 @@
+import {notesOn} from "@/lib/study-notes";
 import type {Editor} from "@tiptap/core";
 import type {SurahData} from "@/lib/quran";
 import type {StudyLine,StudyRun} from "@/lib/study-report";
@@ -31,13 +32,13 @@ export function studyOutput(editor:Editor, data:SurahData):StudyLine[]{
       const bold=child.marks.some(m=>m.type.name==="bold");
       if(child.type.name==="verseWord"){
         quran=true;
-        const {index,noteEnd}=child.attrs;
+        const {index}=child.attrs;
         const {ayah}=words[index];
         if(runs.length)runs.push({text:" ",color:runs[runs.length-1].color===color?color:undefined});
         runs.push({text:label(words[index]),bold,color});
-        if(child.attrs.note)notes.push({note:true,indent:indent+1,runs:[
-          {text:st("verse")+" "+studyDigits(ayah)+" ۔ "+words.slice(index,(noteEnd??index)+1).map(label).join(" ")+"  ",color,bold:true},
-          {text:child.attrs.note}
+        for(const anchor of notesOn(child.attrs))notes.push({note:true,indent:indent+1,runs:[
+          {text:st("verse")+" "+studyDigits(ayah)+" ۔ "+words.slice(index,anchor.last+1).map(label).join(" ")+"  ",color,bold:true},
+          {text:anchor.text}
         ]});
       }else if(child.isText)runs.push({text:child.text||"",bold,color});
       else if(child.type.name==="hardBreak")runs.push({text:"\n"});

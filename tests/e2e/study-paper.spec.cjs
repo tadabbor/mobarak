@@ -520,3 +520,40 @@ test("turning off a new empty heading restores the original verse paragraphs",as
   await expect(editor.locator("h1")).toHaveCount(0);
   expect(await shape()).toEqual(split);
 });
+
+test("overlapping notes have separate lines and a picker on their shared words",async({page})=>{
+  await page.goto("/study?s=1");
+  const editor=page.locator(".study-paper .tiptap");
+  const words=editor.locator('.verse-word[data-ayah="1"] .quran-word');
+  const draft=page.locator(".study-draft");
+  const close=draft.getByTitle("بستن");
+  const write=async value=>{
+    await page.locator(".study-repeat").getByTitle("درج یادداشت").click();
+    await expect(draft.locator("textarea")).toHaveValue("");
+    await draft.locator("textarea").fill(value);
+    await close.click();
+  };
+  await editor.locator(".ayah-marker").first().dblclick();
+  await write("تمام آیه");
+  await words.first().dblclick();
+  await words.nth(1).click({modifiers:["Shift"]});
+  await write("دو واژه");
+  await page.reload();
+  const line=label=>page.locator(".study-note-lines").getByRole("button",{name:label,exact:true}).first();
+  await expect(line("تمام آیه")).toBeVisible();
+  await expect(line("دو واژه")).toBeVisible();
+  const a=await line("تمام آیه").boundingBox(), b=await line("دو واژه").boundingBox();
+  expect(b.y-a.y).toBeGreaterThanOrEqual(4);
+  await line("تمام آیه").click();
+  await expect(draft.locator("textarea")).toHaveValue("تمام آیه");
+  await close.click();
+  await words.first().click();
+  const chooser=page.locator(".study-note-choices button");
+  await expect(chooser).toHaveCount(2);
+  await chooser.filter({hasText:"دو واژه"}).click();
+  await expect(draft.locator("textarea")).toHaveValue("دو واژه");
+  await draft.getByTitle("حذف",{exact:true}).click();
+  await expect(line("دو واژه")).toHaveCount(0);
+  await words.first().click();
+  await expect(draft.locator("textarea")).toHaveValue("تمام آیه");
+});

@@ -115,3 +115,17 @@ test("range notes round trip and their endpoints must belong to this surah",()=>
   attrs.note=null;
   expect(()=>checkStudyFile(file,surah)).toThrow();
 });
+
+test("preserve overlapping notes and reject invalid or duplicate anchors",()=>{
+  const file=studyFile(surah,structuredClone(sample));
+  const attrs=file.document.content![2].content![0].content![0].content![2].attrs!;
+  attrs.noteEnd=5;
+  attrs.moreNotes=[{last:3,text:"شرح کوتاه"},{last:7,text:"شرح بلند"}];
+  const restored=readStudyFile(JSON.stringify(file));
+  checkStudyFile(restored,surah);
+  expect(studySummary(restored.document).notes).toBe(4);
+  for(const item of [{last:5,text:"other"},{last:1,text:"other"},{last:words,text:"other"},{last:3,text:[]}]) {
+    attrs.moreNotes=[item];
+    expect(()=>checkStudyFile(file,surah)).toThrow();
+  }
+});

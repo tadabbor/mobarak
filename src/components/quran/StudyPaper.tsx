@@ -442,7 +442,7 @@ export default function StudyPaper({
         </span>
       </>,statusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
-        {!hide && <StudyNoteLines editor={activeEditor}/>}
+        {focus && !hide && <StudyNoteLines editor={activeEditor}/>}
         {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
           indexActions={close=><>
             {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go} onPick={close}/>}

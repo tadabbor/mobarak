@@ -1,3 +1,4 @@
+import {notesOn} from "@/lib/study-notes";
 import { listStart, itemNumber, studyColors } from "./study-runs";
 import { formatDigits } from "@/lib/locale-numbers";
 import { quranDisplayText } from "@/lib/quran-display";
@@ -76,7 +77,7 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
     group: "inline",
     atom: true,
     selectable: false,
-    addAttributes: () => ({ index: { default: null }, note: { default: null, rendered: false }, noteEnd: { default: null, rendered: false } }),
+    addAttributes: () => ({ index: { default: null }, note: { default: null, rendered: false }, noteEnd: { default: null, rendered: false }, moreNotes: {default:null,rendered:false} }),
     renderHTML: ({ node }) => {
       const { word, ayah } = words[node.attrs.index];
       const attrs = {
@@ -177,9 +178,11 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
             const ranges:{start:number;end:number}[]=[];
             state.doc.descendants((node,pos)=>{
               if(node.type.name!=="verseWord")return;
-              const {index,note,noteEnd}=node.attrs;
+              const {index,note}=node.attrs;
               while(ranges.length && ranges[ranges.length-1].end<index)ranges.pop();
-              if(note && noteEnd>index)ranges.push({start:index,end:noteEnd});
+              if(note)for(const anchor of notesOn(node.attrs)){
+                if(anchor.last>index)ranges.push({start:index,end:anchor.last});
+              }
               const range=ranges[ranges.length-1];
               if(range && !note)decorations.push(Decoration.node(pos,pos+node.nodeSize,
                 {"data-annotation-start":String(range.start)}));

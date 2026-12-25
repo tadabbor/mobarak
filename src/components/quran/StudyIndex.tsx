@@ -61,7 +61,7 @@ function excerpt(row:StudyEntry, words:Words) {
 export default function StudyIndex({editor, words, name, additional, close, edit, actions}:{
   actions:ReactNode;
   editor:Editor; words:Words; name:string; additional:AdditionalEntry[];
-  close:()=>void; edit:(index:number)=>void;
+  close:()=>void; edit:(index:number,last?:number)=>void;
 }) {
   const [rows]=useState(()=>studyEntries(editor.getJSON()));
   const [opener]=useState(()=>document.activeElement);
@@ -95,7 +95,7 @@ export default function StudyIndex({editor, words, name, additional, close, edit
           return <button type="button" className="study-entry" data-kind={entry.kind} data-tint={entry.color}
             key={i} onClick={()=>select(()=>{
               reveal(editor,entry);
-              if(entry.kind==="note" && entry.index!==undefined)edit(entry.index);
+              if(entry.kind==="note" && entry.index!==undefined)edit(entry.index,entry.last);
             })}>
             <span>
               <small>

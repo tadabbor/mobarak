@@ -228,12 +228,29 @@
 }
 .study-paper {position:relative}
 .study-note-lines {position:absolute;inset:0;pointer-events:none;user-select:none}
-.study-note-lines i {
-  position:absolute;
-  height:2px;
-  border-radius:2px;
-  background:var(--gold-deep);
+.study-note-lines button {
+  position:absolute;display:grid;place-items:center;
+  height:5px;padding:0;border:0;background:none;color:var(--gold-deep);
 }
+.study-note-lines button:enabled {pointer-events:auto;cursor:pointer}
+.study-note-lines button[data-track="1"] {color:var(--sage)}
+.study-note-lines button[data-track="2"] {color:var(--ink-soft)}
+.study-note-lines i {width:100%;height:2px;border-radius:2px;background:currentColor}
+.study-note-lines button:is(:hover,[data-current]) i {height:3px}
+.study-note-lines button span {
+  position:absolute;left:0;right:0;border-radius:3px;pointer-events:none;
+  background:color-mix(in srgb,currentColor 16%,transparent);
+}
+.study-float.study-note-choices {width:276px;padding:4px;max-height:min(40dvh,260px);overflow-y:auto}
+.study-float.study-note-choices button {
+  display:grid;gap:2px;width:100%;padding:7px 10px;text-align:start;border-radius:8px;
+  border-inline-start:3px solid var(--gold-deep);
+}
+.study-note-choices button[data-track="1"] {border-inline-start-color:var(--sage)}
+.study-note-choices button+button {margin-top:4px}
+.study-note-choices bdi {font-size:18px}
+.study-note-choices :is(bdi,span) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.study-note-choices span {font-size:14px;color:var(--ink-soft)}
 .study-float {
   position:fixed; z-index:12; color:var(--ink); background:var(--paper-2);
   border:1px solid var(--line-strong); border-radius:14px;

@@ -1,3 +1,4 @@
+import {notesOn} from "./study-notes";
 import type { JSONContent } from "@tiptap/core";
 import type { SurahData } from "./quran";
 
@@ -48,7 +49,8 @@ export function studySummary(doc: JSONContent) {
   let first = "";
   function visit(node: JSONContent) {
     if (node.type === "heading") headings++;
-    if (node.type === "studyNote" || (node.type === "verseWord" && node.attrs?.note)) notes++;
+    if (node.type === "studyNote") notes++;
+    if (node.type === "verseWord") notes+=notesOn(node.attrs).length;
     if (!first && node.type === "heading")
       first = node.content?.map(c => c.text ?? "").join("").trim().slice(0, 80) ?? "";
     node.content?.forEach(visit);
@@ -90,6 +92,18 @@ export function checkStudyFile(file: StudyFile, source: Source) {
         case "verseInsertion":
           requireValid(node.type === "heading" && (value === null || value === "before" || value === "after" || value === "split"));
           break;
+        case "moreNotes": {
+          requireValid(node.type==="verseWord");
+          if(value===null)break;
+          requireValid(typeof attrs.note==="string" && attrs.note.trim().length>0 && Array.isArray(value));
+          const ends=new Set([attrs.noteEnd??index]);
+          for(const other of value){
+            requireValid(other && typeof other.text==="string" && other.text.trim().length>0 &&
+              smallInteger(other.last,index,total-1) && !ends.has(other.last));
+            ends.add(other.last);
+          }
+          break;
+        }
         case "noteEnd":
           requireValid(node.type === "verseWord" && (value === null ||
             (typeof attrs.note === "string" && attrs.note.trim().length > 0 && smallInteger(value, index, total - 1))));

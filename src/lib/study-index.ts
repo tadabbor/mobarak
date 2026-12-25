@@ -1,3 +1,4 @@
+import {notesOn} from "./study-notes";
 import type { JSONContent } from "@tiptap/core";
 
 export type StudyHeading = {
@@ -84,8 +85,8 @@ export function studyEntries(doc: JSONContent) {
           run.last = index;
         }
         previous = style;
-        if (child.attrs?.note?.trim())
-          rows.push({kind:"note", path, index, last:child.attrs.noteEnd ?? index, color, text:child.attrs.note});
+        for(const note of notesOn(child.attrs))
+          rows.push({kind:"note", path, color, ...note});
       }
       return;
     }

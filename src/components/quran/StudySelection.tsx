@@ -2,6 +2,8 @@
 import {useEffect,useLayoutEffect,useEffectEvent,useRef,useState} from "react"
 import {createPortal} from "react-dom"
 import type {WordSlice} from "./study-phrases"
+import {notesOn,noteTracks,type RangeNote} from "@/lib/study-notes"
+import type {Node as DocNode} from "@tiptap/pm/model"
 import type {Editor} from "@tiptap/core"
 import {bounds,lineBands,matchBands,passage,type Edge,type Span,type Line} from "./study-selection"
 
@@ -160,7 +162,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       if(e.button!==0)return
       const target=e.target as Element
       const grip=target.closest<HTMLElement>("[data-study-edge]")
-      if(!grip && target.closest(".study-float,.paper-tools,.study-menu,[data-radix-popper-content-wrapper],[role=dialog]"))return
+      if(!grip && target.closest(".study-float,.study-note-lines,.paper-tools,.study-menu,[data-radix-popper-content-wrapper],[role=dialog]"))return
       skipClick=false
       const el=target.closest<HTMLElement>(".verse-word")
       if(grip && edge){
@@ -362,35 +364,62 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
   return {active,api,layer,dragging}
 }
 
+const noteCache=new WeakMap<DocNode,ReturnType<typeof noteTracks>>()
+export function editorNotes(doc:DocNode){
+  const cached=noteCache.get(doc)
+  if(cached)return cached
+  const notes:RangeNote[]=[]
+  doc.descendants(node=>{
+    if(node.type.name==="verseWord" && node.attrs.note)notes.push(...notesOn(node.attrs))
+  })
+  const result=noteTracks(notes)
+  noteCache.set(doc,result)
+  return result
+}
+
+type NoteLine=Line & {note:ReturnType<typeof noteTracks>[number]; anchor:number}
 // Notes belong to a range, not to each atom. Measure the visible tokens
 // and paint once per line, outside ProseMirror so marks and text stay intact.
-export function StudyNoteLines({editor}:{editor:Editor}){
-  const [lines,setLines]=useState<Line[]>([])
+export function StudyNoteLines({editor,active,onPick}:{
+  editor:Editor; active?:RangeNote|null; onPick?:(index:number,last:number,anchor:number)=>void
+}){
+  const [lines,setLines]=useState<NoteLine[]>([])
   const layer=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     const root=editor.view.dom
     let frame=0
     function measure(){
       if(!layer.current || editor.isDestroyed)return
-      const parts=root.querySelectorAll<HTMLElement>("[data-annotation],[data-annotation-start]")
-      if(!parts.length){
+      const notes=editorNotes(editor.state.doc)
+      if(!notes.length){
         setLines(old=>old.length?[]:old)
         return
       }
       const origin=layer.current.getBoundingClientRect()
-      const notes=new Map<string,Line[]>()
-      parts.forEach(part=>{
-        const id=part.dataset.annotationStart??part.dataset.index!
-        const token=part.querySelector(".quran-word,.ayah-marker")
-        if(!token)return
-        const rects=notes.get(id)??[]
-        for(const box of Array.from(token.getClientRects())){
-          rects.push({left:box.left-origin.left,right:box.right-origin.left,
-            top:box.top-origin.top,bottom:box.bottom-origin.top})
+      const parts=root.querySelectorAll<HTMLElement>(".verse-word")
+      const boxes=new Map<number,Line[]>()
+      function wordBoxes(index:number){
+        const saved=boxes.get(index)
+        if(saved)return saved
+        const token=parts[index]?.querySelector(".quran-word,.ayah-marker")
+        const rects=Array.from(token?.getClientRects()??[]).map(box=>({
+          left:box.left-origin.left,right:box.right-origin.left,
+          top:box.top-origin.top,bottom:box.bottom-origin.top,
+        }))
+        boxes.set(index,rects)
+        return rects
+      }
+      const rows:NoteLine[]=[]
+      for(const note of notes){
+        const rects:Line[]=[]
+        for(let i=note.index;i<=Math.min(parts.length-1,note.last);i++)rects.push(...wordBoxes(i))
+        let anchor=note.index
+        for(const band of lineBands(rects)){
+          while(anchor<note.last && !wordBoxes(anchor).some(r=>r.bottom>band.top && r.top<band.bottom))anchor++
+          rows.push({...band,note,anchor})
         }
-        notes.set(id,rects)
-      })
-      setLines(Array.from(notes.values()).flatMap(lineBands))
+      }
+      setLines(rows)
     }
     function schedule(){
       cancelAnimationFrame(frame)
@@ -408,8 +437,16 @@ export function StudyNoteLines({editor}:{editor:Editor}){
       cancelAnimationFrame(frame)
     }
   },[editor])
-  return createPortal(<div className="study-note-lines" aria-hidden="true" ref={layer}>
-    {lines.map(({left,right,bottom},i)=><i key={i} style={{left,top:bottom,width:right-left}}/>)}
+  return createPortal(<div className="study-note-lines" ref={layer}>
+    {lines.map(({left,right,top,bottom,note,anchor},i)=>{
+      const selected=active?.index===note.index && active.last===note.last
+      return <button key={i} type="button" tabIndex={-1} disabled={!onPick}
+        aria-label={note.text} data-track={note.track} data-current={selected||undefined}
+        style={{left,top:bottom-3+note.track*5,width:right-left}}
+        onPointerDown={e=>e.preventDefault()} onClick={()=>onPick?.(note.index,note.last,anchor)}>
+        <i/>{selected && <span style={{height:bottom-top,bottom:2+note.track*5}}/>}
+      </button>
+    })}
   </div>,editor.view.dom.parentElement!)
 }
 

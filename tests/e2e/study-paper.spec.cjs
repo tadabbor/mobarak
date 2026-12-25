@@ -676,8 +676,19 @@ for(const [kind,title] of [["ol","فهرست شماره‌دار"],["ul","فهر
     const label=item.locator(".study-item-label");
     await expect(label).toHaveCSS("font-weight","400");
     const textColor=await item.evaluate(el=>getComputedStyle(el).color);
+    const heading=await editor.evaluate(el=>{
+      const sample=document.createElement("h1");
+      el.parentElement.append(sample);
+      const style=getComputedStyle(sample);
+      const result={paper:style.backgroundColor,rule:style.borderInlineStart};
+      sample.remove();
+      return result;
+    });
+    await expect(label).toHaveCSS("border-inline-start",heading.rule);
+    await expect(first).not.toHaveCSS("background-color",heading.paper);
     for(const part of [label,item.locator(".study-label-colon")]){
       await expect(part).toHaveCSS("color",textColor);
+      await expect(part).toHaveCSS("background-color",heading.paper);
       await expect(part).toHaveCSS("font-size",await page.evaluate(()=>getComputedStyle(document.documentElement).fontSize));
     }
     const right=async()=>item.evaluate(el=>el.getBoundingClientRect().right);

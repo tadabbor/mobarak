@@ -430,8 +430,14 @@
 .study-paper .study-item-label,.study-paper .study-label-colon {
   font:400 1rem/1.5 Vazirmatn,sans-serif;
   color:inherit;
+  background:var(--paper-2);
+  padding-block:3px;
 }
-.study-label-colon {user-select:none;pointer-events:none}
+.study-paper .study-item-label:not(.study-item-label ~ .study-item-label) {
+  border-inline-start:3px solid var(--gold-deep);
+  padding-inline-start:6px;
+}
+.study-label-colon {user-select:none;pointer-events:none;margin-inline-end:.4em}
 .study-repeat .study-add-match {width:auto;min-width:30px;gap:2px;color:var(--gold-deep)}
 .study-add-match bdi {font-size:12px}
 .study-repeat[data-multiple] :is(.study-add-match,.study-remove-match) {min-width:36px;width:auto;min-height:36px}

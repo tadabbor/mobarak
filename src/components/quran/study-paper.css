@@ -333,7 +333,6 @@
   .study-transfer {padding:14px;gap:10px}
 }
 @media (max-width:370px){
-  .study-navigation .study-header h1 {display:none}
   .transfer-row {flex-wrap:wrap}
   .transfer-row .transfer-action {flex-basis:100%}
 }
@@ -389,13 +388,17 @@
 }
 .study-save {display:inline-flex;color:var(--ink-soft)}
 .study-navigation .study-header .quick-surah-search {max-width:380px}
+.study-focus-slot:not([hidden]) {display:inline-flex;flex:none}
+.study-title-short {display:none}
 @media(max-width:540px){
+  .study-title-full {display:none}
+  .study-title-short {display:inline}
   .study-desk {padding-inline:10px}
   .study-navigation .study-header {gap:1px}
   .study-navigation .study-header .icon-btn {width:34px;min-width:34px;padding:4px}
 }
 @media(max-width:370px){
-  .study-navigation .study-header h1 {display:block;font-size:13px}
+  .study-navigation .study-header h1 {font-size:13px}
   .study-navigation .study-header .icon-btn {width:30px;min-width:30px}
   .study-navigation .study-header [data-study-go] {max-width:85px}
 }
@@ -412,9 +415,10 @@
 .study-menu button:hover {background:var(--paper-2)}
 .study-menu button:disabled {opacity:.45}
 .paper-tools [role=alert]{color:var(--ink);padding-inline-start:8px;border-inline-start:3px solid var(--gold-deep)}
-.study-desk:has(.study-focus) :is(.study-navigation,.study-tabs) {display:none}
-.study-desk .paper-tools.study-focus {border:none;background:none;pointer-events:none;justify-content:flex-end}
-.study-focus .study-exit {pointer-events:auto;background:var(--paper-2);border:1px solid var(--line);border-radius:50%;opacity:.8}
+.study-desk .paper-tools.study-focus,
+.study-desk:has(.study-focus) :is(.study-tabs,.study-navigation > :not(header),.study-header > :not(.study-focus-slot)) {display:none}
+.study-desk:has(.study-focus) .study-header {justify-content:flex-end}
+.study-desk:has(.study-focus) .study-focus-slot {display:inline-flex}
 .study-desk:has(.study-focus) .tiptap {padding-bottom:10vh}
 .study-float.study-draft {
   width:240px;padding:4px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;

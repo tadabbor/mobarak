@@ -557,3 +557,31 @@ test("overlapping notes have separate lines and a picker on their shared words",
   await words.first().click();
   await expect(draft.locator("textarea")).toHaveValue("تمام آیه");
 });
+
+test("focus stays at the left of the header and the notebook title adapts", async ({page}) => {
+  await page.goto("/study?s=22");
+  const header = page.locator(".study-header");
+  const focus = header.getByTitle("حالت تمرکز", {exact: true});
+  const editor = page.locator(".study-paper .tiptap");
+  await expect(editor).toHaveAttribute("contenteditable", "true");
+  for (const width of [320, 390, 807, 1280]) {
+    await page.setViewportSize({width, height: 797});
+    await expect(header.locator(width <= 540 ? ".study-title-short" : ".study-title-full")).toBeVisible();
+    await expect(header.locator(width <= 540 ? ".study-title-full" : ".study-title-short")).toBeHidden();
+    await expect(header.locator("[data-study-go]")).toBeVisible();
+    await expect(header.locator(".study-index-trigger")).toBeVisible();
+    await expect(focus).toBeInViewport({ratio: 1});
+    await expect.poll(() => focus.evaluate(button => {
+      const bar = button.closest("header");
+      return bar.scrollWidth <= bar.clientWidth + 1 &&
+        button.getBoundingClientRect().right <= bar.querySelector(".study-index-trigger").getBoundingClientRect().left + 1;
+    })).toBe(true);
+    await expect(page.locator(".paper-tools").getByTitle("حالت تمرکز")).toHaveCount(0);
+    await focus.click();
+    await expect(editor).toHaveAttribute("contenteditable","false");
+    await expect(page.locator(".study-actions-row")).toBeHidden();
+    await header.getByTitle("بازگشت به ویرایش").click();
+    await expect(editor).toHaveAttribute("contenteditable","true");
+    await expect(page.locator(".study-actions-row")).toBeVisible();
+  }
+});

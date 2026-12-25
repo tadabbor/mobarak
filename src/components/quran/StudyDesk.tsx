@@ -96,6 +96,7 @@ export default function StudyDesk() {
   function updateCount(n: number, count: number) {
     setCounts(old => old[n] === count ? old : {...old, [n]: count});
   }
+  const [focusHost,setFocusHost] = useState<HTMLSpanElement|null>(null);
   const [statusHost,setStatusHost] = useState<HTMLSpanElement|null>(null);
   const [revision, setRevision] = useState(0);
   const [receipt, setReceipt] = useState("");
@@ -200,7 +201,10 @@ export default function StudyDesk() {
                 <ArrowRight />
               </a>
               <div>
-                <h1>{st("entry")}</h1>
+                <h1 aria-label={st("entry")}>
+                  <span className="study-title-full">{st("entry")}</span>
+                  <span className="study-title-short">{st("entryShort")}</span>
+                </h1>
               </div>
               {meta && (
                 <button
@@ -249,6 +253,7 @@ export default function StudyDesk() {
                 <QuickSearchIcon />
               </button>
             ))}
+          <span className="study-focus-slot" ref={setFocusHost} hidden={search.quickOpen && !desktop}/>
         </header>
         {desktop && (
           <div dir="rtl" className="reader-quick-options" ref={setOptions} />
@@ -336,6 +341,7 @@ export default function StudyDesk() {
           meta={meta}
           go={go}
           statusHost={statusHost}
+          focusHost={focusHost}
           additional={number===20 ? taha : []}
           entryCount={countFor(number)}
           onImported={(target) => {

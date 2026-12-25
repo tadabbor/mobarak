@@ -88,7 +88,7 @@ export default function StudyPaper({
   destination,
   highlights,
   storageKey,
-  statusHost, meta, go, additional, entryCount,
+  statusHost, focusHost, meta, go, additional, entryCount,
   onImported,
   onChange,
 }: {
@@ -97,6 +97,7 @@ export default function StudyPaper({
   highlights: ReaderSearchState | null;
   storageKey: string;
   statusHost: HTMLElement | null;
+  focusHost: HTMLElement | null;
   additional: AdditionalEntry[];
   entryCount: number;
   meta?:Meta;
@@ -381,7 +382,6 @@ export default function StudyPaper({
     ["shallower", IndentDecrease, (e: Editor) => indent(e, -1)],
     ["addNote", StickyNote, () => {setHide(false);setRequest(n=>Math.abs(n)+1)}],
     [hide?"showNotes":"hideNotes",hide?Eye:EyeOff,()=>setHide(!hide)],
-    ["focus",Maximize,()=>{setRequest(0);setFocus(true)}],
     ["bold", Bold, (e: Editor) => e.commands.toggleBold()],
   ] as const;
   const actionCount=actions.length;
@@ -389,6 +389,7 @@ export default function StudyPaper({
     const bar=toolbar.current;
     if(!bar)return;
     const measure=()=>{
+      if (!bar.clientWidth) return;
       const css=getComputedStyle(bar);
       const available=bar.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
       const gap=parseFloat(css.getPropertyValue("--tool-gap"));
@@ -418,7 +419,7 @@ export default function StudyPaper({
         const editor=instance.current;
         if(!editor)return;
         setMore(false);
-        if(!["undo","redo","addNote","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
+        if(!["undo","redo","addNote","hideNotes","showNotes"].includes(name))editor.commands.focus();
         act(editor);
       }}>
       <Icon size={18} className={rtl?"rtl-list":""}/>
@@ -441,6 +442,13 @@ export default function StudyPaper({
           <span className="sr-only">{st(status)}</span>
         </span>
       </>,statusHost)}
+      {focusHost && createPortal(
+        <button type="button" className="icon-btn study-focus-toggle"
+          title={st(focus ? "exitFocus" : "focus")}
+          aria-label={st(focus ? "exitFocus" : "focus")}
+          onClick={() => { setMore(false); setRequest(0); setFocus(!focus); }}>
+          {focus ? <Minimize size={20}/> : <Maximize size={20}/>}
+        </button>, focusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
         {focus && !hide && <StudyNoteLines editor={activeEditor}/>}
         {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
@@ -451,8 +459,7 @@ export default function StudyPaper({
           </>}/>}
       </>}
       <div className={"paper-tools"+(focus?" study-focus":"")} ref={toolbar}>
-        {focus ? <button className="icon-btn study-exit" onClick={()=>setFocus(false)} title={st("exitFocus")} aria-label={st("exitFocus")}><Minimize size={20}/></button> :
-        <div className="study-actions-row" dir="rtl">
+        {!focus && <div className="study-actions-row" dir="rtl">
           {actions.slice(0,visible).map(action=>actionButton(action,false))}
           {visible<actions.length && <Popover open={more} onOpenChange={setMore}>
             <PopoverTrigger asChild><button className="study-more" onPointerDown={event=>event.preventDefault()} title={st("more")} aria-label={st("more")}><Ellipsis size={19}/></button></PopoverTrigger>

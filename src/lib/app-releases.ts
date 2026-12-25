@@ -3,10 +3,11 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
-  version:'0.8.2',date:'2026-12-25',title:'یادداشت‌ها و عنوان‌های دفتر مطالعه',changeKinds:['fix','fix','improvement'],changes:[
+  version:'0.8.2',date:'2026-12-25',title:'یادداشت‌ها و عنوان‌های دفتر مطالعه',changeKinds:['fix','fix','improvement','improvement'],changes:[
     'هر یادداشت خط پیوستهٔ خودش را دارد. روی خط بزنید تا یادداشتش باز شود یا روی واژهٔ مشترک بزنید تا از بین یادداشت‌ها انتخاب کنید.',
     'عنوان‌ها را فقط در مرز آیات می‌توانید بگذارید. اگر بین آیات عنوانی اضافه کردید و هنوز خالی است، با زدن دوبارهٔ همان دکمه، آیات به چیدمان قبلی برمی‌گردند. متن عنوان‌های نوشته‌شده حفظ می‌شود.',
     'فلش باز و بسته کردن هر بخش با وسط عنوان تراز می‌شود، حتی وقتی عنوان چند خط دارد.',
+    'برای ورود به حالت تمرکز و بازگشت به ویرایش، از آیکن سمت چپ نوار بالا استفاده کنید. در گوشی، عنوان «دفتر مطالعه» به «دفتر» کوتاه می‌شود.',
   ],
 },{
   version:'0.8.1',date:'2026-12-24',title:'یادداشت روی عبارت و آیه',changeKinds:['feature','fix','fix','fix','improvement'],changes:[

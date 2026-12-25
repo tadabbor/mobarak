@@ -415,9 +415,19 @@ test("heading buttons toggle off and the fold chevron follows expansion",async({
   await page.keyboard.insertText("عنوان آزمایشی");
   const toggle=editor.locator(".fold-toggle").first();
   await expect(toggle).toHaveAttribute("aria-expanded","true");
-  await expect(toggle.locator("svg")).toBeVisible();
+  const expectCentered=async()=>{
+    await expect(toggle.locator("svg")).toBeVisible();
+    const offset=await editor.locator("[data-heading-number]").evaluate(heading=>{
+      const line=heading.getBoundingClientRect();
+      const icon=heading.querySelector(".fold-toggle svg").getBoundingClientRect();
+      return Math.abs(icon.top+icon.height/2-line.top-line.height/2);
+    });
+    expect(offset).toBeLessThanOrEqual(1);
+  };
+  await expectCentered();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expectCentered();
   await toggle.click();
   await editor.locator("h1").click();
   await tool(page,"عنوان فصل");
@@ -425,6 +435,9 @@ test("heading buttons toggle off and the fold chevron follows expansion",async({
   await expect(editor.locator("p").filter({hasText:"عنوان آزمایشی"})).toHaveCount(1);
   await tool(page,"عنوان بخش");
   await expect(editor.locator("h2")).toHaveText("عنوان آزمایشی");
+  await page.keyboard.press("End");
+  await page.keyboard.insertText(" ادامهٔ عنوان".repeat(15));
+  await expectCentered();
   await tool(page,"عنوان بخش");
   await expect(editor.locator("h2")).toHaveCount(0);
   await expect(editor.locator("p").filter({hasText:"عنوان آزمایشی"})).toHaveCount(1);

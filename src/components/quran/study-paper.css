@@ -97,9 +97,17 @@
   font-size: 17px;
   margin-inline-start: 10px;
 }
-.study-paper .fold-toggle {
-  float: left;
-  position: relative;
+.study-paper [data-heading-number] {position:relative}
+.study-paper [data-heading-number] > .fold-toggle {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   z-index: 1;
 }
 .study-paper .note-toggle {

@@ -230,7 +230,9 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                 );
               decorations.push(
                 Decoration.widget(
-                  pos,
+                  // Keep a heading's control inside its own line box. Legacy
+                  // note controls stay outside so folded notes can reopen.
+                  heading ? pos + 1 : pos,
                   (view) => {
                     const button = document.createElement("button");
                     button.className =

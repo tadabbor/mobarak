@@ -59,12 +59,15 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
     group: "inline",
     atom: true,
     selectable: false,
-    addAttributes: () => ({ index: { default: null }, note: { default: null, rendered: false } }),
+    addAttributes: () => ({ index: { default: null }, note: { default: null, rendered: false }, noteEnd: { default: null, rendered: false } }),
     renderHTML: ({ node }) => {
       const { word, ayah } = words[node.attrs.index];
       const attrs = {
         class: "verse-word",
-        ...(node.attrs.note ? { "data-annotation": String(node.attrs.note) } : {}),
+        ...(node.attrs.note ? {
+          "data-annotation": String(node.attrs.note),
+          "data-annotation-end": node.attrs.noteEnd ?? node.attrs.index,
+        } : {}),
         contenteditable: "false",
         lang: "ar",
         "data-ayah": ayah,
@@ -111,6 +114,9 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
       "data-tint": studyColors.includes(mark.attrs.color) ? mark.attrs.color : "gold",
     }, 0],
   });
+  // Selection and focus changes share the same document. Only a caret
+  // inside an empty paragraph changes the spacing decorations.
+  let cache: {doc:DocNode; space:DocNode|null; set:DecorationSet} | undefined;
   const layout = Extension.create({
     name: "studyLayout",
     addGlobalAttributes: () => [
@@ -128,7 +134,22 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
           !tr.docChanged || intact(tr.doc, words.length),
         props: {
           decorations(state) {
+            const parentBlock=state.selection.$from.parent;
+            const space=parentBlock.content.size ? null : parentBlock;
+            if(cache && cache.doc===state.doc && cache.space===space)return cache.set;
             const decorations: Decoration[] = [];
+            // Only the first atom stores the note. Resolve the rest by stable
+            // word index, including across paragraph breaks and nested lists.
+            const ranges:{start:number;end:number}[]=[];
+            state.doc.descendants((node,pos)=>{
+              if(node.type.name!=="verseWord")return;
+              const {index,note,noteEnd}=node.attrs;
+              while(ranges.length && ranges[ranges.length-1].end<index)ranges.pop();
+              if(note && noteEnd>index)ranges.push({start:index,end:noteEnd});
+              const range=ranges[ranges.length-1];
+              if(range && !note)decorations.push(Decoration.node(pos,pos+node.nodeSize,
+                {"data-annotation-start":String(range.start)}));
+            });
             const counters: number[] = [];
             const numbers = numberedItems(state.doc);
             for (const [pos,value] of numbers) {
@@ -218,8 +239,21 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                     button.title = st(folded ? "unfold" : "fold");
                     button.setAttribute("aria-expanded", String(!folded));
                     if (note) button.append(st("notes"));
-                    const arrow = document.createElement("span");
-                    arrow.textContent = folded ? "◂" : "▾";
+                    button.setAttribute("aria-label",button.title);
+                    const svg="http://www.w3.org/2000/svg";
+                    const arrow=document.createElementNS(svg,"svg");
+                    arrow.setAttribute("viewBox","0 0 24 24");
+                    arrow.setAttribute("width","20");
+                    arrow.setAttribute("height","20");
+                    arrow.setAttribute("aria-hidden","true");
+                    const path=document.createElementNS(svg,"path");
+                    path.setAttribute("d",folded?"M6 9l6 6 6-6":"M6 15l6-6 6 6");
+                    path.setAttribute("stroke","currentColor");
+                    path.setAttribute("fill","none");
+                    path.setAttribute("stroke-width","2");
+                    path.setAttribute("stroke-linecap","round");
+                    path.setAttribute("stroke-linejoin","round");
+                    arrow.append(path);
                     button.append(arrow);
                     button.onmousedown = (e) => e.preventDefault();
                     button.onclick = () => {
@@ -235,13 +269,33 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                 ),
               );
             });
-            return DecorationSet.create(state.doc, decorations);
+            cache={doc:state.doc,space,set:DecorationSet.create(state.doc,decorations)};
+            return cache.set;
           },
         },
       }),
     ],
   });
   return [word, note, tint, layout];
+}
+
+// A native drag can land at offset zero of the next paragraph, or at
+// the previous line's end when selecting backwards. Neither contains a
+// selected character. Normalize the endpoints before wrapping the blocks.
+export function toggleStudyList(editor:Editor,ordered:boolean) {
+  const {doc,selection}=editor.state;
+  const {$from,$to}=selection;
+  const chain=editor.chain();
+  if(!$from.sameParent($to) && $from.parent.isTextblock && $to.parent.isTextblock){
+    let from=selection.from,to=selection.to;
+    if($from.parentOffset===$from.parent.content.size)
+      from=TextSelection.findFrom(doc.resolve($from.after()),1,true)?.from??from;
+    if($to.parentOffset===0)
+      to=TextSelection.findFrom(doc.resolve($to.before()),-1,true)?.to??to;
+    if(from>to)return false;
+    chain.setTextSelection({from,to});
+  }
+  return (ordered?chain.toggleOrderedList():chain.toggleBulletList()).run();
 }
 
 export function insertBlock(editor: Editor, level: number): boolean {
@@ -254,6 +308,12 @@ export function insertBlock(editor: Editor, level: number): boolean {
       (child) => child.type.name === "verseWord",
     )
   ) {
+    if ($from.parent.type.name==="heading" && $from.parent.attrs.level===level) {
+      const tr=state.tr.setNodeMarkup($from.before(),state.schema.nodes.paragraph);
+      view.dispatch(tr.scrollIntoView());
+      view.focus();
+      return true;
+    }
     const type = state.schema.nodes.heading;
     const container = $from.node(-1);
     const index = $from.index(-1);

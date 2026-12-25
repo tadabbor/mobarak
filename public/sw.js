@@ -6,7 +6,7 @@ const STUDY = '/__study-taha-document'
 const CANDIDATE = '/__reader-update-candidate'
 function shellFor(url) {
   const path = url.pathname
-  if (/^\/study\/taha\/?$/.test(path)) return STUDY
+  if (/^\/study(?:\/taha)?\/?$/.test(path)) return STUDY
   if (/^\/about(?:\/index\.html)?\/?$/.test(path)) return '/__about-document'
   if (/^\/(?:q|search)?\/?$|^\/(?:p|page)\/\d+\/?$|^\/s\/\d+(?:\/a\/\d+(?:\/w\/\d+)?)?\/?$|^\/surah\/\d+(?:\/ayah\/\d+(?:\/word\/\d+)?)?\/?$/.test(path)) return SHELL
   return null

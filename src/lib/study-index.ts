@@ -85,7 +85,7 @@ export function studyEntries(doc: JSONContent) {
         }
         previous = style;
         if (child.attrs?.note?.trim())
-          rows.push({kind:"note", path, index, color, text:child.attrs.note});
+          rows.push({kind:"note", path, index, last:child.attrs.noteEnd ?? index, color, text:child.attrs.note});
       }
       return;
     }

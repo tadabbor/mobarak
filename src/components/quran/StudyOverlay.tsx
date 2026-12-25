@@ -20,7 +20,7 @@ import {studyColors,type Shade} from "./study-runs"
 
 type Hit = WordSlice & {location:AnalysisLocation}
 type Match = {hits:Hit[]; current:number; length:number;phrase?:string; from:number;to:number; plain?:boolean;native?:boolean}
-type Entry = {index:number; text:string}
+type Entry = {index:number; last:number; text:string}
 type Point = {left:number;top:number}
 function viewport(){
   const view=window.visualViewport
@@ -143,7 +143,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     const {from,to}=editor.state.selection
     setMatch({hits,native,current:results?.current??0,length:results?.length??0,phrase:results?.phrase,from,to})
   }
-  function edit(index:number) {
+  function edit(index:number,last?:number) {
     selection.api.current?.clear()
     const el=element(index)
     if(!el)return
@@ -151,7 +151,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     setTip(null)
     setPalette(false)
     setMatch(null)
-    setDraft({index,existing:!!el.dataset.annotation,text:el.dataset.annotation??"",...beside(el.getBoundingClientRect(),240,84)})
+    setDraft({index,last:last!==undefined && last>index?last:Number(el.dataset.annotationEnd??index),existing:!!el.dataset.annotation,text:el.dataset.annotation??"",...beside(el.getBoundingClientRect(),240,84)})
   }
   useEffect(()=>{
     if(request===seen.current || editor.isDestroyed)return
@@ -164,18 +164,27 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       setIndexOpen(true)
       return
     }
-    const {from}=editor.state.selection
-    let index=-1
-    editor.state.doc.descendants((node,pos)=>{
-      if(index<0 && pos>=from && node.type.name==="verseWord")index=node.attrs.index
+    const {from,to,empty}=editor.state.selection
+    let index:number|undefined,last:number|undefined
+    editor.state.doc.nodesBetween(from,empty?editor.state.doc.content.size:to,node=>{
+      if(empty && index!==undefined)return false
+      if(node.type.name==="verseWord"){
+        index??=node.attrs.index
+        if(!empty)last=node.attrs.index
+      }
     })
-    edit(index<0?words.length-1:index)
+    edit(index??words.length-1,last)
   },[request,editor])
   useEffect(()=>{
     const root=editor.view.dom
     let timer=0
+    function annotation(event:MouseEvent){
+      const token=(event.target as Element).closest<HTMLElement>("[data-annotation],[data-annotation-start]")
+      const start=token?.dataset.annotationStart
+      return start===undefined?token:element(Number(start))
+    }
     function click(event:MouseEvent){
-      const target=(event.target as Element).closest<HTMLElement>("[data-annotation]")
+      const target=annotation(event)
       if(!hide && target && editor.state.selection.empty){
         clearTimeout(timer)
         timer=window.setTimeout(()=>{
@@ -201,9 +210,9 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       showWords({index:selected[0],last:selected[selected.length-1],skip:0,trim:0},true)
     }
     function hover(event:MouseEvent){
-      const target=(event.target as Element).closest<HTMLElement>("[data-annotation]")
+      const target=annotation(event)
       if(!hide && target?.dataset.annotation)
-        setTip({text:target.dataset.annotation,...beside(target.getBoundingClientRect(),280,120)})
+        setTip({text:target.dataset.annotation,...beside((event.target as Element).getBoundingClientRect(),280,120)})
       else setTip(null)
     }
     function clear(){setTip(null)}
@@ -232,8 +241,11 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     if(!draft)return
     const tr=editor.state.tr
     tr.doc.descendants((node,pos)=>{
-      if(node.type.name==="verseWord" && node.attrs.index===draft.index)
-        tr.setNodeAttribute(pos,"note",text.trim()||null)
+      if(node.type.name!=="verseWord" || node.attrs.index!==draft.index)return
+      const note=text.trim()||null
+      const end=note && draft.last>draft.index?draft.last:null
+      if(node.attrs.note!==note)tr.setNodeAttribute(pos,"note",note)
+      if(node.attrs.noteEnd!==end)tr.setNodeAttribute(pos,"noteEnd",end)
     })
     if(tr.docChanged)editor.view.dispatch(tr)
     setDraft({...draft,text,existing:!!text.trim()})
@@ -244,10 +256,14 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     const first=draft?.index??match?.hits[match.current]?.index
     const ranges:{from:number;to:number}[]=[]
     if(first!==undefined){
-      const last=draft?first:match?.hits[match.current]?.last??first
+      const last=draft?.last??match?.hits[match.current]?.last??first
       tr.doc.descendants((node,pos)=>{
         if(node.type.name==="verseWord" && node.attrs.index>=first && node.attrs.index<=last)
-          ranges.push({from:pos,to:pos+node.nodeSize})
+        {
+          const previous=ranges[ranges.length-1]
+          if(previous?.to===pos)previous.to+=node.nodeSize
+          else ranges.push({from:pos,to:pos+node.nodeSize})
+        }
       })
     }else if(match)ranges.push(match)
     const remove=kind==="bold"?ranges.every(r=>tr.doc.rangeHasMark(r.from,r.to,type)):!color
@@ -297,7 +313,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={left:e.clientX-point.left,top:e.clientY-point.top}}}
         onLostPointerCapture={()=>drag.current=null}
         onPointerMove={e=>{if(drag.current)setPoint(clamp(e.clientX-drag.current.left,e.clientY-drag.current.top,e.currentTarget.parentElement?.offsetWidth??304,42))}}><GripVertical size={14}/></button>
-      {!match.plain && <button title={studyT("addNote")} aria-label={studyT("addNote")} onClick={()=>edit(match.hits[current].index)}><StickyNote size={16}/></button>}
+      {!match.plain && <button title={studyT("addNote")} aria-label={studyT("addNote")} onClick={()=>edit(match.hits[current].index,match.hits[current].last)}><StickyNote size={16}/></button>}
       <button title={studyT("bold")} aria-label={studyT("bold")} onClick={()=>mark("bold")}><Bold size={16}/></button>
       {marker}
       <button title={studyT("copySelection")} aria-label={studyT("copySelection")} onClick={copySelection}>{copy==="ok"?<Check size={16}/>:<Copy size={16}/>}</button>

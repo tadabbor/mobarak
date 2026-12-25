@@ -95,12 +95,12 @@ test("studyUrl points at the web route by default and the static desktop route w
   try {
     delete process.env.NEXT_PUBLIC_DESKTOP;
     const web = await freshStore();
-    expect(web.studyUrl()).toBe("/study/taha");
-    expect(web.studyUrl("?x=1")).toBe("/study/taha?x=1");
+    expect(web.studyUrl()).toBe("/study");
+    expect(web.studyUrl("?x=1")).toBe("/study?x=1");
 
     process.env.NEXT_PUBLIC_DESKTOP = "1";
     const desktop = await freshStore();
-    expect(desktop.studyUrl()).toBe("/study/taha.html");
+    expect(desktop.studyUrl()).toBe("/study.html");
   } finally {
     if (original === undefined) delete process.env.NEXT_PUBLIC_DESKTOP;
     else process.env.NEXT_PUBLIC_DESKTOP = original;

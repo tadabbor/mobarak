@@ -54,3 +54,12 @@ test('visited introduction scripts and styles remain available offline',async()=
   expect(await browser.visit('/about/presentation.js','cors')).toBe('online:/about/presentation.js')
   expect(await browser.visit('/about/presentation.css','cors')).toBe('online:/about/presentation.css')
 })
+
+test('old and canonical notebook URLs share the offline shell',async()=>{
+  for(const [from,to] of [['/study','/study/taha'],['/study/taha','/study']]){
+    const browser=browserCache()
+    await browser.visit(from+'?s=22')
+    browser.offline()
+    expect(await browser.visit(to+'?s=1')).toBe('online:'+from)
+  }
+})

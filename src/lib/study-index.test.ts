@@ -48,3 +48,11 @@ test("indentation, bold runs and old block notes all have a destination",()=>{
     {type:"studyNote",content:[p(text("قدیمی"))]}]});
   expect(rows.map(r=>[r.kind,r.path])).toEqual([["indent",[0]],["bold",[0]],["blockNote",[1]]]);
 });
+
+test("a note stays one entry across a paragraph break and keeps both endpoints",()=>{
+  const token=(index:number)=>({...word(),attrs:{index}});
+  const doc={content:[p({...token(0),attrs:{index:0,note:"شرح",noteEnd:2}}),p(token(1),token(2))]};
+  const entries=studyEntries(doc);
+  expect(entries).toHaveLength(1);
+  expect(entries[0]).toMatchObject({kind:"note",index:0,last:2,text:"شرح"});
+});

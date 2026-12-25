@@ -180,7 +180,9 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       const touch=e.pointerType!=="mouse"
       const index=Number(el.dataset.index)
       const word=wordAt(index,e.clientX)
-      if(!touch)e.preventDefault()
+      // We set the caret on pointerup. Suppress the compatibility mouse
+      // focus on the adjacent marker without cancelling native pan gestures.
+      e.preventDefault()
       if(e.shiftKey && edge){
         const {start,end}=bounds(edge)
         const anchor=word.end<=start?end:word.start>=end?start:edge.anchor
@@ -232,15 +234,20 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         lastTap=g.index;tapTime=performance.now();lastX=g.x;lastY=g.y
         const box=token(g.index)?.getBoundingClientRect()
         // Focus synchronously on tap so the mobile keyboard opens for Enter.
-        const after=nodes[g.index].querySelector(".ayah-marker") || (box && g.x<(box.left+box.right)/2)
+        const node=nodes[g.index]
+        const firstInVerse=g.index===0 || nodes[g.index-1].dataset.ayah!==node.dataset.ayah
+        // Tapping anywhere on the opening word targets the verse boundary.
+        // The justified gap after it still targets the next word.
+        const after=node.querySelector(".ayah-marker") ||
+          (box && g.x<(firstInVerse?box.left:(box.left+box.right)/2))
         const pos=positions[g.index]+(after?1:0)
         sync(pos,pos)
+        if(document.activeElement!==root)root.focus({preventScroll:true})
         view.focus()
       }else if(edge)select(edge,g.touch)
     }
     function key(e:KeyboardEvent){
       if(e.isComposing || (e.target!==document.body && !root.contains(e.target as Node)))return
-      if(dirty)refresh()
       const marker=(e.target as Element).closest<HTMLElement>(".ayah-marker")
       if(marker && (e.key==="Enter" || e.key===" ")){
         const verse=model.verses.get(Number(marker.parentElement?.dataset.ayah))
@@ -254,6 +261,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         if(edge){clear();notify(null)}
         return
       }
+      if(dirty)refresh()
       let origin=edge
       if(!origin){
         const {empty,$from}=editor.state.selection
@@ -273,6 +281,24 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       const rect=el?.getBoundingClientRect()
       if(rect && (rect.top<60 || rect.bottom>innerHeight-70))el?.scrollIntoView({block:"center"})
     }
+    // Some mobile keyboards send only beforeinput. Split the protected
+    // paragraph in the model before the browser moves locked DOM nodes.
+    function splitVerse(event:Event){
+      if(edge || !event.cancelable || event.target!==root)return
+      const {empty,$from}=editor.state.selection
+      if(!empty || $from.depth!==1 || $from.parent.type.name!=="paragraph" ||
+        $from.parent.firstChild?.type.name!=="verseWord")return
+      if(editor.commands.splitBlock()){
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      }
+    }
+    root.addEventListener("beforeinput",e=>{
+      if(!e.isComposing && e.inputType==="insertParagraph")splitVerse(e)
+    },capture)
+    root.addEventListener("keydown",e=>{
+      if(e.key==="Enter" && !e.isComposing && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey)splitVerse(e)
+    },capture)
     document.addEventListener("pointerdown",down,capture)
     document.addEventListener("pointermove",move,capture)
     document.addEventListener("pointerup",stop,capture)

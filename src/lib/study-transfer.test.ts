@@ -97,3 +97,21 @@ test("study tints and explicit list restarts survive transfer",()=>{
   first.marks[0].attrs={color:"bad"};
   expect(()=>checkStudyFile(file,surah)).toThrow();
 });
+
+test("range notes round trip and their endpoints must belong to this surah",()=>{
+  const file=studyFile(surah,structuredClone(sample));
+  const tokens=file.document.content![2].content![0].content![0].content!;
+  const attrs=tokens[2].attrs!;
+  attrs.noteEnd=words-2;
+  const restored=readStudyFile(JSON.stringify(file));
+  checkStudyFile(restored,surah);
+  expect(restored.document).toEqual(file.document);
+  expect(studySummary(restored.document).notes).toBe(2);
+  for(const end of [1,words,3.5,"4",true]){
+    attrs.noteEnd=end;
+    expect(()=>checkStudyFile(file,surah)).toThrow();
+  }
+  attrs.noteEnd=5;
+  attrs.note=null;
+  expect(()=>checkStudyFile(file,surah)).toThrow();
+});

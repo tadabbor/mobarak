@@ -36,7 +36,7 @@ import {
   initialReaderScales,
   readerFontSize,
 } from "@/lib/reader-settings";
-import { structure, intact, insertBlock } from "./study-structure";
+import { structure, intact, insertBlock, toggleStudyList } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
   if (editor.isActive("listItem")) {
@@ -143,14 +143,15 @@ export default function StudyPaper({
   const [focus,setFocus] = useState(false);
   const [more,setMore]=useState(false);
   const [slots,setSlots]=useState(7);
-  const [tools,setTools]=useState({undo:false,redo:false,ordered:false,bold:false,bullet:false});
+  const [tools,setTools]=useState({undo:false,redo:false,heading:0,ordered:false,bold:false,bullet:false});
   useEffect(()=>{
     if(!activeEditor || activeEditor.isDestroyed)return;
     const update=()=>{
       const next={undo:activeEditor.can().undo(),redo:activeEditor.can().redo(),
+        heading:Number(activeEditor.getAttributes("heading").level??0),
         ordered:activeEditor.isActive("orderedList"),bullet:activeEditor.isActive("bulletList"),
         bold:activeEditor.isActive("bold")};
-      setTools(old=>old.undo===next.undo && old.redo===next.redo && old.ordered===next.ordered &&
+      setTools(old=>old.heading===next.heading && old.undo===next.undo && old.redo===next.redo && old.ordered===next.ordered &&
         old.bold===next.bold && old.bullet===next.bullet?old:next);
     };
     update();
@@ -370,8 +371,8 @@ export default function StudyPaper({
   const actions = [
     ["chapter", Heading1, (e: Editor) => insertBlock(e, 1)],
     ["section", Heading2, (e: Editor) => insertBlock(e, 2)],
-    ["ordered", ListOrdered, (e: Editor) => e.commands.toggleOrderedList()],
-    ["bullet", List, (e: Editor) => e.commands.toggleBulletList()],
+    ["ordered", ListOrdered, (e: Editor) => toggleStudyList(e,true)],
+    ["bullet", List, (e: Editor) => toggleStudyList(e,false)],
     ["undo", Undo2, (e: Editor) => e.commands.undo()],
     ["redo", Redo2, (e: Editor) => e.commands.redo()],
     ["deeper", IndentIncrease, (e: Editor) => indent(e, 1)],
@@ -406,14 +407,15 @@ export default function StudyPaper({
     const rtl=["bullet","ordered","deeper","shallower"].includes(name);
     return <button key={name} type="button"
       title={st(name)} aria-label={st(name)}
-      aria-pressed={name==="bold"||name==="ordered"||name==="bullet"?tools[name]:undefined}
+      aria-pressed={name==="chapter"?tools.heading===1:name==="section"?tools.heading===2:name==="bold"||name==="ordered"||name==="bullet"?tools[name]:undefined}
       disabled={(name==="undo"||name==="redo") && !tools[name]}
+      onPointerDown={event=>event.preventDefault()}
       onMouseDown={event=>event.preventDefault()}
       onClick={()=>{
         const editor=instance.current;
         if(!editor)return;
         setMore(false);
-        if(!["addNote","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
+        if(!["undo","redo","addNote","hideNotes","showNotes","focus"].includes(name))editor.commands.focus();
         act(editor);
       }}>
       <Icon size={18} className={rtl?"rtl-list":""}/>
@@ -449,9 +451,9 @@ export default function StudyPaper({
         <div className="study-actions-row" dir="rtl">
           {actions.slice(0,visible).map(action=>actionButton(action,false))}
           {visible<actions.length && <Popover open={more} onOpenChange={setMore}>
-            <PopoverTrigger asChild><button className="study-more" title={st("more")} aria-label={st("more")}><Ellipsis size={19}/></button></PopoverTrigger>
+            <PopoverTrigger asChild><button className="study-more" onPointerDown={event=>event.preventDefault()} title={st("more")} aria-label={st("more")}><Ellipsis size={19}/></button></PopoverTrigger>
             <PopoverContent className="study-menu" dir="rtl" side="top" align="end"
-              onCloseAutoFocus={e=>e.preventDefault()}>
+              onOpenAutoFocus={e=>e.preventDefault()} onCloseAutoFocus={e=>e.preventDefault()}>
               {actions.slice(visible).map(action=>actionButton(action,true))}
             </PopoverContent>
           </Popover>}

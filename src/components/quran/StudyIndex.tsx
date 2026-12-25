@@ -102,7 +102,9 @@ export default function StudyIndex({editor, words, name, additional, close, edit
                 <Icon size={16} aria-hidden="true"/>
                 {st(label)}
                 {ref && <span>{st("verse")} {studyDigits(ref.ayah)}</span>}
-                {entry.kind==="note" && ref?.word && <bdi className="font-quran" lang="ar">{displayWordText(ref.word)}</bdi>}
+                {entry.kind==="note" && entry.index!==undefined && <bdi className="font-quran" lang="ar">
+                  {words.slice(entry.index,(entry.last??entry.index)+1).map(w=>w.word?displayWordText(w.word):"﴿"+studyDigits(w.ayah)+"﴾").join(" ")}
+                </bdi>}
               </small>
               {text && <span dir="auto" className={ref && !entry.text?"font-quran":undefined}>{text}</span>}
             </span>

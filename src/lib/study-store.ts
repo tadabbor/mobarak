@@ -151,5 +151,5 @@ export function useStudyWorkspace() {
   return { work, storageError, saving };
 }
 export function studyUrl(query = "") {
-  return `${process.env.NEXT_PUBLIC_DESKTOP === "1" ? "/study/taha.html" : "/study/taha"}${query}`;
+  return `${process.env.NEXT_PUBLIC_DESKTOP === "1" ? "/study.html" : "/study"}${query}`;
 }

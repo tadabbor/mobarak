@@ -7,7 +7,7 @@ import {
   studyT as st,
   studyDirection,
 } from "@/lib/study-messages";
-import { useStudyWorkspace } from "@/lib/study-store";
+import { studyUrl, useStudyWorkspace } from "@/lib/study-store";
 import StudyNotebook from "./StudyNotebook";
 import StudyPaper from "./StudyPaper";
 import SearchAndGo from "./SearchAndGo";
@@ -107,6 +107,9 @@ export default function StudyDesk() {
   const [failed, fail] = useState(false);
   useEffect(() => {
     queueMicrotask(() => {
+      // Both URLs share one offline document. Canonicalize without a second navigation.
+      if (/^\/study\/taha(?:\.html)?\/?$/.test(location.pathname))
+        history.replaceState(history.state, "", studyUrl(location.search + location.hash));
       const query = new URLSearchParams(location.search);
       const n = query.has("kind")
         ? 20

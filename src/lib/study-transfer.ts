@@ -66,6 +66,7 @@ function smallInteger(value: unknown, min: number, max: number) {
 export function checkStudyFile(file: StudyFile, source: Source) {
   requireValid(file.surah === source.n && file.wordsPerVerse.length === source.v.length);
   requireValid(source.v.every((v, i) => file.wordsPerVerse[i] === v.w.length));
+  const total = source.v.reduce((n, v) => n + v.w.length + 1, 0);
   let index = 0, count = 0;
   function visit(node: JSONContent, depth: number) {
     requireValid(depth <= 64 && ++count <= 100_000 && node && typeof node.type === "string");
@@ -86,6 +87,10 @@ export function checkStudyFile(file: StudyFile, source: Source) {
         case "colwidth": requireValid(value === null || (Array.isArray(value) && value.length <= 1000 && value.every(n => smallInteger(n, 0, 10000)))); break;
         case "sequence": requireValid(value === null || value === "restart" || value === "continue"); break;
         case "index": requireValid(node.type === "verseWord"); break;
+        case "noteEnd":
+          requireValid(node.type === "verseWord" && (value === null ||
+            (typeof attrs.note === "string" && attrs.note.trim().length > 0 && smallInteger(value, index, total - 1))));
+          break;
         case "note": requireValid(node.type === "verseWord" && (value === null || typeof value === "string")); break;
         default: requireValid(value === null || typeof value === "string" || typeof value === "boolean");
       }
@@ -94,7 +99,7 @@ export function checkStudyFile(file: StudyFile, source: Source) {
     node.content?.forEach(child => visit(child, depth + 1));
   }
   visit(file.document, 0);
-  requireValid(index === source.v.reduce((n, v) => n + v.w.length + 1, 0));
+  requireValid(index === total);
 }
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;

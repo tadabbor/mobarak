@@ -10,6 +10,7 @@ import {numberedItems} from "./study-structure";
 export function studyOutput(editor:Editor, data:SurahData):StudyLine[]{
   const doc=editor.state.doc, numbers=numberedItems(doc);
   const {words}=studyDocument(data);
+  const label=({word,ayah}:typeof words[number])=>word?quranDisplayText(displayWordText(word)):"﴿"+studyDigits(ayah)+"﴾";
   const lines:StudyLine[]=[{level:1,runs:[{text:st("studyOf",{name:data.fa})}]}];
   doc.descendants((node,pos,parent,index)=>{
     if(!node.isBlock)return false;
@@ -30,11 +31,12 @@ export function studyOutput(editor:Editor, data:SurahData):StudyLine[]{
       const bold=child.marks.some(m=>m.type.name==="bold");
       if(child.type.name==="verseWord"){
         quran=true;
-        const {word,ayah}=words[child.attrs.index];
-        const text=word?quranDisplayText(displayWordText(word)):"﴿"+studyDigits(ayah)+"﴾";
-        runs.push({text:text+" ",bold,color});
+        const {index,noteEnd}=child.attrs;
+        const {ayah}=words[index];
+        if(runs.length)runs.push({text:" ",color:runs[runs.length-1].color===color?color:undefined});
+        runs.push({text:label(words[index]),bold,color});
         if(child.attrs.note)notes.push({note:true,indent:indent+1,runs:[
-          {text:st("verse")+" "+studyDigits(ayah)+" · "+text+"  ",color,bold:true},
+          {text:st("verse")+" "+studyDigits(ayah)+" ۔ "+words.slice(index,(noteEnd??index)+1).map(label).join(" ")+"  ",color,bold:true},
           {text:child.attrs.note}
         ]});
       }else if(child.isText)runs.push({text:child.text||"",bold,color});

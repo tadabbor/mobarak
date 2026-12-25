@@ -360,3 +360,93 @@ test("the notebook header stays accessible below an update notice",async({page})
   await index.click();
   await expect(page.locator(".study-index")).toBeVisible();
 });
+
+test.describe("touch boundaries",()=>{
+  test.use({hasTouch:true});
+  test("tap the first word, split, undo and redo without blurring the editor",async({page})=>{
+    await page.goto("/study/taha?s=22");
+    const editor=page.locator(".study-paper .tiptap");
+    const first=editor.locator('.verse-word[data-ayah="2"] .quran-word').first();
+    await first.tap();
+    await expect(page).toHaveURL(/\/study\?s=22$/);
+    await expect(editor).toBeFocused();
+    await editor.evaluate(el=>el.addEventListener("blur",()=>el.dataset.lostFocus="yes"));
+    await page.keyboard.press("Enter");
+    const second=editor.locator("p").nth(1).locator(".verse-word").first();
+    await expect(second).toHaveAttribute("data-ayah","2");
+    await page.locator(".study-actions-row").getByTitle("برگرداندن تغییر").tap();
+    await expect(editor.locator("p").first().locator('[data-ayah="2"]').first()).toBeVisible();
+    await page.locator(".study-actions-row").getByTitle("انجام دوباره").tap();
+    await expect(second).toHaveAttribute("data-ayah","2");
+    await expect(editor).toBeFocused();
+    await expect(editor).not.toHaveAttribute("data-lost-focus","yes");
+  });
+});
+
+test("verse notes survive reload and tint leaves the final space clear",async({page})=>{
+  await page.goto("/study?s=1");
+  const editor=page.locator(".study-paper .tiptap");
+  const verse=editor.locator('.verse-word[data-ayah="1"] .quran-word');
+  await editor.locator(".ayah-marker").first().dblclick();
+  await page.locator(".study-repeat").getByTitle("درج یادداشت").click();
+  const draft=page.locator(".study-draft");
+  await draft.locator("textarea").fill("شرح آیه");
+  await draft.getByTitle("بستن").click();
+  await page.reload();
+  await expect(editor.locator("[data-annotation]")).toHaveCount(1);
+  await expect(editor.locator("[data-annotation-start]")).toHaveCount((await verse.count())-1);
+  await verse.last().click();
+  await expect(draft.locator("textarea")).toHaveValue("شرح آیه");
+  await draft.getByTitle("رنگ نشانه").click();
+  await draft.getByTitle("سبز",{exact:true}).click();
+  await expect(editor.locator('[data-tint="mint"] .quran-word')).toHaveCount(await verse.count());
+  await expect(verse.last()).not.toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+  await expect(editor.locator('[data-tint="mint"]').last()).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+  await expect(editor.locator('[data-tint="mint"] .verse-word').last()).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
+  await draft.getByTitle("حذف",{exact:true}).click();
+  await expect(editor.locator("[data-annotation],[data-annotation-start]")).toHaveCount(0);
+});
+
+test("heading buttons toggle off and the fold chevron follows expansion",async({page})=>{
+  await page.goto("/study?s=1");
+  const editor=page.locator(".study-paper .tiptap");
+  await editor.locator(".verse-word").nth(2).click();
+  await tool(page,"عنوان فصل");
+  await page.keyboard.insertText("عنوان آزمایشی");
+  const toggle=editor.locator(".fold-toggle").first();
+  await expect(toggle).toHaveAttribute("aria-expanded","true");
+  await expect(toggle.locator("svg")).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await toggle.click();
+  await editor.locator("h1").click();
+  await tool(page,"عنوان فصل");
+  await expect(editor.locator("h1")).toHaveCount(0);
+  await expect(editor.locator("p").filter({hasText:"عنوان آزمایشی"})).toHaveCount(1);
+  await tool(page,"عنوان بخش");
+  await expect(editor.locator("h2")).toHaveText("عنوان آزمایشی");
+  await tool(page,"عنوان بخش");
+  await expect(editor.locator("h2")).toHaveCount(0);
+  await expect(editor.locator("p").filter({hasText:"عنوان آزمایشی"})).toHaveCount(1);
+});
+
+test("a backward list selection touching the previous paragraph leaves that paragraph alone",async({page})=>{
+  await page.goto("/study?s=1");
+  const editor=page.locator(".study-paper .tiptap");
+  await editor.locator(".verse-word").nth(1).click();
+  await tool(page,"عنوان فصل");
+  for(const value of ["عنوان","اول","دوم"]){
+    await page.keyboard.insertText(value);
+    await page.keyboard.press("Enter");
+  }
+  await page.keyboard.insertText("سوم");
+  await editor.evaluate(root=>{
+    const lines=Array.from(root.querySelectorAll("p")).filter(p=>!p.querySelector(".verse-word") && p.textContent.trim());
+    const a=lines[0].firstChild,b=lines[2].firstChild;
+    window.getSelection().setBaseAndExtent(b,b.length,a,a.length);
+  });
+  await expect(page.locator(".study-repeat")).toBeVisible();
+  await tool(page,"فهرست نشانه‌دار");
+  await expect(editor.locator("ul li")).toHaveText(["دوم","سوم"]);
+  await expect(editor.locator(":scope > p").filter({hasText:"اول"})).toHaveCount(1);
+});

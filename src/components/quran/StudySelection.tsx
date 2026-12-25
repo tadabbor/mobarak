@@ -245,6 +245,13 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
           (box && g.x<(firstInVerse?box.left:(box.left+box.right)/2))
         const pos=positions[g.index]+(after?1:0)
         sync(pos,pos)
+        // A tap on a visible note opens its reader. Focusing ProseMirror
+        // here would bring up the phone keyboard before the preview appears.
+        if(g.touch && node.matches("[data-annotation],[data-annotation-start]") &&
+          !root.closest(".hide-notes")) {
+          root.blur()
+          return
+        }
         if(document.activeElement!==root)root.focus({preventScroll:true})
         view.focus()
       }else if(edge)select(edge,g.touch)

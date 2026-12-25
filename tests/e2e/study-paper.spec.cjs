@@ -88,6 +88,11 @@ test("verse lock, nested headings and anchored notes", async ({ page }) => {
   await expect(page.locator(".study-paper.hide-notes")).toBeVisible();
   await tool(page,"نمایش یادداشت‌ها");
   await editor.locator("[data-annotation]").click();
+  const read=page.locator(".study-note-read");
+  await expect(read).toHaveText("توضیح من");
+  await expect(draft).toHaveCount(0);
+  await read.click();
+  await expect(draft).toBeFocused();
   await expect(draft).toHaveValue("توضیح من");
   await page.locator(".study-draft").getByTitle("بستن").click();
   await editor.locator(".fold-toggle:not(.note-toggle)").first().click();
@@ -398,7 +403,8 @@ test("verse notes survive reload and tint leaves the final space clear",async({p
   await expect(editor.locator("[data-annotation]")).toHaveCount(1);
   await expect(editor.locator("[data-annotation-start]")).toHaveCount((await verse.count())-1);
   const underline=page.locator(".study-note-lines i");
-  // A note has one unbroken underline per visual line, including justified
+  await expect(underline.first()).toHaveCSS("border-bottom-style","dotted");
+  // A note has one dotted underline per visual line, including justified
   // gaps but excluding the whitespace after the last word.
   const checkLines=async()=>{
     const boxes=await verse.evaluateAll(tokens=>{
@@ -422,7 +428,14 @@ test("verse notes survive reload and tint leaves the final space clear",async({p
   await page.setViewportSize({width:320,height:740});
   await page.evaluate(()=>document.fonts.ready.then(()=>true));
   await checkLines();
-  await verse.last().click();
+  if(await page.evaluate(()=>navigator.maxTouchPoints>0)){
+    await verse.last().tap();
+    await expect(editor).not.toBeFocused();
+  }else await verse.last().click();
+  await expect(draft.locator(".study-note-read")).toHaveText("شرح آیه");
+  await expect(draft.locator("textarea")).toHaveCount(0);
+  await draft.getByTitle("ویرایش",{exact:true}).click();
+  await expect(draft.locator("textarea")).toBeFocused();
   await expect(draft.locator("textarea")).toHaveValue("شرح آیه");
   await draft.getByTitle("رنگ نشانه").click();
   await draft.getByTitle("سبز",{exact:true}).click();
@@ -545,17 +558,19 @@ test("overlapping notes have separate lines and a picker on their shared words",
   const a=await line("تمام آیه").boundingBox(), b=await line("دو واژه").boundingBox();
   expect(b.y-a.y).toBeGreaterThanOrEqual(4);
   await line("تمام آیه").click();
-  await expect(draft.locator("textarea")).toHaveValue("تمام آیه");
+  await expect(draft.locator(".study-note-read")).toHaveText("تمام آیه");
   await close.click();
   await words.first().click();
   const chooser=page.locator(".study-note-choices button");
   await expect(chooser).toHaveCount(2);
   await chooser.filter({hasText:"دو واژه"}).click();
+  await expect(draft.locator(".study-note-read")).toHaveText("دو واژه");
+  await draft.locator(".study-note-read").click();
   await expect(draft.locator("textarea")).toHaveValue("دو واژه");
   await draft.getByTitle("حذف",{exact:true}).click();
   await expect(line("دو واژه")).toHaveCount(0);
   await words.first().click();
-  await expect(draft.locator("textarea")).toHaveValue("تمام آیه");
+  await expect(draft.locator(".study-note-read")).toHaveText("تمام آیه");
 });
 
 test("focus stays at the left of the header and the notebook title adapts", async ({page}) => {

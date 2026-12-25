@@ -235,8 +235,8 @@
 .study-note-lines button:enabled {pointer-events:auto;cursor:pointer}
 .study-note-lines button[data-track="1"] {color:var(--sage)}
 .study-note-lines button[data-track="2"] {color:var(--ink-soft)}
-.study-note-lines i {width:100%;height:2px;border-radius:2px;background:currentColor}
-.study-note-lines button:is(:hover,[data-current]) i {height:3px}
+.study-note-lines i {width:100%;height:0;border-bottom:2px dotted currentColor}
+.study-note-lines button:is(:hover,[data-current]) i {border-bottom-width:3px}
 .study-note-lines button span {
   position:absolute;left:0;right:0;border-radius:3px;pointer-events:none;
   background:color-mix(in srgb,currentColor 16%,transparent);
@@ -424,6 +424,12 @@
   width:240px;padding:4px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;
   align-items:stretch;gap:3px;
 }
+.study-draft .study-note-read {
+  width:100%;min-width:0;max-height:clamp(78px,var(--note-room,30dvh),260px);
+  padding:6px;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+  text-align:start;line-height:1.6;cursor:text;
+}
+.study-draft:has(.study-note-read) .draft-controls button {width:34px;height:34px}
 .study-draft textarea {
   display:block;width:100%;min-width:0;field-sizing:content;min-height:78px;
   max-height:clamp(78px,var(--note-room,30dvh),260px);

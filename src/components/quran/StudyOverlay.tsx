@@ -1,7 +1,7 @@
 "use client";
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "react"
 import type {Editor} from "@tiptap/core"
-import {GripVertical, X, Trash2, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
+import {GripVertical, X, Trash2, Pencil, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
 import {writeRangeNote,type RangeNote} from "@/lib/study-notes"
 import {StudyMatchBands,StudyNoteLines,editorNotes,useVerseSelection} from "./StudySelection"
@@ -60,7 +60,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
   const [open,setOpen]=useState(false)
   const [indexOpen,setIndexOpen]=useState(false)
   const [tip,setTip]=useState<(Point & {text:string})|null>(null)
-  const [draft,setDraft]=useState<(Entry & Point & {existing:boolean})|null>(null)
+  const [draft,setDraft]=useState<(Entry & Point & {editing:boolean})|null>(null)
   const [choices,setChoices]=useState<(Point & {anchor:number;notes:ReturnType<typeof editorNotes>})|null>(null)
   const [preview,setPreview]=useState<RangeNote|null>(null)
   const [palette,setPalette]=useState(false)
@@ -89,7 +89,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       const el=element(index)
       if(!el)return
       const view=viewport()
-      const extra=panel.offsetHeight-(panel.querySelector("textarea")?.offsetHeight??0)
+      const extra=panel.offsetHeight-(panel.querySelector<HTMLElement>("textarea, .study-note-read")?.offsetHeight??0)
       panel.style.setProperty("--note-room",Math.max(78,view.bottom-view.top-extra)+"px")
       const word=el.querySelector(".quran-word,.ayah-marker")??el
       const pt=beside(word.getBoundingClientRect(),panel.offsetWidth,panel.offsetHeight)
@@ -106,7 +106,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       target?.addEventListener("scroll",position,options)
     }
     return ()=>{observer.disconnect();controller.abort()}
-  },[draft?.anchor,choices?.anchor,editor,palette])
+  },[draft?.anchor,draft?.editing,choices?.anchor,editor,palette])
   useLayoutEffect(()=>{
     const nav=bar.current
     if(!nav)return
@@ -160,7 +160,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     setChoices(null)
     setPreview(null)
     const note=editorNotes(editor.state.doc).find(n=>n.index===index && n.last===last)
-    setDraft({index,last,anchor,existing:!!note,text:note?.text??"",...beside(el.getBoundingClientRect(),240,84)})
+    setDraft({index,last,anchor,editing:!note,text:note?.text??"",...beside(el.getBoundingClientRect(),240,84)})
   }
   useEffect(()=>{
     if(request===seen.current || editor.isDestroyed)return
@@ -266,7 +266,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       }
     })
     if(tr.docChanged)editor.view.dispatch(tr)
-    setDraft({...draft,text,existing:!!text.trim()})
+    setDraft({...draft,text})
   }
   function mark(kind:"bold"|"studyTint",color?:Shade){
     const tr=editor.state.tr
@@ -305,6 +305,9 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     <button title={studyT("clearTint")} aria-label={studyT("clearTint")} onClick={()=>mark("studyTint")}><Eraser size={16}/></button>
   </div>
   const marker=<button aria-label={studyT("color")} title={studyT("color")} aria-expanded={palette} onClick={()=>setPalette(!palette)}><Highlighter size={16}/></button>
+  function startEditing(){
+    if(draft)setDraft({...draft,editing:true})
+  }
   const current=match?.current??0
   return <>
     {selection.layer}
@@ -325,12 +328,15 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     {indexOpen && <StudyIndex actions={indexActions(()=>setIndexOpen(false))} editor={editor} words={words} additional={additional} name={data.fa}
       close={()=>setIndexOpen(false)} edit={edit}/>}
     {draft && <div ref={box} className="study-float study-draft" dir="rtl" role="dialog" aria-label={studyT("notes")} style={{left:draft.left,top:draft.top}}>
-      <textarea key={draft.index+"-"+draft.last} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}
-        value={draft.text} onChange={e=>save(e.target.value)}/>
+      {draft.editing ?
+        <textarea key={draft.index+"-"+draft.last} rows={2} autoFocus placeholder={studyT("noteText")} aria-label={studyT("noteText")}
+          value={draft.text} onChange={e=>save(e.target.value)}/> :
+        <button type="button" className="study-note-read" dir="auto" onClick={startEditing}>{draft.text}</button>}
       <div className="draft-controls">
         <button aria-label={studyT("close")} title={studyT("close")} onClick={()=>setDraft(null)}><X size={15}/></button>
-        {marker}
-        {draft.existing && <button aria-label={studyT("deleteNote")} title={studyT("deleteNote")}
+        {draft.editing ? marker :
+          <button type="button" aria-label={studyT("editNote")} title={studyT("editNote")} onClick={startEditing}><Pencil size={15}/></button>}
+        {draft.editing && draft.text.trim() && <button aria-label={studyT("deleteNote")} title={studyT("deleteNote")}
           onClick={()=>{save("");setDraft(null)}}><Trash2 size={15}/></button>}
       </div>
       {swatches}

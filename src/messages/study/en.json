@@ -151,6 +151,7 @@
   "pickVerse": "Select verse {n}",
   "listOptions": "Numbering",
   "moveTools": "Move toolbar",
+  "helpMulti": "Use Add next occurrence or Ctrl+D to extend the selection. Then apply a list, indentation or highlighting to the selected matches.",
   "helpSelect": "Tap to place the cursor. Tap a verse number and press Enter to start a new line after it. Double-tap or hold a word or number to select the word or verse. Drag the handles to extend.",
   "helpNote": "Attach a note to a word. Edits save automatically.",
   "helpLibrary": "Use the books icon in the notebook index to browse notebooks and headings.",

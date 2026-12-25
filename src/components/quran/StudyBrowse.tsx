@@ -2,7 +2,7 @@
 import {useRef, useState} from "react";
 import type {Editor} from "@tiptap/core";
 import {Library, ChevronDown, ChevronLeft, ChevronsDownUp, ChevronsUpDown,
-  X, Info, StickyNote, TextSelect, Maximize, Heading1} from "lucide-react";
+  X, Info, StickyNote, TextSelect, Maximize, Heading1, ListPlus} from "lucide-react";
 import {Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose} from "@/components/ui/dialog";
 import {studyDirection,studyDigits,studyT as st} from "@/lib/study-messages";
 import {studySummary,studyKey,modifiedKey} from "@/lib/study-transfer";
@@ -168,7 +168,7 @@ export function StudyBrowse({editor,meta,n,go,onPick}:BrowseProps) {
 
 export function StudyGuide() {
   const steps=[
-    [Heading1,"helpHeading"],[TextSelect,"helpSelect"],[StickyNote,"helpNote"],
+    [Heading1,"helpHeading"],[TextSelect,"helpSelect"],[ListPlus,"helpMulti"],[StickyNote,"helpNote"],
     [Library,"helpLibrary"],[Maximize,"helpFocus"],[StudyFileIcon,"helpTransfer"]
   ] as const;
   return <Dialog>

@@ -183,7 +183,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       return true
     }
     function key(e:KeyboardEvent){
-      if(e.isComposing || e.altKey || e.shiftKey || e.target instanceof HTMLInputElement ||
+      if(e.isComposing || e.altKey || (e.shiftKey && e.key!=="Tab") || e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement || (e.target as Element)?.closest?.("[role=dialog]"))return
       if(e.key==="Escape" && multiple){finishSelection();return}
       if((e.ctrlKey || e.metaKey) && (e.code==="KeyD" || e.code==="KeyW") && match!.hits.length>1){
@@ -192,7 +192,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       }else if((e.ctrlKey || e.metaKey) && e.code==="KeyB"){
         e.preventDefault();e.stopPropagation();mark("bold")
       }else if(multiple && e.key==="Tab"){
-        e.preventDefault();e.stopPropagation();selectionCommand.current?.("deeper")
+        e.preventDefault();e.stopPropagation();selectionCommand.current?.(e.shiftKey?"shallower":"deeper")
       }
     }
     window.addEventListener("keydown",key,true)

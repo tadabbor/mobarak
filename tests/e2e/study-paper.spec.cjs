@@ -602,6 +602,10 @@ test("focus stays at the left of the header and the notebook title adapts", asyn
 });
 
 test("return to the visible word across notebook and reader without a second splash",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("mubarak.ui-language.v1","fa");
+    localStorage.setItem("mushaf.safavi-default.v1","true");
+  });
   await page.goto("/s/22");
   await expect(page.locator(".startup-splash")).toHaveCount(0);
   const verse=(n)=>page.locator(`[data-reading-scroll] [data-ayah="${n}"][data-pos="1"]`).first();
@@ -609,10 +613,15 @@ test("return to the visible word across notebook and reader without a second spl
   await page.getByTitle("دفتر مطالعه",{exact:true}).first().click();
   const word=n=>page.locator(`.verse-word[data-ayah="${n}"][data-word="1"]`).first();
   await expect(word(35)).toBeInViewport();
-  await word(53).evaluate(el=>el.scrollIntoView({block:"start"}));
+  await word(53).evaluate(el=>{
+    const top=document.querySelector(".study-navigation").getBoundingClientRect().bottom;
+    window.scrollBy(0,el.getBoundingClientRect().top-top-3);
+  });
   await page.locator(".study-header a").click();
   await expect(page.locator(".startup-splash")).toBeHidden();
   await expect(verse(53)).toBeInViewport();
+  await expect.poll(()=>verse(53).evaluate(el=>Math.abs(el.getBoundingClientRect().top-
+    el.closest("[data-reading-scroll]").getBoundingClientRect().top))).toBeLessThan(55);
 });
 
 test("glass focus button floats above the page and bold is immediate",async({page})=>{
@@ -674,4 +683,11 @@ test("add matches in order and apply one list transaction to selected matches",a
   await expect(editor.locator('ul li .verse-word[data-ayah="75"]')).toHaveCount(0);
   await tool(page,"برگرداندن تغییر");
   await expect(editor.locator("ul")).toHaveCount(0);
+  await word(3).dblclick({position:{x:box.width-4,y:box.height/2}});
+  await editor.locator('.verse-word[data-ayah="3"] .quran-word').nth(1).click({modifiers:["Shift"]});
+  await expect(add).toHaveAttribute("data-selected","1");
+  await editor.evaluate(el=>el.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyW",ctrlKey:true,cancelable:true,bubbles:true})));
+  await expect(add).toHaveAttribute("data-selected","2");
+  await tool(page,"افزایش تورفتگی");
+  for(const n of [3,8])await expect(word(n).locator("xpath=ancestor::p")).toHaveAttribute("style",/1.25em/);
 });

@@ -40,9 +40,16 @@ function readCount(n: number) {
   }
 }
 
-function visiblePosition(s:number):StudyPosition|undefined {
+function visiblePosition(s:number,preferred?:StudyPosition):StudyPosition|undefined {
   const top=document.querySelector(".study-navigation")?.getBoundingClientRect().bottom??0;
   const bottom=document.querySelector(".paper-tools")?.getBoundingClientRect().top??innerHeight;
+  // Line wrapping can put another word before the one we came from.
+  // Keep the original anchor until the user actually moves away.
+  if(preferred && preferred.s===s){
+    const first=document.querySelector('.study-paper [data-ayah="'+preferred.a+'"][data-word="'+preferred.pos+'"]');
+    const box=first?.getBoundingClientRect();
+    if(box?.height && Math.abs(box.top-top-preferred.offset)<3)return preferred;
+  }
   for(const node of document.querySelectorAll<HTMLElement>('.study-paper .verse-word[data-word]:not([data-word="0"])')){
     const rect=node.getBoundingClientRect();
     if(rect.height && rect.bottom>top+2 && rect.top<bottom)
@@ -108,6 +115,19 @@ export default function StudyDesk() {
   }
   const [focusHost,setFocusHost] = useState<HTMLSpanElement|null>(null);
   const [statusHost,setStatusHost] = useState<HTMLSpanElement|null>(null);
+  useEffect(()=>{
+    // System Back can leave the notebook without clicking its header link.
+    const source=destination.position;
+    if(!source || !document.referrer || data?.n!==source.s)return;
+    const url=new URL(document.referrer);
+    if(url.origin!==location.origin || url.pathname!=="/s/"+source.s || url.search)return;
+    const remember=()=>{
+      const point=visiblePosition(source.s,source);
+      if(point)sendPosition(url.pathname,point);
+    };
+    window.addEventListener("pagehide",remember);
+    return ()=>window.removeEventListener("pagehide",remember);
+  },[destination.position,data]);
   const [revision, setRevision] = useState(0);
   const [receipt, setReceipt] = useState("");
   useEffect(() => {
@@ -206,13 +226,17 @@ export default function StudyDesk() {
                 aria-label={st("back")}
                 onClick={event=>{
                   if(!data || data.n!==number || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
-                  const position=visiblePosition(number)??destination.position??{s:number,a:1,pos:1,offset:0};
+                  const position=visiblePosition(number,destination.position)??destination.position??{s:number,a:1,pos:1,offset:0};
                   const page=destination.position?.page ? data.v[position.a-1]?.p : undefined;
                   const native=process.env.NEXT_PUBLIC_DESKTOP==="1";
                   const href=page ? (native ? "/?p="+page : "/p/"+page) :
                     (native ? "/?s="+number : "/s/"+number);
                   event.currentTarget.href=href;
                   sendPosition(href,{...position,page});
+                  if(destination.position && document.referrer===new URL(href,location.href).href && history.length>1){
+                    event.preventDefault();
+                    history.back();
+                  }
                 }}
                 href={
                   process.env.NEXT_PUBLIC_DESKTOP === "1"

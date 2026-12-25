@@ -82,7 +82,7 @@ test("verse lock, nested headings and anchored notes", async ({ page }) => {
   await tool(page,"درج یادداشت");
   const draft=page.getByRole("textbox",{name:"متن یادداشت"});
   await draft.fill("توضیح من");
-  await page.locator(".study-draft").getByTitle("بستن").click();
+  await page.keyboard.press("Escape");
   await expect(editor.locator("[data-annotation]")).toHaveAttribute("data-annotation","توضیح من");
   await tool(page,"پنهان کردن یادداشت‌ها");
   await expect(page.locator(".study-paper.hide-notes")).toBeVisible();
@@ -94,7 +94,7 @@ test("verse lock, nested headings and anchored notes", async ({ page }) => {
   await read.click();
   await expect(draft).toBeFocused();
   await expect(draft).toHaveValue("توضیح من");
-  await page.locator(".study-draft").getByTitle("بستن").click();
+  await page.keyboard.press("Escape");
   await editor.locator(".fold-toggle:not(.note-toggle)").first().click();
   await expect(editor.locator("h2")).toBeHidden();
   await editor.locator(".fold-toggle:not(.note-toggle)").first().click();
@@ -398,7 +398,7 @@ test("verse notes survive reload and tint leaves the final space clear",async({p
   await page.locator(".study-repeat").getByTitle("درج یادداشت").click();
   const draft=page.locator(".study-draft");
   await draft.locator("textarea").fill("شرح آیه");
-  await draft.getByTitle("بستن").click();
+  await page.keyboard.press("Escape");
   await page.reload();
   await expect(editor.locator("[data-annotation]")).toHaveCount(1);
   await expect(editor.locator("[data-annotation-start]")).toHaveCount((await verse.count())-1);
@@ -534,17 +534,21 @@ test("turning off a new empty heading restores the original verse paragraphs",as
   expect(await shape()).toEqual(split);
 });
 
-test("overlapping notes have separate lines and a picker on their shared words",async({page})=>{
+test("single and overlapping notes use the same color and inline editing",async({page})=>{
   await page.goto("/study?s=1");
   const editor=page.locator(".study-paper .tiptap");
   const words=editor.locator('.verse-word[data-ayah="1"] .quran-word');
   const draft=page.locator(".study-draft");
-  const close=draft.getByTitle("بستن");
+  const close=async()=>{
+    await expect(draft.getByTitle("بستن")).toHaveCount(0);
+    await page.locator(".study-header h1").click();
+    await expect(draft).toHaveCount(0);
+  };
   const write=async value=>{
     await page.locator(".study-repeat").getByTitle("درج یادداشت").click();
     await expect(draft.locator("textarea")).toHaveValue("");
     await draft.locator("textarea").fill(value);
-    await close.click();
+    await close();
   };
   await editor.locator(".ayah-marker").first().dblclick();
   await write("تمام آیه");
@@ -559,18 +563,31 @@ test("overlapping notes have separate lines and a picker on their shared words",
   expect(b.y-a.y).toBeGreaterThanOrEqual(4);
   await line("تمام آیه").click();
   await expect(draft.locator(".study-note-read")).toHaveText("تمام آیه");
-  await close.click();
+  await close();
   await words.first().click();
-  const chooser=page.locator(".study-note-choices button");
-  await expect(chooser).toHaveCount(2);
-  await chooser.filter({hasText:"دو واژه"}).click();
-  await expect(draft.locator(".study-note-read")).toHaveText("دو واژه");
-  await draft.locator(".study-note-read").click();
+  const rows=draft.locator(".study-note-row");
+  const checkColor=async label=>expect(rows.filter({hasText:label})).toHaveCSS("border-inline-start-color",
+    await line(label).evaluate(el=>getComputedStyle(el).color));
+  await expect(draft.locator(".study-note-read")).toHaveCount(2);
+  await expect(draft.locator("textarea")).toHaveCount(0);
+  await checkColor("دو واژه");
+  await checkColor("تمام آیه");
+  await draft.locator(".study-note-read").filter({hasText:"دو واژه"}).click();
+  await expect(draft.locator("textarea")).toBeFocused();
   await expect(draft.locator("textarea")).toHaveValue("دو واژه");
+  await draft.locator("textarea").fill("توضیح دوم");
+  await draft.getByTitle("ویرایش",{exact:true}).click();
+  await expect(draft.locator("textarea")).toHaveValue("تمام آیه");
+  await close();
+  await page.reload();
+  await words.first().click();
+  await expect(draft.locator(".study-note-read span")).toHaveText(["تمام آیه","توضیح دوم"]);
+  await draft.locator(".study-note-read").filter({hasText:"توضیح دوم"}).click();
   await draft.getByTitle("حذف",{exact:true}).click();
-  await expect(line("دو واژه")).toHaveCount(0);
+  await expect(line("توضیح دوم")).toHaveCount(0);
   await words.first().click();
   await expect(draft.locator(".study-note-read")).toHaveText("تمام آیه");
+  await checkColor("تمام آیه");
 });
 
 test("focus stays at the left of the header and the notebook title adapts", async ({page}) => {

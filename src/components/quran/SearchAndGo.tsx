@@ -19,6 +19,7 @@ import QuranSearch from './QuranSearch'
 import QuranText from './QuranText'
 import { searchPopupName, watchSearchPopupOutside } from './search-popup'
 import { usePinPress } from './usePinPress'
+import { useReaderDesktop } from './useReaderDesktop'
 
 const searchExamples = ['س 20', 'اسما الحسنی', 'طه 40', 'صبر', 'صفحه 42', 'جزء 30', 'لا تخف', 'سیاق طه:3']
 
@@ -126,6 +127,9 @@ export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned
   }, [surface])
   const [shareHost, setShareHost] = useState<HTMLDivElement | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
+  // The notebook opens a modal even on desktop. Match QuranSearch's
+  // breakpoint for the filter portal independently of the reader dock.
+  const desktopFilters = useReaderDesktop() && SEARCH_AND_GO_PHASE_3
   const [settingsHost, setSettingsHost] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
     if (!surface || !SEARCH_AND_GO_PHASE_3) return
@@ -246,7 +250,7 @@ export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned
         }
       }}>
       <div className="search-and-go-shell">
-        {wide && !compact && <aside className="search-filter-pane nice-scroll" aria-label={t('searchP3.settings')}>
+        {desktopFilters && !compact && <aside className="search-filter-pane nice-scroll" aria-label={t('searchP3.settings')}>
           <div hidden={guideOpen} className="filter-host nice-scroll" ref={setSettingsHost} />
           {searchFooter}
         </aside>}
@@ -286,7 +290,7 @@ export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned
                   }
                 }
               }} />
-            {SEARCH_AND_GO_PHASE_3 && !wide && <div className="search-workspace-settings-host" ref={setSettingsHost} />}
+            {SEARCH_AND_GO_PHASE_3 && !desktopFilters && <div className="search-workspace-settings-host" ref={setSettingsHost} />}
           </div>
           {browse && <div className="search-and-go-shortcuts">
             <SurahShortcuts meta={meta} pinned={pinned} recent={recent} onTogglePin={onTogglePin}

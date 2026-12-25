@@ -15,6 +15,21 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/version', route => route.fulfill({ json: { version: 'fixture', releases: [] } }));
 });
 
+test('notebook surah picker keeps desktop settings out of the navigation field', async ({page}) => {
+  await page.setViewportSize({width:1126,height:917});
+  await page.goto('/study?s=22');
+  await page.locator('[data-study-go]').click();
+  const panel=page.locator('[data-search-browse-panel]');
+  await expect(panel.locator('[data-surah-row="22"]')).toBeInViewport();
+  await expect(panel.locator('.search-and-go-header [data-phase3-settings]')).toHaveCount(0);
+  await expect.poll(()=>panel.locator('.search-and-go-header').evaluate(el=>el.offsetHeight)).toBeLessThan(160);
+  await panel.getByRole('combobox').click();
+  await expect(page.locator('.search-filter-pane [data-phase3-settings]')).toBeVisible();
+  await page.setViewportSize({width:390,height:797});
+  await expect(page.locator('.search-page-input .phase3-settings-trigger')).toBeVisible();
+  await expect(page.locator('.search-filter-pane')).toHaveCount(0);
+});
+
 async function expandFilters(toggle) {
   if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }

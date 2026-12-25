@@ -684,6 +684,20 @@ for(const [kind,title] of [["ol","فهرست شماره‌دار"],["ul","فهر
   });
 }
 
+test("only selected occurrences get the full selection color in Mulk",async({page})=>{
+  await page.goto("/study?s=67");
+  const word=page.locator('.verse-word[data-ayah="23"] .quran-word').first();
+  await word.dblclick();
+  const other=page.locator('.study-bands [data-band="other"]');
+  const current=page.locator('.study-bands i:not([data-band])').first();
+  await expect(current).toHaveCSS("opacity","1");
+  await expect(other.first()).toHaveCSS("opacity","0.22");
+  const before=await other.count();
+  await page.locator(".study-add-match").click();
+  await expect(other).toHaveCount(before-1);
+  await expect(page.locator('.study-bands [data-band="active"]').first()).toHaveCSS("opacity","1");
+});
+
 test("add matches in order and apply one list transaction to selected matches",async({page})=>{
   await page.goto("/study?s=22");
   const editor=page.locator(".study-paper .tiptap");

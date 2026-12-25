@@ -5,6 +5,7 @@ import { readingUrl, readVerseAddress, reportReadingAddress, writeVerseAddress, 
 import { readSearchLink, SEARCH_AND_GO_PHASE_2, type SearchLinkState, type SearchResultPosition, type SearchResultSnapshot } from '@/lib/search-link'
 import type { QuranSearchHighlight } from '@/lib/quran-search'
 import { readStored, writeStored } from '@/lib/reader-storage'
+import { takePosition } from '@/lib/study-position'
 import { captureReadingAnchor } from '@/lib/reading-visibility'
 import { readSurahPosition, rememberSurahPosition, SURAH_POSITIONS_KEY } from '@/lib/surah-position'
 import { readRelationLink, relationLink } from '@/lib/relation-link'
@@ -441,6 +442,22 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
     window.addEventListener('popstate', restore)
     return () => window.removeEventListener('popstate', restore)
   }, [requestMushafPage, searchAndGoEnabled, activeJourney])
+
+  useEffect(() => {
+    function resume() {
+      const position=takePosition()
+      if(!position)return
+      const {s,a,pos,page,offset}=position
+      const mode=page ? 'mushaf' : 'flow'
+      setMode(mode)
+      if(page)requestMushafPage(page)
+      else setSurah(s)
+      setRestoringReading({href:window.location.href,mode,surah:s,page:page??1,address:{s,a,pos},offset})
+    }
+    resume()
+    window.addEventListener('pageshow',resume)
+    return ()=>window.removeEventListener('pageshow',resume)
+  },[requestMushafPage])
 
   // Wait for the original surface/anchor to mount; restore its visual offset,
   // not just its URL. Font loading and toolbar height can change the geometry.

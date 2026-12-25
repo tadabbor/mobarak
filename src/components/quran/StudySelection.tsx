@@ -238,7 +238,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         const box=token(g.index)?.getBoundingClientRect()
         // Focus synchronously on tap so the mobile keyboard opens for Enter.
         const node=nodes[g.index]
-        const firstInVerse=g.index===0 || nodes[g.index-1].dataset.ayah!==node.dataset.ayah
+        const firstInVerse=!!node.closest("li") && node.parentElement?.closest("p")?.querySelector(".verse-word")===node || g.index===0 || nodes[g.index-1].dataset.ayah!==node.dataset.ayah
         // Tapping anywhere on the opening word targets the verse boundary.
         // The justified gap after it still targets the next word.
         const after=node.querySelector(".ayah-marker") ||
@@ -461,7 +461,7 @@ export function StudyNoteLines({editor,active,onPick}:{
 // line geometry as the pointer layer, without replacing native editing.
 export function StudyMatchBands({editor,match}:{
   editor:Editor
-  match:{hits:WordSlice[];current:number;native?:boolean}
+  match:{hits:WordSlice[];current:number;native?:boolean;count?:number}
 }){
   const [lines,setLines]=useState<{active:Line[];other:Line[]}>({active:[],other:[]})
   const layer=useRef<HTMLDivElement>(null)
@@ -480,7 +480,7 @@ export function StudyMatchBands({editor,match}:{
       setLines(matchBands(match.hits,match.current,!!match.native,(i,skip,trim)=>{
         const el=nodes[i]?.querySelector(".quran-word,.ayah-marker")
         return el?wordRects(el,skip,trim):[]
-      }))
+      },match.count))
     }
     measure()
     const observer=new ResizeObserver(measure)

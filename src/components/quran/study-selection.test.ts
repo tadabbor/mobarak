@@ -58,3 +58,11 @@ test("repeat geometry excludes detached prefixes on the first token only",()=>{
     (i,skip,trim)=>[{left:300-40*i+trim,right:330-40*i-skip,top:10,bottom:40}])
   expect(result.other).toEqual([{left:100,right:167,top:10,bottom:40}])
 })
+
+test("add matches from the active occurrence, wrap once, keep separate spans",()=>{
+  const results=matchBands([0,2,4,6].map(index=>({index,last:index,skip:0,trim:0})),3,false,i=>[
+    {left:i*35,right:i*35+20,top:0,bottom:29}
+  ],3)
+  expect(results.active.map(x=>x.left)).toEqual([0,70])
+  expect(results.other.map(x=>x.left)).toEqual([140])
+})

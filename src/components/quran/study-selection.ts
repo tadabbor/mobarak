@@ -64,7 +64,7 @@ export function lineBands(rectangles:Line[]) {
 // Group each occurrence independently. Two matches on a single line must
 // never paint the unrelated words between them.
 export function matchBands(hits:WordSlice[],current:number,includeCurrent:boolean,
-  rects:(index:number,skip:number,trim:number)=>Line[]) {
+  rects:(index:number,skip:number,trim:number)=>Line[],count=1) {
   const active:Line[]=[], other:Line[]=[]
   const selected=hits[current]
   hits.forEach((hit,i)=>{
@@ -74,7 +74,7 @@ export function matchBands(hits:WordSlice[],current:number,includeCurrent:boolea
       if(i!==current && j>=selected.index && j<=selected.last)continue
       boxes.push(...rects(j,j===hit.index?hit.skip:0,j===hit.last?hit.trim:0))
     }
-    const target=i===current?active:other
+    const target=(i-current+hits.length)%hits.length<count?active:other
     target.push(...lineBands(boxes))
   })
   return {active,other}

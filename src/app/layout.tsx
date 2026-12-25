@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import {studyReturnScript} from "@/lib/study-position";
 import { WEB_APP_NAME } from "@/lib/web-branding";
 import { ReadingScreenProvider } from "@/components/quran/ReadingScreen";
 import { AppearanceProvider } from "@/components/quran/Appearance";
@@ -32,6 +33,8 @@ export default function RootLayout({
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{__html:studyReturnScript}}/>
+        <style>{'html[data-study-return] .startup-splash {display:none}'}</style>
         <style>{readerFonts.map(({ family, weight, url }) =>
           `@font-face{font-family:${family};font-weight:${weight};src:url("${url}") format("woff2");font-display:swap}`,
         ).join('')}</style>

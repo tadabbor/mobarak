@@ -18,7 +18,7 @@ export function studyOutput(editor:Editor, data:SurahData):StudyLine[]{
     if(!node.isTextblock)return true;
     const runs:StudyRun[]=[], notes:StudyLine[]=[];
     const resolved=doc.resolve(pos);
-    let indent=node.attrs.level||0,legacy=false,quran=false;
+    let indent=node.attrs.level||0,legacy=false,quran=false,quranPrefix=false;
     for(let d=1;d<=resolved.depth;d++){
       if(resolved.node(d).type.name==="studyNote")legacy=true;
       if(resolved.node(d).type.name==="listItem")indent++;
@@ -34,6 +34,9 @@ export function studyOutput(editor:Editor, data:SurahData):StudyLine[]{
         quran=true;
         const {index}=child.attrs;
         const {ayah}=words[index];
+        if(!quranPrefix && parent?.type.name==="listItem" && node.textContent && !/[:：]\s*$/.test(node.textContent))
+          runs.push({text:":"});
+        quranPrefix=true;
         if(runs.length)runs.push({text:" ",color:runs[runs.length-1].color===color?color:undefined});
         runs.push({text:label(words[index]),bold,color});
         for(const anchor of notesOn(child.attrs))notes.push({note:true,indent:indent+1,runs:[

@@ -8,6 +8,7 @@ import {
   studyDirection,
 } from "@/lib/study-messages";
 import { studyUrl, useStudyWorkspace } from "@/lib/study-store";
+import {sendPosition, takePosition, type StudyPosition} from "@/lib/study-position";
 import StudyNotebook from "./StudyNotebook";
 import StudyPaper from "./StudyPaper";
 import SearchAndGo from "./SearchAndGo";
@@ -39,6 +40,15 @@ function readCount(n: number) {
   }
 }
 
+function visiblePosition(s:number):StudyPosition|undefined {
+  const top=document.querySelector(".study-navigation")?.getBoundingClientRect().bottom??0;
+  const bottom=document.querySelector(".paper-tools")?.getBoundingClientRect().top??innerHeight;
+  for(const node of document.querySelectorAll<HTMLElement>('.study-paper .verse-word[data-word]:not([data-word="0"])')){
+    const rect=node.getBoundingClientRect();
+    if(rect.height && rect.bottom>top+2 && rect.top<bottom)
+      return {s,a:Number(node.dataset.ayah),pos:Number(node.dataset.word),offset:rect.top-top};
+  }
+}
 export default function StudyDesk() {
   useUiLanguage();
   const { work } = useStudyWorkspace();
@@ -75,7 +85,7 @@ export default function StudyDesk() {
         d.kind === "verse" ? d.a : d.kind === "context" ? d.from : undefined,
       );
   }
-  const [destination, setDestination] = useState<{ ayah?: number; heading?: number }>({});
+  const [destination, setDestination] = useState<{ ayah?: number; heading?: number; position?:StudyPosition }>({});
   function pin(n: number) {
     const next = togglePinnedSurah(pinned, n);
     setPinned(next);
@@ -118,6 +128,8 @@ export default function StudyDesk() {
             query.get("s") ??
               readStored("mushaf.study.last.v1", query.get("fallback")),
           );
+      const position=takePosition();
+      if(position?.s===n)setDestination({position});
       select(Number.isInteger(n) && n >= 1 && n <= 114 ? n : 20);
       if (query.has("kind")) open("notes");
     });
@@ -192,6 +204,16 @@ export default function StudyDesk() {
               <a
                 className="icon-btn"
                 aria-label={st("back")}
+                onClick={event=>{
+                  if(!data || data.n!==number || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+                  const position=visiblePosition(number)??destination.position??{s:number,a:1,pos:1,offset:0};
+                  const page=destination.position?.page ? data.v[position.a-1]?.p : undefined;
+                  const native=process.env.NEXT_PUBLIC_DESKTOP==="1";
+                  const href=page ? (native ? "/?p="+page : "/p/"+page) :
+                    (native ? "/?s="+number : "/s/"+number);
+                  event.currentTarget.href=href;
+                  sendPosition(href,{...position,page});
+                }}
                 href={
                   process.env.NEXT_PUBLIC_DESKTOP === "1"
                     ? `/?s=${number}`

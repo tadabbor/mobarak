@@ -21,6 +21,7 @@ import {
   Redo2,
 } from "lucide-react";
 import { studyT as st, studyDigits } from "@/lib/study-messages";
+import type {StudyPosition} from "@/lib/study-position";
 import { studyDocument } from "@/lib/study-document";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import {studyChanges, type AdditionalEntry} from "@/lib/study-index";
@@ -28,7 +29,7 @@ import {StudyBrowse, jumpToHeading} from "./StudyBrowse";
 import {modifiedKey} from "@/lib/study-transfer";
 import type { Meta, SurahData } from "@/lib/quran";
 import "./study-paper.css";
-import StudyOverlay from "./StudyOverlay";
+import StudyOverlay, {type SelectionCommand} from "./StudyOverlay";
 import {StudyNoteLines} from "./StudySelection";
 import type { ReaderSearchState } from "./ReaderSearchHighlights";
 import { readStored, writeStored } from "@/lib/reader-storage";
@@ -40,11 +41,11 @@ import {
 import { structure, intact, insertBlock, toggleStudyList, canPlaceHeading } from "./study-structure";
 
 function indent(editor: Editor, step: number) {
-  if (editor.isActive("listItem")) {
+  if (editor.isActive("listItem") && !editor.getAttributes("paragraph").level) {
     const changed =
       step > 0
         ? editor.commands.sinkListItem("listItem")
-        : editor.commands.liftListItem("listItem");
+        : editor.state.selection.$from.depth>3 && editor.commands.liftListItem("listItem");
     if (changed) return true;
   }
   return editor.commands.command(({ tr, state }) => {
@@ -93,7 +94,7 @@ export default function StudyPaper({
   onChange,
 }: {
   data: SurahData;
-  destination: { ayah?: number; heading?: number };
+  destination: { ayah?: number; heading?: number; position?:StudyPosition };
   highlights: ReaderSearchState | null;
   storageKey: string;
   statusHost: HTMLElement | null;
@@ -109,6 +110,7 @@ export default function StudyPaper({
   const [request,setRequest] = useState(0);
   const [hide, setHide] = useState(false);
   const host = useRef<HTMLDivElement>(null);
+  const selectionCommand=useRef<SelectionCommand|null>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const scale = useRef(1);
   const pinch = useRef<{
@@ -246,7 +248,7 @@ export default function StudyPaper({
     }
   }, [data, storageKey]);
   const pendingJump = useRef<number | undefined>(undefined);
-  function jump(ayah?: number) {
+  function jump(ayah?: number, position?:StudyPosition) {
     pendingJump.current = ayah;
     const editor = instance.current;
     if (!editor) return;
@@ -256,7 +258,7 @@ export default function StudyPaper({
       .forEach((el) => el.removeAttribute("data-found"));
     if (!ayah) return;
     const selector = '[data-ayah="' + ayah + '"]';
-    const target = root.querySelector(selector);
+    const target = (position && root.querySelector(selector+'[data-word="'+position.pos+'"]')) || root.querySelector(selector);
     if (target?.closest(".folded-section")) {
       const stack = new Map<number, number>();
       const tr = editor.state.tr;
@@ -270,6 +272,11 @@ export default function StudyPaper({
       for (const pos of stack.values())
         tr.setNodeAttribute(pos, "folded", false);
       editor.view.dispatch(tr);
+    }
+    if(position && target){
+      const top=document.querySelector(".study-navigation")?.getBoundingClientRect().bottom??0;
+      window.scrollBy(0,target.getBoundingClientRect().top-top-position.offset);
+      return;
     }
     root
       .querySelectorAll(selector)
@@ -311,6 +318,7 @@ export default function StudyPaper({
         { y: 0 },
       );
       if (pendingJump.current) jump(pendingJump.current);
+      else if (destination.position) jump(destination.position.a,destination.position);
       else if (destination.heading !== undefined && instance.current) {
         jumpToHeading(instance.current, destination.heading);
       } else {
@@ -419,6 +427,7 @@ export default function StudyPaper({
         const editor=instance.current;
         if(!editor)return;
         setMore(false);
+        if(selectionCommand.current?.(name))return;
         if(!["undo","redo","addNote","hideNotes","showNotes"].includes(name))editor.commands.focus();
         act(editor);
       }}>
@@ -451,7 +460,7 @@ export default function StudyPaper({
         </button>, focusHost)}
       {activeEditor && !activeEditor.isDestroyed && <>
         {focus && !hide && <StudyNoteLines editor={activeEditor}/>}
-        {!focus && <StudyOverlay additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
+        {!focus && <StudyOverlay selectionCommand={selectionCommand} additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
           indexActions={close=><>
             {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go} onPick={close}/>}
             <StudyTransfer editor={activeEditor} data={data} onImported={onImported}

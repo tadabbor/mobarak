@@ -1,4 +1,6 @@
 'use client'
+import {sendPosition} from '@/lib/study-position'
+import {captureReadingAnchor} from '@/lib/reading-visibility'
 import {studyT} from '@/lib/study-messages'
 import {studyUrl,useStudyWorkspace} from '@/lib/study-store'
 import {t,useUiLanguage} from '@/lib/i18n'
@@ -734,7 +736,14 @@ export default function Home() {
         {(!search.quickOpen || wideReader) && <>
         <span className="reader-toolbar-spacer" aria-hidden="true" />
 
-        <a className="icon-btn shrink-0" href={studyUrl(`?s=${curSurahN}`)} aria-label={studyT('entry')} title={studyT('entry')}>
+        <a className="icon-btn shrink-0" href={studyUrl(`?s=${curSurahN}`)} onClick={event=>{
+          if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return
+          const anchor=captureReadingAnchor(mainRef.current)
+          if(!anchor)return
+          const href=studyUrl(`?s=${anchor.address.s}`)
+          event.currentTarget.href=href
+          sendPosition(href,{...anchor.address,offset:anchor.offset,page:anchor.page})
+        }} aria-label={studyT('entry')} title={studyT('entry')}>
           <NotebookPen size={19} aria-hidden="true" />
         </a>
         <AudioToolbarButton

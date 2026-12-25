@@ -14,16 +14,19 @@ import { studyDigits, studyT as st } from "@/lib/study-messages";
 export function intact(doc: DocNode, count: number) {
   let index = 0,
     valid = true;
-  doc.descendants((node) => {
+  doc.descendants((node,_pos,parent,childIndex) => {
     if (node.type.name === "verseWord" && node.attrs.index !== index++)
       valid = false;
     if (node.isTextblock) {
-      let words = false;
+      let words = false, mixed = false;
       node.forEach((child) => {
         if (child.type.name === "verseWord") words = true;
+        else if(words || !child.isText)mixed=true;
       });
-      if (words && (node.textContent || node.type.name !== "paragraph"))
-        valid = false;
+      // Only a list item's first paragraph can have a personal text prefix.
+      // Neither arbitrary inserts between words nor changes to their order pass.
+      if (words && (mixed || node.type.name!=="paragraph" ||
+        (node.textContent && (parent?.type.name!=="listItem" || childIndex!==0)))) valid=false;
     }
     return valid;
   });
@@ -71,6 +74,8 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
     });
     return allowed;
   }
+  let ordinal=0;
+  const wordPositions=words.map(item=>item.word ? ++ordinal : (ordinal=0));
   const word = Node.create({
     name: "verseWord",
     inline: true,
@@ -89,6 +94,7 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
         contenteditable: "false",
         lang: "ar",
         "data-ayah": ayah,
+        "data-word": wordPositions[node.attrs.index],
         "data-index": node.attrs.index,
       };
       return word
@@ -211,6 +217,22 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
             const hidden = new Map<DocNode, number>();
             state.doc.descendants((node, pos, parent) => {
               if (!parent || !node.isBlock) return false;
+              if(node.type.name==="listItem" && node.firstChild?.type.name==="paragraph"){
+                const p=node.firstChild;
+                if(p.attrs.level)decorations.push(Decoration.node(pos,pos+node.nodeSize,{
+                  "data-item-indent":String(p.attrs.level),style:"margin-inline-start:"+p.attrs.level*1.25+"em"
+                }));
+                if(p.textContent && p.lastChild?.type.name==="verseWord"){
+                  const end=pos+2+p.textContent.length;
+                  decorations.push(Decoration.inline(pos+2,end,{class:"study-item-label"}));
+                  decorations.push(Decoration.widget(end,()=>{
+                    const colon=document.createElement("span");
+                    colon.className="study-label-colon";
+                    colon.textContent=/[:：]\s*$/.test(p.textContent)?" ":": ";
+                    return colon;
+                  },{side:1}));
+                }
+              }
               const top = parent === state.doc;
               if (top && node.type.name === "paragraph" && !node.content.size) {
                 const active = state.selection.$from.parent === node;
@@ -334,7 +356,19 @@ export function toggleStudyList(editor:Editor,ordered:boolean) {
     if(from>to)return false;
     chain.setTextSelection({from,to});
   }
-  return (ordered?chain.toggleOrderedList():chain.toggleBulletList()).run();
+  if(ordered)chain.toggleOrderedList();
+  else chain.toggleBulletList();
+  // On removing a list, preserve any personal labels as separate paragraphs.
+  return chain.command(({tr})=>{
+    const cuts:number[]=[];
+    tr.doc.descendants((node,pos,parent)=>{
+      if(node.type.name==="paragraph" && parent?.type.name!=="listItem" &&
+        node.textContent && node.lastChild?.type.name==="verseWord")
+        cuts.push(pos+1+node.textContent.length);
+    });
+    for(const cut of cuts.reverse())tr.split(cut);
+    return true;
+  }).run();
 }
 
 export function insertBlock(editor: Editor, level: number): boolean {
@@ -413,4 +447,69 @@ export function insertBlock(editor: Editor, level: number): boolean {
   view.dispatch(tr.scrollIntoView());
   view.focus();
   return true;
+}
+
+// A repeated phrase is a set of independent insertion points, never a
+// selection spanning the intervening verses. Split the relevant paragraphs
+// from right to left in one transaction so Undo restores all of them.
+export type RepeatBlock="ordered"|"bullet"|"deeper"|"shallower";
+export function formatOccurrences(editor:Editor,starts:Set<number>,command:RepeatBlock){
+  const {state,view}=editor;
+  const tr=state.tr;
+  const list=command==="ordered" || command==="bullet";
+  const type=state.schema.nodes[command==="ordered"?"orderedList":"bulletList"];
+  const steps:{pos:number;inside:boolean;offset:number}[]=[];
+  state.doc.descendants((node,pos,parent)=>{
+    if(node.type.name!=="paragraph")return;
+    let first=true;
+    node.forEach((word,offset)=>{
+      if(word.type.name!=="verseWord")return;
+      if(starts.has(word.attrs.index))steps.push({pos:pos+1+(first?0:offset),inside:parent?.type.name==="listItem",offset:first?0:offset});
+      first=false;
+    });
+    return false;
+  });
+  const targets=new Set<number>();
+  for(const step of steps.reverse()){
+    if(step.offset)tr.split(step.pos,step.inside?2:1);
+    const pos=step.pos+(step.offset?(step.inside?4:2):0);
+    const $pos=tr.doc.resolve(pos);
+    if(!list){
+      const level=Math.min(8,Math.max(0,$pos.parent.attrs.level+(command==="deeper"?1:-1)));
+      tr.setNodeAttribute(pos-1,"level",level);
+    }else if(!step.inside){
+      const paragraph=$pos.parent;
+      const item=state.schema.nodes.listItem.create(null,paragraph);
+      tr.replaceWith(pos-1,pos-1+paragraph.nodeSize,type.create(null,item));
+    }else if($pos.depth>=3 && $pos.node(-2).type!==type){
+      targets.add($pos.parent.firstChild?.attrs.index ?? $pos.parent.content.content.find(c=>c.type.name==="verseWord")?.attrs.index);
+    }
+  }
+  // Convert existing items individually, preserving unselected siblings.
+  if(targets.size){
+    const changes:{pos:number;node:DocNode}[]=[];
+    tr.doc.descendants((node,pos)=>{
+      if(node.type.name!=="orderedList" && node.type.name!=="bulletList")return;
+      if(node.type!==type)changes.push({node,pos});
+    });
+    const mapFrom=tr.steps.length;
+    for(const change of changes.reverse()){
+      const pos=tr.mapping.slice(mapFrom).map(change.pos);
+      const wrapper=tr.doc.nodeAt(pos)!;
+      const parts:DocNode[]=[];
+      let items:DocNode[]=[],convert=false;
+      const flush=()=>parts.push((convert?type:wrapper.type).create(convert?null:wrapper.attrs,items));
+      wrapper.forEach(item=>{
+        const index=item.firstChild?.content.content.find(c=>c.type.name==="verseWord")?.attrs.index;
+        const selected=targets.has(index);
+        if(items.length && selected!==convert){flush();items=[];}
+        convert=selected;
+        items.push(item);
+      });
+      if(!parts.length && !convert)continue;
+      flush();
+      tr.replaceWith(pos,pos+wrapper.nodeSize,parts);
+    }
+  }
+  if(tr.docChanged)view.dispatch(tr);
 }

@@ -600,3 +600,78 @@ test("focus stays at the left of the header and the notebook title adapts", asyn
     await expect(page.locator(".study-actions-row")).toBeVisible();
   }
 });
+
+test("return to the visible word across notebook and reader without a second splash",async({page})=>{
+  await page.goto("/s/22");
+  await expect(page.locator(".startup-splash")).toHaveCount(0);
+  const verse=(n)=>page.locator(`[data-reading-scroll] [data-ayah="${n}"][data-pos="1"]`).first();
+  await verse(35).evaluate(el=>el.scrollIntoView({block:"start"}));
+  await page.getByTitle("دفتر مطالعه",{exact:true}).first().click();
+  const word=n=>page.locator(`.verse-word[data-ayah="${n}"][data-word="1"]`).first();
+  await expect(word(35)).toBeInViewport();
+  await word(53).evaluate(el=>el.scrollIntoView({block:"start"}));
+  await page.locator(".study-header a").click();
+  await expect(page.locator(".startup-splash")).toBeHidden();
+  await expect(verse(53)).toBeInViewport();
+});
+
+test("glass focus button floats above the page and bold is immediate",async({page})=>{
+  await page.goto("/study?s=22");
+  const editor=page.locator(".study-paper .tiptap");
+  const first=editor.locator(".quran-word").first();
+  await expect(first).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready.then(()=>true));
+  const top=(await first.boundingBox()).y;
+  await page.getByTitle("حالت تمرکز").click();
+  await expect.poll(async()=>(await first.boundingBox()).y).toBeLessThan(top-30);
+  await page.getByTitle("بازگشت به ویرایش").click();
+  await first.dblclick();
+  await page.locator(".study-repeat").getByTitle("پررنگ").click();
+  await expect(editor.locator("strong .quran-word").first()).toBeVisible();
+  await expect(page.locator(".study-bands i")).toHaveCount(0);
+});
+
+for(const [kind,title] of [["ol","فهرست شماره‌دار"],["ul","فهرست نشانه‌دار"]]){
+  test(kind+" verse item keeps its prefix, separator and marker indent",async({page})=>{
+    await page.goto("/study?s=22");
+    const editor=page.locator(".study-paper .tiptap");
+    const first=editor.locator(".quran-word").first();
+    await first.click();
+    await tool(page,title);
+    const item=editor.locator(kind+" > li").first();
+    await expect(item).toBeVisible();
+    await first.click();
+    await page.keyboard.insertText("ایمان آوردگان");
+    await expect(item).toContainText("ایمان آوردگان");
+    await expect(item.locator(".study-label-colon")).toHaveCount(1);
+    const right=async()=>item.evaluate(el=>el.getBoundingClientRect().right);
+    const before=await right();
+    await tool(page,"افزایش تورفتگی");
+    await expect.poll(right).toBeLessThan(before-10);
+    await page.reload();
+    await expect(item).toContainText("ایمان آوردگان");
+    await expect(item.locator(".study-label-colon")).toHaveCount(1);
+    await expect.poll(right).toBeLessThan(before-10);
+  });
+}
+
+test("add matches in order and apply one list transaction to selected matches",async({page})=>{
+  await page.goto("/study?s=22");
+  const editor=page.locator(".study-paper .tiptap");
+  const word=n=>editor.locator(`.verse-word[data-ayah="${n}"] .quran-word`).first();
+  await expect(word(3)).toBeVisible();
+  const box=await word(3).boundingBox();
+  await word(3).dblclick({position:{x:box.width-4,y:box.height/2}});
+  await editor.locator('.verse-word[data-ayah="3"] .quran-word').nth(1).click({modifiers:["Shift"]});
+  const add=page.locator(".study-repeat .study-add-match");
+  await expect(add).toBeVisible();
+  await page.keyboard.press("Control+d");
+  await expect(add).toHaveAttribute("data-selected","2");
+  await add.click();
+  await expect(add).toHaveAttribute("data-selected","3");
+  await tool(page,"فهرست نشانه‌دار");
+  for(const n of [3,8,11])await expect(editor.locator(`ul li .verse-word[data-ayah="${n}"][data-word="1"]`)).toHaveCount(1);
+  await expect(editor.locator('ul li .verse-word[data-ayah="75"]')).toHaveCount(0);
+  await tool(page,"برگرداندن تغییر");
+  await expect(editor.locator("ul")).toHaveCount(0);
+});

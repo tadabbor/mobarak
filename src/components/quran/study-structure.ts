@@ -120,6 +120,9 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
   const layout = Extension.create({
     name: "studyLayout",
     addGlobalAttributes: () => [
+      { types:["heading"], attributes:{
+        verseInsertion: { default:null, rendered:false, keepOnSplit:false }
+      }},
       { types:["listItem"], attributes:{
         sequence: { default:null, rendered:false, keepOnSplit:false }
       }},
@@ -311,7 +314,27 @@ export function insertBlock(editor: Editor, level: number): boolean {
     )
   ) {
     if ($from.parent.type.name==="heading" && $from.parent.attrs.level===level) {
-      const tr=state.tr.setNodeMarkup($from.before(),state.schema.nodes.paragraph);
+      const at=$from.before();
+      const origin=$from.parent.attrs.verseInsertion;
+      const tr=state.tr;
+      if(origin && !$from.parent.content.size && $from.depth===1){
+        tr.delete(at,$from.after());
+        const {nodeBefore:left,nodeAfter:right}=tr.doc.resolve(at);
+        const before=left?.lastChild?.type.name==="verseWord";
+        const after=right?.firstChild?.type.name==="verseWord";
+        // Reverse only the break this button introduced. Adjacent original
+        // paragraphs, user writing and separately formatted blocks stay intact.
+        if(origin==="split" && before && after && left && right && left.sameMarkup(right)){
+          tr.join(at);
+          tr.setSelection(TextSelection.create(tr.doc,at-1));
+        }else if(origin==="before" && after){
+          tr.setSelection(TextSelection.create(tr.doc,at+1));
+        }else if(before){
+          tr.setSelection(TextSelection.create(tr.doc,at-1));
+        }
+      }else{
+        tr.setNodeMarkup(at,state.schema.nodes.paragraph);
+      }
       view.dispatch(tr.scrollIntoView());
       view.focus();
       return true;
@@ -330,6 +353,7 @@ export function insertBlock(editor: Editor, level: number): boolean {
     const tr = state.tr.setNodeMarkup($from.before(), type, {
       level,
       folded: $from.parent.attrs.folded ?? false,
+      verseInsertion: $from.parent.attrs.verseInsertion ?? null,
     });
     view.dispatch(tr.scrollIntoView());
     view.focus();
@@ -337,7 +361,11 @@ export function insertBlock(editor: Editor, level: number): boolean {
   }
   if ($from.depth !== 1) return false;
   const block = level
-    ? state.schema.nodes.heading.create({ level })
+    ? state.schema.nodes.heading.create({
+        level,
+        verseInsertion: !$from.parentOffset ? "before" :
+          $from.parentOffset===$from.parent.content.size ? "after" : "split",
+      })
     : state.schema.nodes.studyNote.createAndFill()!;
   const tr = state.tr;
   let pos = $from.before();

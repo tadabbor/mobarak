@@ -3,6 +3,11 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.8.2',date:'2026-12-25',title:'ویرایش عنوان‌ها در دفتر مطالعه',changeKinds:['fix','improvement'],changes:[
+    'اگر بین آیات عنوانی اضافه کردید و هنوز خالی است، با زدن دوبارهٔ همان دکمه، آیات به چیدمان قبلی برمی‌گردند. متن عنوان‌های نوشته‌شده حفظ می‌شود.',
+    'فلش باز و بسته کردن هر بخش با وسط عنوان تراز می‌شود، حتی وقتی عنوان چند خط دارد.',
+  ],
+},{
   version:'0.8.1',date:'2026-12-24',title:'یادداشت روی عبارت و آیه',changeKinds:['feature','fix','fix','fix','improvement'],changes:[
     'یک عبارت یا کل آیه را انتخاب کنید و برای همان بازه یادداشت بنویسید. با زدن روی هر واژهٔ آن بازه، یادداشت باز می‌شود.',
     'با یک لمس در ابتدای آیه و زدن اینتر، آیه را به خط بعد ببرید. برگرداندن و انجام دوبارهٔ تغییر، تمرکز را از متن نمی‌گیرد.',

@@ -87,6 +87,9 @@ export function checkStudyFile(file: StudyFile, source: Source) {
         case "colwidth": requireValid(value === null || (Array.isArray(value) && value.length <= 1000 && value.every(n => smallInteger(n, 0, 10000)))); break;
         case "sequence": requireValid(value === null || value === "restart" || value === "continue"); break;
         case "index": requireValid(node.type === "verseWord"); break;
+        case "verseInsertion":
+          requireValid(node.type === "heading" && (value === null || value === "before" || value === "after" || value === "split"));
+          break;
         case "noteEnd":
           requireValid(node.type === "verseWord" && (value === null ||
             (typeof attrs.note === "string" && attrs.note.trim().length > 0 && smallInteger(value, index, total - 1))));

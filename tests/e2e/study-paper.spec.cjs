@@ -463,3 +463,32 @@ test("a backward list selection touching the previous paragraph leaves that para
   await expect(editor.locator("ul li")).toHaveText(["دوم","سوم"]);
   await expect(editor.locator(":scope > p").filter({hasText:"اول"})).toHaveCount(1);
 });
+
+test("turning off a new empty heading restores the original verse paragraphs",async({page})=>{
+  await page.goto("/study?s=22");
+  const editor=page.locator(".study-paper .tiptap");
+  const start=editor.locator('.verse-word[data-ayah="2"] .quran-word').first();
+  await start.click();
+  const shape=()=>editor.locator(":scope > *").evaluateAll(nodes=>nodes.map(n=>
+    [n.tagName,n.querySelectorAll(".verse-word").length,n.textContent]));
+  const original=await shape();
+  for(const title of ["عنوان فصل","عنوان بخش"]){
+    await tool(page,title);
+    await expect(editor.locator("[data-heading-number]")).toHaveCount(1);
+    await tool(page,title);
+    await expect(editor.locator("[data-heading-number]")).toHaveCount(0);
+    expect(await shape()).toEqual(original);
+  }
+  // Keep the user's own paragraph break when the heading was inserted
+  // at an existing boundary, even after saving and opening the document.
+  await page.keyboard.press("Enter");
+  await expect(editor.locator("p").nth(1).locator(".verse-word").first()).toHaveAttribute("data-ayah","2");
+  const split=await shape();
+  await tool(page,"عنوان فصل");
+  await expect(editor.locator("h1")).toHaveCount(1);
+  await page.reload();
+  await editor.locator("h1").click();
+  await tool(page,"عنوان فصل");
+  await expect(editor.locator("h1")).toHaveCount(0);
+  expect(await shape()).toEqual(split);
+});

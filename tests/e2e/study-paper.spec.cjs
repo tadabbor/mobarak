@@ -703,8 +703,23 @@ test("add matches in order and apply one list transaction to selected matches",a
   await word(3).dblclick({position:{x:box.width-4,y:box.height/2}});
   await editor.locator('.verse-word[data-ayah="3"] .quran-word').nth(1).click({modifiers:["Shift"]});
   await expect(add).toHaveAttribute("data-selected","1");
-  await editor.evaluate(el=>el.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyW",ctrlKey:true,cancelable:true,bubbles:true})));
+  // Dispatch W on the editor without invoking a browser's close-tab/window shortcut.
+  const keyW=shiftKey=>editor.evaluate((el,shiftKey)=>el.dispatchEvent(new KeyboardEvent("keydown",
+    {code:"KeyW",ctrlKey:true,shiftKey,cancelable:true,bubbles:true})),shiftKey);
+  const remove=page.locator(".study-repeat .study-remove-match");
+  await keyW(false);
+  await keyW(false);
+  await expect(add).toHaveAttribute("data-selected","3");
+  await keyW(true);
+  await expect(add).toHaveAttribute("data-selected","2");
+  await remove.click();
+  await expect(add).toHaveAttribute("data-selected","1");
+  await expect(remove).toHaveCount(0);
+  await page.keyboard.press("Control+d");
+  await page.keyboard.press("Control+d");
+  await page.keyboard.press("Backspace");
   await expect(add).toHaveAttribute("data-selected","2");
   await tool(page,"افزایش تورفتگی");
   for(const n of [3,8])await expect(word(n).locator("xpath=ancestor::p")).toHaveAttribute("style",/1.25em/);
+  await expect(word(11).locator("xpath=ancestor::p")).not.toHaveAttribute("style",/1.25em/);
 });

@@ -453,18 +453,23 @@ export function insertBlock(editor: Editor, level: number): boolean {
 // selection spanning the intervening verses. Split the relevant paragraphs
 // from right to left in one transaction so Undo restores all of them.
 export type RepeatBlock="ordered"|"bullet"|"deeper"|"shallower";
-export function formatOccurrences(editor:Editor,starts:Set<number>,command:RepeatBlock){
+export function formatOccurrences(editor:Editor,starts:Set<number>,command:RepeatBlock,next:number){
   const {state,view}=editor;
   const tr=state.tr;
   const list=command==="ordered" || command==="bullet";
   const type=state.schema.nodes[command==="ordered"?"orderedList":"bulletList"];
-  const steps:{pos:number;inside:boolean;offset:number}[]=[];
+  const steps:{pos:number;inside:boolean;offset:number;selected:boolean}[]=[];
   state.doc.descendants((node,pos,parent)=>{
     if(node.type.name!=="paragraph")return;
-    let first=true;
+    let first=true,formatting=false;
     node.forEach((word,offset)=>{
       if(word.type.name!=="verseWord")return;
-      if(starts.has(word.attrs.index))steps.push({pos:pos+1+(first?0:offset),inside:parent?.type.name==="listItem",offset:first?0:offset});
+      const selected=starts.has(word.attrs.index);
+      // A removed occurrence may share the same paragraph as the last selected one.
+      if(selected || (formatting && word.attrs.index===next)){
+        steps.push({pos:pos+1+(first?0:offset),inside:parent?.type.name==="listItem",offset:first?0:offset,selected});
+        formatting=selected;
+      }
       first=false;
     });
     return false;
@@ -472,6 +477,7 @@ export function formatOccurrences(editor:Editor,starts:Set<number>,command:Repea
   const targets=new Set<number>();
   for(const step of steps.reverse()){
     if(step.offset)tr.split(step.pos,step.inside?2:1);
+    if(!step.selected)continue;
     const pos=step.pos+(step.offset?(step.inside?4:2):0);
     const $pos=tr.doc.resolve(pos);
     if(!list){

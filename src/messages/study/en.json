@@ -1,4 +1,5 @@
 {
+  "unselectLast": "Deselect last occurrence (Backspace)",
   "selectNext": "Add next occurrence to selection (Ctrl+D)",
   "entry": "Study notebook",
   "entryShort": "Notebook",

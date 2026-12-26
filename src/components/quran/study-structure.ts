@@ -9,6 +9,7 @@ import { Extension, Mark, Node, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import type { Node as DocNode } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { ayahMarker } from "@/lib/ayah-marker";
 import { studyDigits, studyT as st } from "@/lib/study-messages";
 
 export function intact(doc: DocNode, count: number) {
@@ -97,23 +98,20 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
         "data-word": wordPositions[node.attrs.index],
         "data-index": node.attrs.index,
       };
-      return word
-        ? [
-            "span",
-            attrs,
-            [
-              "span",
-              { class: "quran-word" },
-              quranDisplayText(displayWordText(word)),
-            ],
-            " ",
-          ]
-        : [
-            "span",
-            attrs,
-            ["span", { class: "ayah-marker", role:"button", tabindex:0, "aria-label":st("pickVerse",{n:ayah}),title:st("pickVerse",{n:ayah}) }, ["span", {}, studyDigits(ayah)]],
-            " ",
-          ];
+      if (!word) {
+        const { className, text, ...attrsForMarker } = ayahMarker(ayah);
+        const label = st("pickVerse", { n: ayah });
+        return ["span", attrs, ["span", {
+          ...attrsForMarker, class: className, role: "button", tabindex: 0,
+          "aria-label": label, title: label,
+        }, text], " "];
+      }
+      return [
+        "span",
+        attrs,
+        ["span", { class: "quran-word" }, quranDisplayText(displayWordText(word))],
+        " ",
+      ];
     },
     renderText: ({ node }) => {
       const { word, ayah } = words[node.attrs.index];

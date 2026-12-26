@@ -90,3 +90,12 @@ owners. A layout change alone must never add a history entry.
   highlights. Moving to a range must keep the relation URL intact.
 
 Exercise both sides of the breakpoint in `tests/e2e/desktop-workspace.spec.cjs`.
+
+## Inline verse numbers
+
+`AyahMarker` shapes a single Arabic-Indic digit run with the bundled Hafs
+font. The notebook editor and image export use the same `ayahMarker`
+descriptor. The minimum hit area is 24 CSS pixels per side. In both readers,
+activating a number opens the verse tab. The notebook keeps its own selection
+gestures. Folios, translation labels and clipboard references still use the
+interface locale.

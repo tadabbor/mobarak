@@ -3,6 +3,7 @@ import type {Editor} from "@tiptap/core";
 import type {SurahData} from "@/lib/quran";
 import type {StudyLine,StudyRun} from "@/lib/study-report";
 import {studyDocument} from "@/lib/study-document";
+import {ayahMarker} from "@/lib/ayah-marker";
 import {studyDigits,studyT as st} from "@/lib/study-messages";
 import {quranDisplayText} from "@/lib/quran-display";
 import {displayWordText} from "@/lib/word-parts";
@@ -11,7 +12,7 @@ import {numberedItems} from "./study-structure";
 export function studyOutput(editor:Editor, data:SurahData):StudyLine[]{
   const doc=editor.state.doc, numbers=numberedItems(doc);
   const {words}=studyDocument(data);
-  const label=({word,ayah}:typeof words[number])=>word?quranDisplayText(displayWordText(word)):"﴿"+studyDigits(ayah)+"﴾";
+  const label=({word,ayah}:typeof words[number])=>word?quranDisplayText(displayWordText(word)):ayahMarker(ayah).text;
   const lines:StudyLine[]=[{level:1,runs:[{text:st("studyOf",{name:data.fa})}]}];
   doc.descendants((node,pos,parent,index)=>{
     if(!node.isBlock)return false;

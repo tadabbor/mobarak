@@ -2,7 +2,7 @@
 import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from '@/lib/root-comparison'
 
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import type { Meta, SurahData, SurahMeta } from '@/lib/quran'
+import type { Meta, SurahData, SurahMeta, Verse } from '@/lib/quran'
 import { AyahMarker, Bismillah, SujudMark, SurahBand } from './Ornaments'
 import { sujudKind } from '@/lib/sujud'
 import { MIN_WORD_GAP, mushafType } from '@/lib/mushaf-type'
@@ -19,13 +19,14 @@ export interface Selection {
   text: string
   root: string | null
   part?: 'prefix' | 'stem'
+  fromMarker?: boolean
 }
 
 type LineItem =
   | { kind: 'band'; sm: SurahMeta }
   | { kind: 'bism' }
   | { kind: 'word'; s: number; a: number; pos: number; t: string; r: string | null; form?: string; wa?: boolean }
-  | { kind: 'marker'; n: number }
+  | { kind: 'marker'; s: number; verse: Verse }
 
 interface Props {
   meta: Meta
@@ -40,10 +41,11 @@ interface Props {
   highlightRoot: string | null
   flash: { s: number; a: number; pos: number } | null
   onOpenSurahs?: () => void
+  onVerseTap?: (s: number, verse: Verse) => void
   onWordTap: (sel: Selection) => void
 }
 
-export default function MushafPage({ meta, page, pageData, preview, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onWordTap, onOpenSurahs }: Props) {
+export default function MushafPage({ meta, page, pageData, preview, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onOpenSurahs }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => {
     const map = new Map<number, LineItem[]>()
@@ -74,7 +76,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
           push(ln, { kind: 'word', s: seg.s, a: v.n, pos: i + 1, t: w.t, r: w.r ?? null, form: w.form, wa: w.wa })
           lastLn = ln
         })
-        push(lastLn, { kind: 'marker', n: v.n })
+        push(lastLn, { kind: 'marker', s: seg.s, verse: v })
       }
     }
     return map
@@ -209,11 +211,11 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
           <div key={ln} data-line={ln} className="mushaf-line">
             {items.map((it, i) => {
               if (it.kind === 'marker') {
-                const preceding = items.slice(0, i).reverse().find(item => item.kind === 'word')
-                const comparisonMark = preceding?.kind === 'word' && comparisonRange?.s === preceding.s ? comparisonSide(it.n, comparisonRange) : undefined
-                const analysisMarker = preceding?.kind === 'word' && analysisRangeContains(analysisSelection, preceding.s, preceding.a)
-                const kind = preceding?.kind === 'word' ? sujudKind(preceding.s, it.n) : null
-                return <span key={i} data-analysis-marker={analysisMarker?'true':undefined} data-comparison-side={comparisonMark} data-comparison-range={comparisonMark === 'source' ? 'true' : undefined}>{kind&&<SujudMark kind={kind}/>}<AyahMarker n={it.n} ornate /></span>
+                const { s, verse } = it
+                const comparisonMark = comparisonRange?.s === s ? comparisonSide(verse.n, comparisonRange) : undefined
+                const analysisMarker = analysisRangeContains(analysisSelection, s, verse.n)
+                const kind = sujudKind(s, verse.n)
+                return <span key={i} data-analysis-marker={analysisMarker?'true':undefined} data-comparison-side={comparisonMark} data-comparison-range={comparisonMark === 'source' ? 'true' : undefined}>{kind&&<SujudMark kind={kind}/>}<AyahMarker n={verse.n} onActivate={onVerseTap && (() => onVerseTap(s, verse))} /></span>
               }
               if (it.kind !== 'word') return null
               if (preview) return <span key={i}><QuranText text={displayWordText(it)} /></span>

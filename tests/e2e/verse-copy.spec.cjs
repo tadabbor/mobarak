@@ -71,7 +71,8 @@ test('share dialog copies consecutive and separate verses without hidden glyphs'
  await expect(image).toHaveAttribute('data-done','true');
  expect(await page.evaluate(async()=> (await navigator.clipboard.read())[0].types)).toContain('image/png');
  const drawn=await page.evaluate(()=>window.drawn);
- expect(drawn.filter(([text])=>['۱','...','۳'].includes(text)).map(([text])=>text)).toEqual(['۱','...','۳']);
+ expect(drawn.filter(([text])=>['١','...','٣'].includes(text)).map(([text])=>text)).toEqual(['١','...','٣']);
+ for(const [text,font] of drawn)if(['١','٣'].includes(text))expect(font).toContain('Hafs');
  expect(drawn.some(([,font])=>font.includes('Hafs') && font.includes(fontSize))).toBe(true);
 
 });

@@ -1,3 +1,4 @@
+import { ayahMarker } from './ayah-marker'
 import { BISMILLAH } from './branding'
 import { quranDisplayText } from './quran-display'
 import { quranCopyText, verseRanges } from './verse-copy'
@@ -63,8 +64,9 @@ export async function verseImage(text:string, verses:Verse[]):Promise<Blob> {
       if (/^\s/u.test(token)) { layout.append(token); continue }
       const node = document.createElement('span')
       if (number) {
-        node.className = 'ayah-marker'
-        node.style.marginInline = '.45em'
+        const { text, ...attrs } = ayahMarker(token)
+        Object.assign(node, attrs, { textContent: text })
+        node.style.marginInline = '.14em'
       } else {
         node.textContent = token
         if (!arabic) {
@@ -75,7 +77,7 @@ export async function verseImage(text:string, verses:Verse[]):Promise<Blob> {
         node.style.whiteSpace = 'nowrap'
       }
       layout.append(node)
-      pieces.push({node, marker:number, text:token})
+      pieces.push({node, marker:number, text:node.textContent!})
     }
   }
   document.body.append(layout)
@@ -101,14 +103,6 @@ export async function verseImage(text:string, verses:Verse[]):Promise<Blob> {
       const x = rect.left - origin.right + fullWidth - padding + rect.width/2
       const y = rect.top - origin.top + padding + rect.height/2
       const css = getComputedStyle(node)
-      if (marker) {
-        ctx.beginPath()
-        ctx.arc(x,y,rect.width/2,0,Math.PI*2)
-        ctx.fillStyle = css.backgroundColor
-        ctx.fill()
-        ctx.strokeStyle = css.borderColor
-        ctx.stroke()
-      }
       ctx.fillStyle = marker ? css.color : style.getPropertyValue('--ink')
       ctx.font = css.fontWeight+' '+css.fontSize+' '+css.fontFamily
       if (marker) {

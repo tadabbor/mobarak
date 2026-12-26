@@ -2,7 +2,7 @@
 import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from '@/lib/root-comparison'
 
 import { useRef, type ReactNode } from 'react'
-import type { Translator, SurahData, SurahMeta, Translations } from '@/lib/quran'
+import type { Translator, Verse, SurahData, SurahMeta, Translations } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
 import { AyahMarker, Bismillah, SujudMark, SurahBand } from './Ornaments'
 import { sujudKind } from '@/lib/sujud'
@@ -27,6 +27,7 @@ interface Props {
   highlightRoot: string | null
   flash: { s: number; a: number; pos: number } | null
   onOpenSurahs?: () => void
+  onVerseTap?: (s: number, verse: Verse) => void
   onWordTap: (sel: Selection) => void
 }
 
@@ -36,7 +37,7 @@ export function FlowSurface({ children }: { children: ReactNode }) {
 }
 
 /** Continuous, flowing surah view (متن پیوسته) */
-export default function FlowPage({ sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onWordTap, onOpenSurahs }: Props) {
+export default function FlowPage({ sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onOpenSurahs }: Props) {
   const textRef = useRef<HTMLDivElement>(null)
   return (
     <div>
@@ -72,7 +73,7 @@ export default function FlowPage({ sm, surah, trans, showTrans, translator, font
                 </span>
               )
             })}
-            {sujudKind(surah.n,v.n) && <SujudMark kind={sujudKind(surah.n,v.n)!} />}<AyahMarker n={v.n} />{continues ? ' ' : null}
+            {sujudKind(surah.n,v.n) && <SujudMark kind={sujudKind(surah.n,v.n)!} />}<AyahMarker n={v.n} onActivate={onVerseTap && (() => onVerseTap(surah.n, v))} />{continues ? ' ' : null}
           </span>{!continues ? ' ' : null}
           </span>
         )})}

@@ -26,7 +26,7 @@ import { wordTarget } from '@/lib/word-parts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DesktopPaneResizeHandle from '@/components/quran/DesktopPaneResizeHandle'
 import { useReaderDesktop, usePaneWidth } from '@/components/quran/useReaderDesktop'
-import type { Meta, SurahData, Translations } from '@/lib/quran'
+import type { Meta, SurahData, Translations, Verse } from '@/lib/quran'
 import { cachedTranslations, loadMeta, loadSurah, loadTrans, toFa } from '@/lib/quran'
 import type { Selection } from '@/components/quran/MushafPage'
 import ContinuousMushaf from '@/components/quran/ContinuousMushaf'
@@ -371,7 +371,7 @@ export default function Home() {
   const tapWord = useCallback((word: Selection) => {
     if (blockAnalysis) return
     setPlaybackTarget(null)
-    if (comparisonRange?.s === word.s && inComparison(word.a, comparisonRange) && word.root && comparisonRoots[word.root] !== undefined) {
+    if (!word.fromMarker && comparisonRange?.s === word.s && inComparison(word.a, comparisonRange) && word.root && comparisonRoots[word.root] !== undefined) {
       toggleComparisonRoot(word.root)
       if (!wideReader) setSel(null)
       return
@@ -379,8 +379,12 @@ export default function Home() {
     writeVerseAddress(word)
     setFlash(null)
     setComparisonRoot(null)
-    setSel(current => !wideReader && current?.s === word.s && current.a === word.a && current.pos === word.pos && (current.part ?? 'stem') === (word.part ?? 'stem') ? null : word)
+    setSel(current => !wideReader && current?.s === word.s && current.a === word.a && current.pos === word.pos && current.fromMarker === word.fromMarker && (current.part ?? 'stem') === (word.part ?? 'stem') ? null : word)
   }, [blockAnalysis, comparisonRange, comparisonRoots, wideReader, toggleComparisonRoot, setComparisonRoot, setPlaybackTarget, setSel, setFlash])
+
+  const tapVerse = useCallback((s: number, verse: Verse) => {
+    tapWord({ s, a: verse.n, pos: 1, ...wordTarget(verse.w[0]), fromMarker: true })
+  }, [tapWord])
 
   const goSurah = useCallback((n: number) => {
     setPullArrival(null)
@@ -823,7 +827,7 @@ export default function Home() {
               selection={sel ? analysisSelection ?? sel : null}
               highlightRoot={sel ? (analysisSelection?.tab === 'root' ? analysisSelection.root : null) : comparisonRoot}
               analysisSelection={sel ? analysisSelection : audioVerse ? {...audioVerse,tab:'verse',pos:1,root:null,text:''} : null} comparisonRange={comparisonRange}
-              comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots} flash={flash} onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord} />
+              comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots} flash={flash} onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord} onVerseTap={tapVerse} />
           ) : (
             <SurahPull key={`f-${surah}`} surah={surah} meta={meta.surahs} fontSize={flowFont} showTrans={showTrans} translator={translator}
               ready={!loadingPage && flowSurah?.n === surah}
@@ -855,7 +859,7 @@ export default function Home() {
                     comparisonRange={comparisonRange}
                     comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots}
                     flash={flash}
-                    onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord}
+                    onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord} onVerseTap={tapVerse}
                   />
                 )}
               </FlowSurface>

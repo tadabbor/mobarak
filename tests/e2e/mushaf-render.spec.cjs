@@ -31,7 +31,7 @@ async function assertFit(section,number){
  const result=await section.evaluate(el=>{
   const scroll=el.closest('[data-reading-scroll]'), view=scroll.getBoundingClientRect();
   const left=Math.max(0,view.left+scroll.clientLeft),right=Math.min(innerWidth,view.left+scroll.clientLeft+scroll.clientWidth);
-  const clipped=[...el.querySelectorAll('.mushaf-page-pan,.mushaf-line,.mushaf-line > *, .mushaf-line .quran-word,.surah-band,.bismillah-line')].filter(node=>{
+  const clipped=[...el.querySelectorAll('.mushaf-page-pan,.mushaf-line,.mushaf-line > *, .mushaf-line .quran-word,.mushaf-line .ayah-marker,.surah-band,.bismillah-line')].filter(node=>{
    const rect=node.getBoundingClientRect(),line=node.closest('.mushaf-line')?.getBoundingClientRect();
    return rect.left<left-1||rect.right>right+1||node.scrollWidth>node.clientWidth+1&&node.clientWidth>0||
     (line&&(rect.left<line.left-1||rect.right>line.right+1));
@@ -44,13 +44,15 @@ async function assertFit(section,number){
   });
   const frame=el.querySelector('.mushaf-typeset').getBoundingClientRect();
   const bottomGap=frame.bottom-lines.at(-1).getBoundingClientRect().bottom;
-  return {clipped,edges,bottomGap,words:[...el.querySelectorAll('.mushaf-line [data-pos]')].map(w=>[+w.closest('.mushaf-line').dataset.line,+w.dataset.surah,+w.dataset.ayah,+w.dataset.pos])};
+  const markers=[...el.querySelectorAll('.mushaf-line .ayah-marker')].map(m=>[+m.closest('.mushaf-line').dataset.line,m.textContent]);
+  return {clipped,edges,bottomGap,markers,words:[...el.querySelectorAll('.mushaf-line [data-pos]')].map(w=>[+w.closest('.mushaf-line').dataset.line,+w.dataset.surah,+w.dataset.ayah,+w.dataset.pos])};
  });
  expect(result.clipped,'viewport on page '+number).toEqual([]);
  if(number===48){
   expect(Math.max(...result.edges),'ordinary lines align to both margins').toBeLessThan(2);
   expect(result.bottomGap,'no large blank area below the last line').toBeLessThan(50);
  }
+ expect(result.markers).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).map(v=>[v.w.at(-1).l,v.n.toLocaleString('ar-EG')])));
  expect(result.words).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).flatMap(v=>v.w.map((w,i)=>[w.l,seg.s,v.n,i+1]))));
 }
 test('source lines stay inside the reading viewport across rotation',async({page})=>{

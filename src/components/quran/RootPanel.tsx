@@ -64,7 +64,11 @@ function RootPanelContent({
   playbackTarget, returnToKeywords, keywordJump, comparisonRange, desktopPaneWidth, onDesktopPaneResize, sheetH, onSheetHeightChange: setSheetH,
 }: Props) {
   const {work:studyWorkspace}=useStudyWorkspace()
-  const [tab, setTab] = useState<AnalysisTab>(() => { const saved = keywordJump ? 'root' : readAnalysisView().tab ?? 'root'; return (!anchor.root || anchor.part === 'prefix') && (saved === 'root' || saved === 'form') ? 'word' : saved })
+  const [tab, setTab] = useState<AnalysisTab>(() => {
+    if (anchor.fromMarker) return 'verse'
+    const saved = keywordJump ? 'root' : readAnalysisView().tab ?? 'root'
+    return (!anchor.root || anchor.part === 'prefix') && (saved === 'root' || saved === 'form') ? 'word' : saved
+  })
   const [targets, setTargets] = useState<Record<AnalysisTab, Selection>>({ root: anchor, form: anchor, word: anchor, verse: anchor, context: anchor, surah: anchor })
   const [pickerOpen, setPickerOpen] = useState(false)
   useEffect(()=>{
@@ -86,14 +90,17 @@ function RootPanelContent({
   const panelRef = useRef<HTMLDivElement>(null)
   const navigationRef = useRef<HTMLElement>(null)
   const desktop = useReaderDesktop()
-  const [minimized, setMinimized] = useState(() => !keywordJump && (readAnalysisView().minimized ?? false))
+  const [minimized, setMinimized] = useState(() => !anchor.fromMarker && !keywordJump && (readAnalysisView().minimized ?? false))
   const [minimumHeight, setMinimumHeight] = useState(180)
   const [previousAnchor, setPreviousAnchor] = useState(anchor)
   // Retarget an existing sheet without remounting its DOM or replaying sheetUp.
   if (anchor !== previousAnchor) {
     setPreviousAnchor(anchor)
     setTargets({ root: anchor, form: anchor, word: anchor, verse: anchor, context: anchor, surah: anchor })
-    if (keywordJump && anchor.root) {
+    if (anchor.fromMarker) {
+      setTab('verse')
+      setMinimized(false)
+    } else if (keywordJump && anchor.root) {
       setTab('root')
       setMinimized(false)
     } else {
@@ -101,7 +108,10 @@ function RootPanelContent({
     }
     setPickerOpen(false)
   }
-  useEffect(() => { saveAnalysisView({ tab, minimized }) }, [tab, minimized])
+  // Opening a verse by its number should not replace the preferred word tab.
+  useEffect(() => {
+    if (!anchor.fromMarker || tab !== 'verse') saveAnalysisView({ tab, minimized })
+  }, [tab, minimized, anchor.fromMarker])
   const tabStrip = useRef<HTMLDivElement>(null)
   const indicatorTrack = useRef<HTMLDivElement>(null)
   const indicator = useRef<HTMLSpanElement>(null)

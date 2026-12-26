@@ -7,6 +7,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { AyahMarker } from "./Ornaments";
 import { DictationInput, DictationTextarea } from "./DictationInput";
 import { useUiLanguage } from "@/lib/i18n";
 import { studyT as st, studyDirection } from "@/lib/study-messages";
@@ -410,24 +411,17 @@ export default function StudyNotebook({initialTab,close,target}: {initialTab:"re
                   .map((v) => (
                     <span key={v.n}>
                       {v.w.map((w) => w.t).join(" ")}{" "}
-                      <button
-                        type="button"
-                        className="study-ayah"
-                        aria-label={`${st("verse")} ${toFa(v.n)}`}
-                        onClick={() => {
-                          if (editing) {
-                            setAction(next ? "move" : "split");
-                            setBoundary(v.n);
-                            setError("");
-                          } else {
-                            setNoteKind("verse");
-                            setNoteKey(String(v.n));
-                            setTab("notes");
-                          }
-                        }}
-                      >
-                        {toFa(v.n)}
-                      </button>{" "}
+                      <AyahMarker n={v.n} onActivate={() => {
+                        if (editing) {
+                          setAction(next ? "move" : "split");
+                          setBoundary(v.n);
+                          setError("");
+                        } else {
+                          setNoteKind("verse");
+                          setNoteKey(String(v.n));
+                          setTab("notes");
+                        }
+                      }} />{" "}
                     </span>
                   ))}
               </p>

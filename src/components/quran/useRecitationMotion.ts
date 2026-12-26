@@ -38,8 +38,8 @@ export function useRecitationMotion(mode: Mode) {
     const moving = mode === 'folded' ? node : button
     // Keep the glass visible during lift-off, then fill it as the track opens.
     const tint = mode === 'bar' ? button.animate([
-      {backgroundColor:'color-mix(in srgb, var(--sheet) 30%, transparent)', color:'var(--ink)', boxShadow:'inset 0 1px 3px #fff5, 0 3px 12px #0001'},
-      {backgroundColor:'var(--ink)', color:'var(--paper)', boxShadow:'none'},
+      {backgroundColor:'color-mix(in srgb, var(--sheet) 14%, transparent)', color:'var(--ink)'},
+      {backgroundColor:'var(--ink)', color:'var(--paper)'},
     ], {duration:185, easing:'ease-out'}) : null
     const animation = moving.animate([
       {transform:`translate(${dx}px,${dy}px) scale(${from.width / to.width})`},

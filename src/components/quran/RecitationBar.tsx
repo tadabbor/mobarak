@@ -99,7 +99,7 @@ export default function RecitationBar({
         <Pause size={10} className="absolute" fill="currentColor" />
       </span> : error ? <RotateCw size={21} /> : pause ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
   </button>
-  if (mode === 'folded') return <div ref={panel} className="recitation-launch is-folded" data-edge={edge}>{play}{entry}</div>
+  if (mode === 'folded') return <div ref={panel} className="recitation-launch is-folded" dir="ltr" data-edge={edge}>{play}{entry}</div>
   return <div ref={panel} className="recitation-bar" role="region" aria-label={t('ui.1f7cc9473a')} dir={uiDirection()}>
     <button type="button" className="recitation-location" onClick={onFollow} title={t('ui.edcffc5849')}>
       <b dir="rtl">{status === 'playing' && !countdown && <span className="recitation-activity" aria-hidden="true">

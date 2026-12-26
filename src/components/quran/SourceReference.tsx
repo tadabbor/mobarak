@@ -3,8 +3,9 @@ import {t,languageName,currentLanguage,uiDirection} from '@/lib/i18n'
 
 import { useId, useState } from 'react'
 import { BookOpen, ExternalLink, X, Info } from 'lucide-react'
+import { RECITERS } from '@/lib/recitation'
 import ResourcePortrait from './ResourcePortrait'
-import { getResource,resourceCountryName,resourceCountryFlag,RESOURCE_KINDS,RESOURCE_LANGUAGES,RECITATION_STYLES } from '@/lib/resources'
+import { getResource,resourceCountryName,resourceCountryFlag,RESOURCE_KINDS,RECITATION_STYLES } from '@/lib/resources'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 export type SourceInfo = {
@@ -42,12 +43,13 @@ export default function SourceReference({ text = '', source, label = t("ui.8a52f
   const [open, setOpen] = useState(false)
   const titleId = useId()
   const resource=getResource(sourceId??source?.resourceId??'')
+  const recording = resource?.kind === 'recitation' ? RECITERS.find(item => 'reciter:'+item.id === resource.id) : undefined
   const provided=source??fromText(text)
   const base:SourceInfo|undefined=resource?{title:resource.title,description:resource.description,image:resource.image,
     fields:[{label:t("ui.23625d3dd4"),value:t(RESOURCE_KINDS[resource.kind])},...(resource.creator?[{label:resource.kind==='recitation'?t("ui.48288575ed"):resource.kind==='translation'?t("ui.52baa2cbee"):resource.kind==='lexicon'?t("ui.f72a3d8543"):t("ui.5544db5ccf"),value:resource.creator}]:[]),...(resource.country?[{label:t("ui.0ca5a0d367"),value:[resourceCountryFlag(resource),resourceCountryName(resource)].filter(Boolean).join(' ')}]:[]),{label:t("ui.edd0aba98b"),value:languageName(resource.language,currentLanguage())},...(resource.style?[{label:t("ui.861afdb3c3"),value:t(RECITATION_STYLES[resource.style])}]:[]),...(resource.date?[{label:resource.dateLabel??t("ui.9699c34220"),value:resource.date}]:[])],notes:resource.features,links:resource.links}:undefined
   const info:SourceInfo=base?{...provided,title:base.title,description:provided.description??base.description,image:provided.image??base.image,fields:[...(base.fields??[]).filter(field=>!provided.fields?.some(p=>p.label===field.label)),...(provided.fields??[])],notes:[...(base.notes??[]),...(provided.notes??[])],links:[...(base.links??[]),...(provided.links??[])]}:provided
   const fields=(info.fields??[]).filter((field,i,all)=>!/(مجوز|license|copyright)/i.test(field.label)&&all.findIndex(other=>other.label===field.label&&other.value===field.value)===i)
-  const links = info.links?.filter((link,i,all) => (/^https?:\/\//.test(link.href) || /^\/(?!\/)/.test(link.href)) && all.findIndex(other=>other.href===link.href)===i)
+  const links = info.links?.filter((link,i,all) => link.href !== recording?.sourcePage && (/^https?:\/\//.test(link.href) || /^\/(?!\/)/.test(link.href)) && all.findIndex(other=>other.href===link.href)===i)
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
       <button type="button" className={iconOnly?'icon-btn sm resource-info-button':chipClass} aria-label={`${iconOnly?t("ui.5b74392d72"):label}، ${info.title}`} style={chipStyle} data-source-chip>
@@ -61,6 +63,10 @@ export default function SourceReference({ text = '', source, label = t("ui.8a52f
       </header>
       {resource&&<ResourcePortrait image={info.image} large/>}
       {info.description && <p className="mb-3" style={{ color: 'var(--ink-soft)' }}>{info.description}</p>}
+      {recording && <a className="mb-2 inline-flex items-center gap-1.5 min-h-9 underline underline-offset-4" href={recording.sourcePage} target="_blank" rel="noreferrer">
+        {t('ui.bb4cb4db3d')} <bdi>{recording.source}</bdi><ExternalLink size={13} aria-hidden="true"/>
+        <span className="sr-only">{t("ui.3aea18199a")}</span>
+      </a>}
       {!!fields.length && <dl className="divide-y" style={{ borderColor: 'var(--line)' }}>
         {fields.map((field, i) => <div key={i} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 py-1.5" style={{ borderColor: 'var(--line)' }}>
           <dt style={{ color: 'var(--ink-soft)' }}>{t(field.label)}</dt><dd className="min-w-0">{field.value}</dd>

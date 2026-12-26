@@ -85,13 +85,15 @@ test('forward navigation after back restores the newer reading position',async({
  await setup(page);
  await page.goto('/s/2',{waitUntil:'domcontentloaded'});
  await readerReady(page);
+ // The toolbar can render before the initial location has been applied.
+ await expect(page.locator('.surah-pull-content [data-surah="2"][data-ayah="1"][data-pos="1"]').first()).toBeVisible();
  await page.evaluate(()=>window.history.pushState(window.history.state,'','/s/3'));
  await expect(page).toHaveURL(/\/s\/3$/);
  await traverseHistory(page,'back');
  await expect(page).toHaveURL(/\/s\/2$/);
  await traverseHistory(page,'forward');
  await expect(page).toHaveURL(/\/s\/3$/);
- await readerReady(page);
+ await expect(page.locator('.surah-pull-content [data-surah="3"][data-ayah="1"][data-pos="1"]').first()).toBeVisible();
 });
 
 test('a refresh keeps the reader on the restored verse address',async({page})=>{

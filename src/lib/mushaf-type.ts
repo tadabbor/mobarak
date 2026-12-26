@@ -28,11 +28,11 @@ export function mushafType(width: number, lines: LineMeasure[], opening: boolean
   const sizes = lines.map(({ units, gaps, fixed=0, extensions=[], ending=true }) => {
     const room = width-fixed
     const natural = (units + target*gaps) * base
-    const trailing = ending && natural < room * .78
+    const trailing = ending && natural < room * .70
     // A moderately short last line may have room for a few preferred
     // joins. Leave genuinely short endings and the opening spread alone.
     const chosen: number[] = []
-    if (!opening && gaps && (!trailing || natural >= room*.70)) {
+    if (!opening && gaps && !trailing) {
       const spare = room/base - target*gaps
       for (const [i,{extra}] of extensions.entries()) {
         if (units + extra/2 > spare || units+extra+MIN_WORD_GAP*gaps > room/base) continue

@@ -42,11 +42,11 @@ test('joins keep the marks on the preceding letter and preserve copy text', () =
   for(const word of ['ٱللَّهِ','لَا','هَـٰذَا','أَوْ','أَدْرِى'])expect(kashidaSite(word)).toBeUndefined()
 })
 
-test('only short endings are centered outside the opening spread', () => {
+test('only short endings skip justification attempts outside the opening spread', () => {
   const ordinary = {units:16,gaps:8}
-  const shorter = {units:11,gaps:6,fixed:24}
-  const {sizes}=mushafType(580,[ordinary,ordinary,{...shorter,ending:false},{...shorter,ending:true}],false)
-  expect(sizes.map(l=>l.short)).toEqual([false,false,false,true])
+  const shorter = {units:10,gaps:6,fixed:24}
+  const {sizes}=mushafType(580,[ordinary,ordinary,{...shorter,ending:false},{...shorter,ending:true},{...shorter,units:11,ending:true}],false)
+  expect(sizes.map(l=>l.short)).toEqual([false,false,false,true,false])
 })
 
 test('all candidate joins in the corpus preserve the copied word',async()=>{

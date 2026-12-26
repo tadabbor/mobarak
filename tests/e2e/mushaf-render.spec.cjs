@@ -40,7 +40,14 @@ async function assertFit(section,number){
   const edges=lines.map(line=>{
     const a=line.firstElementChild.getBoundingClientRect(),b=line.lastElementChild.getBoundingClientRect();
     const box=line.getBoundingClientRect();
-    return Math.max(box.right-a.right,b.left-box.left);
+    const start=box.right-a.right,end=b.left-box.left;
+    // A sparse row may leave balanced margins only once it has exhausted
+    // the spacing budget at the shared reading size.
+    const size=parseFloat(getComputedStyle(line).fontSize);
+    const base=parseFloat(getComputedStyle(line.parentElement).fontSize);
+    const gap=a.left-line.children[1]?.getBoundingClientRect().right;
+    if(Math.abs(size-base)<.1 && Math.abs(gap-.34*size)<.1) return Math.abs(start-end);
+    return Math.max(start,end);
   });
   const frame=el.querySelector('.mushaf-typeset').getBoundingClientRect();
   const bottomGap=frame.bottom-lines.at(-1).getBoundingClientRect().bottom;
@@ -50,7 +57,7 @@ async function assertFit(section,number){
  });
  expect(result.clipped,'viewport on page '+number).toEqual([]);
  if([48,331,332].includes(number)){
-  expect(Math.max(...result.edges),'ordinary lines align to both margins').toBeLessThan(2);
+  expect(Math.max(...result.edges),'rows align to both margins or center at maximum spacing').toBeLessThan(2);
   if(number===48) expect(result.bottomGap,'no large blank area below the last line').toBeLessThan(50);
  }
  expect(result.markers).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).map(v=>[v.w.at(-1).l,v.n.toLocaleString('ar-EG')])));
@@ -59,7 +66,7 @@ async function assertFit(section,number){
 test('source lines stay inside the reading viewport across rotation',async({page})=>{
  test.setTimeout(120000);
  await page.addInitScript(()=>{localStorage.setItem('mubarak.ui-language.v1','fa');localStorage.setItem('mushaf.showTrans','true')});
- for(const n of [1,2,48,106,331,332,370,596,604]){
+ for(const n of [1,2,48,106,331,332,357,358,370,596,604]){
   await page.goto('/p/'+n);
   const section=page.locator('[data-mushaf-page="'+n+'"]');
   await expect(section.locator('.mushaf-line').first()).toBeVisible();
@@ -125,26 +132,27 @@ for(const theme of ['paper','night']){
  })
 }
 
-test('measured joins favor connected endings and never accumulate on resize', async({page})=>{
+test('the base size and sparse rows stay stable across a page transition', async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('mubarak.ui-language.v1','fa'))
-  await page.goto('/p/370')
-  const section=page.locator('[data-mushaf-page="370"]')
-  const words=section.locator('[data-ayah="83"] [data-word-part="stem"]')
-  await words.first().waitFor()
+  await page.goto('/p/357')
+  const last=page.locator('[data-mushaf-page="357"] .mushaf-line').last()
+  await last.evaluate(el=>el.scrollIntoView({block:'center'}))
+  const next=page.locator('[data-mushaf-page="358"] .mushaf-line').nth(3)
+  await next.waitFor()
   await page.evaluate(()=>document.fonts.ready)
   let original
   for(const width of [360,770,360]){
     await page.setViewportSize({width,height:855})
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    const text=await words.allTextContents()
-    expect(text).toContain('لِـى')
-    expect(text).toContain('أَلْحِقْنِـى')
-    expect(text).toContain('بِٱلصَّـٰلِحِيـنَ')
-    expect(text.join(' ')).not.toContain('ــ')
+    const measure=el=>({size:parseFloat(getComputedStyle(el).fontSize),base:parseFloat(getComputedStyle(el.parentElement).fontSize),text:el.textContent})
+    const a=await last.evaluate(measure), b=await next.evaluate(measure)
+    expect(a.base).toBe(b.base)
+    expect(Math.abs(a.size-b.size)).toBeLessThan(a.base*.04)
+    expect(b.text).not.toContain('ــ')
     if(width===360){
-      if(original) expect(text).toEqual(original)
-      original=text
+      if(original) expect(b.text).toEqual(original)
+      original=b.text
     }
-    await assertFit(section,370)
+    await assertFit(page.locator('[data-mushaf-page="358"]'),358)
   }
 })

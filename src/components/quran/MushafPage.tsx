@@ -145,7 +145,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
           const at = site.index
           const extended = node.data.slice(0,at) + 'ـ' + node.data.slice(at)
           const extra = (ctx.measureText(extended).width - ctx.measureText(node.data).width)/100
-          return extra > .12 && extra < .85 ? [{node,at,extra,score:site.score}] : []
+          return extra > .12 && extra < .55 ? [{node,at,extra,score:site.score}] : []
         }).sort((a,b)=>b.score-a.score)
       })
       const runs = pageLines.map((line,i) => {
@@ -165,7 +165,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
           strokes.set(node,at)
         }
         line.style.fontSize = sizes[i].size + 'px'
-        line.style.columnGap = (sizes[i].short ? .2 : MIN_WORD_GAP) + 'em'
+        line.style.columnGap = (sizes[i].justify ? MIN_WORD_GAP : sizes[i].gap) + 'em'
       })
       // Hinting can move the last glyph by a fraction of a pixel.
       for (let pass = 0; pass < 4; pass++) {
@@ -178,7 +178,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
         })
       }
       pageLines.forEach((line,i) => {
-        if (!sizes[i].short) line.style.justifyContent = 'space-between'
+        if (sizes[i].justify) line.style.justifyContent = 'space-between'
       })
       for (const line of pageLines) {
         line.removeAttribute('data-comparison-band')

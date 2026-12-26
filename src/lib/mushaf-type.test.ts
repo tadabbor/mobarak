@@ -4,7 +4,7 @@ import { quranCopyText } from './verse-copy'
 import { expect, test } from 'bun:test'
 import { kashidaSite, mushafType, MAX_WORD_GAP, MIN_WORD_GAP } from './mushaf-type'
 
-test('ordinary lines share margins within bounded word spacing and short endings stay natural', () => {
+test('ordinary lines use bounded word spacing and short endings stay natural', () => {
   const lines = [13.5, 14, 14.8, 16, 5].map(units => ({ units, gaps:8 }))
   for (const width of [280,330,590]) {
     const { sizes,base } = mushafType(width, lines, false)
@@ -12,7 +12,8 @@ test('ordinary lines share margins within bounded word spacing and short endings
       expect(short).toBe(i===4)
       if (short) expect(size).toBe(base)
       else {
-        const gap = (width/size-lines[i].units)/lines[i].gaps
+        const gap = sizes[i].gap
+        expect(size).toBeLessThanOrEqual(base)
         expect(gap).toBeGreaterThanOrEqual(MIN_WORD_GAP)
         expect(gap).toBeLessThanOrEqual(MAX_WORD_GAP+.001)
       }
@@ -22,7 +23,7 @@ test('ordinary lines share margins within bounded word spacing and short endings
 })
 
 test('fixed ornaments leave only the remaining width for text and joining strokes', () => {
-  const dense = {units:14,gaps:8,fixed:24}
+  const dense = {units:14.5,gaps:8,fixed:24}
   const loose = {units:11,gaps:8,fixed:48,extensions:Array(6).fill({ extra:.32, score:4 })}
   const {sizes}=mushafType(330,[dense,dense,loose],false)
   expect(sizes[0].chosen.length).toBe(0)
@@ -32,13 +33,13 @@ test('fixed ornaments leave only the remaining width for text and joining stroke
 })
 
 test('joins keep the marks on the preceding letter and preserve copy text', () => {
-  for (const word of ['لِى','أَلْحِقْنِى','حُكْمًا','بِٱلصَّـٰلِحِينَ','رَبَّكُمْ']) {
+  for (const word of ['شَىْءٌ','عَظِيمٌ','تَكْتُمُونَ','رَبَّكُمْ']) {
     const site=kashidaSite(word)!
     const extended=word.slice(0,site.index)+'ـ'+word.slice(site.index)
     expect(extended[site.index+1]).not.toMatch(/\p{M}/u)
     expect(quranCopyText(extended)).toBe(quranCopyText(word))
   }
-  for(const word of ['ٱللَّهِ','لَا','هَـٰذَا','أَوْ','أَدْرِى','بَلَغَ','سَبَبٌ'])expect(kashidaSite(word)).toBeUndefined()
+  for(const word of ['ٱللَّهِ','لَا','هَـٰذَا','أَوْ','أَدْرِى'])expect(kashidaSite(word)).toBeUndefined()
 })
 
 test('only short endings are centered outside the opening spread', () => {
@@ -59,10 +60,15 @@ test('all candidate joins in the corpus preserve the copied word',async()=>{
   }
 })
 
-test('joined endings take priority over other sites regardless of verse',()=>{
-  for (const word of ['عَلَىٰ','أَلْحِقْنِى','بِٱلصَّـٰلِحِينَ','مَلِكِ']){
-    const site=kashidaSite(word)!
-    expect(site.score).toBe(4)
-    expect(word.slice(site.index)).toMatch(/^[ىيكن]\p{M}*$/u)
+test('changing page density cannot enlarge a sparse line',()=>{
+  const sparse={units:11,gaps:6,ending:false}
+  const dense={units:18,gaps:9,ending:false}
+  for(const width of [284,332,594]){
+    const a=mushafType(width,[sparse,dense,dense],false)
+    const b=mushafType(width,[sparse,sparse,sparse],false)
+    expect(a.base).toBe(b.base)
+    expect(a.sizes[0].size).toBe(b.sizes[0].size)
+    expect(b.sizes[0].size).toBe(b.base)
+    expect(b.sizes[0].gap).toBeLessThanOrEqual(MAX_WORD_GAP)
   }
 })

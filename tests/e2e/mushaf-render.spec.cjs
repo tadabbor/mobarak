@@ -138,7 +138,7 @@ test('Hajj joins use available space without growing across resizes', async({pag
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
     const text=await words.allTextContents()
     expect(text).toContain('شَـىْءٌ')
-    expect(text).toContain('عَظِـيمٌ')
+    expect(text).toContain('عَظِيـمٌ')
     if(width===360){
       if(original) expect(text).toEqual(original)
       original=text

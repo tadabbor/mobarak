@@ -6,7 +6,7 @@ import { APPEARANCE_KEY, lowContrast, COLOR_FIELDS, DEFAULT_PALETTES, appearance
 
 import { readStored, writeStored } from '@/lib/reader-storage'
 import { syncNativeAppearance } from '@/lib/native-appearance'
-import { Moon, Sun, Monitor, SlidersHorizontal } from 'lucide-react'
+import { Moon, Sun, Monitor, SlidersHorizontal, ChevronDown, RotateCcw } from 'lucide-react'
 
 type Preference = ReaderTheme | 'system'
 
@@ -94,16 +94,35 @@ export function ThemeSelector() {
 }
 
 export function AppearanceColors() {
-  const { theme, colors, update, reset } = useContext(AppearanceContext)
+  const { theme: active, colors, update, reset } = useContext(AppearanceContext)
+  const [editing, setEditing] = useState<ReaderTheme | null>(null)
+  const theme = editing ?? active
+  const current = { ...DEFAULT_PALETTES[active], ...colors[active] }
+  const labels = { paper: 'ui.a97a005a42', night: 'ui.95b1ddc4a1' } as const
   const palette = { ...DEFAULT_PALETTES[theme], ...colors[theme] }
-  return <details className="appearance-colors">
-    <summary className="cursor-pointer font-bold"><SlidersHorizontal size={20} className="inline me-2" aria-hidden="true" />{t('settings.colors')}
-      <span className="inline-flex mx-3 align-middle">{COLOR_FIELDS.map(field =>
-        <span key={field} className="size-4 -ms-1 border rounded-full" style={{ background: palette[field], borderColor: 'var(--line-strong)' }} />
+  return <details className="appearance-colors" onToggle={e => { if (!e.currentTarget.open) setEditing(null) }}>
+    <summary className="cursor-pointer font-bold"><SlidersHorizontal size={20} className="shrink-0" aria-hidden="true" />{t('settings.colors')}
+      <span aria-hidden="true" className="palette-strip">{COLOR_FIELDS.map(field =>
+        <span key={field} className="size-4 -ms-1 border rounded-full" style={{ background: current[field], borderColor: 'var(--line-strong)' }} />
       )}</span>
+      <ChevronDown className="palette-arrow" size={19} aria-hidden="true" />
     </summary>
     <fieldset>
-      <legend>{t(theme === 'paper' ? 'ui.a97a005a42' : 'ui.95b1ddc4a1')}</legend>
+      <legend className="sr-only">{t('settings.colors')}</legend>
+      <div className="palette-tools">
+        <div className="reader-display-modes" role="group" aria-label={t('settings.colors')}>
+          {(['paper', 'night'] as const).map(item => {
+            const Icon = item === 'paper' ? Sun : Moon
+            return <button type="button" key={item} aria-pressed={theme === item} onClick={() => setEditing(item)}>
+              <Icon size={16} aria-hidden="true" />{t(labels[item])}
+            </button>
+          })}
+        </div>
+        <button type="button" className="palette-reset" title={t('appearance.reset')} aria-label={t('appearance.reset')}
+          aria-description={t(labels[theme])} onClick={() => reset(theme)}>
+          <RotateCcw size={18} aria-hidden="true" />
+        </button>
+      </div>
       <div className="rounded-lg border p-3" style={{ background: palette.background, color: palette.text, borderColor: palette.gold }}>
         <div className="p-2 rounded" style={{ background: palette.surface, borderInlineStart: '4px solid '+palette.accent }}>
           {t('appearance.text')} <span style={{ background: palette.highlight }}>{t('appearance.highlight')}</span>{' '}
@@ -117,7 +136,7 @@ export function AppearanceColors() {
         <input type="color" value={palette[field]} aria-label={t(`appearance.${field}`)}
           onChange={event => update(theme, field, event.target.value)} />
       </label>)}
-      <button type="button" className="chip min-h-11" onClick={() => reset(theme)}>{t('appearance.reset')}</button>
+
     </fieldset>
   </details>
 }

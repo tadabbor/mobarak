@@ -27,11 +27,11 @@ the toolbar display the same automatic sizing notice in mushaf mode.
 `MushafPage` keeps source lines and measures unshrinkable runs in the DOM,
 subtracting the measured width of fixed verse ornaments before sizing
 the words. The lower third of the fitted sizes sets the reference for the
-page. Where a line has room, the reader measures single joining strokes
-in Hafs and distributes them at eligible Arabic connections before adjusting
-the word spaces (target 0.18 em, bounds 0.12–0.25 em) and finally the type
-size. These are display-only kashidas inferred from the line width, not
-a transcription of a particular printed edition. The source words, search
+page. Additional yeh joins come only from the supplied reference at
+Hajj 1, word positions 8 and 9. Other locations retain the source spelling.
+Viewport width never determines where to insert a stroke. The reader fits
+the spaces (target 0.18 em, bounds 0.12–0.25 em) and finally the type size.
+The source words, search
 coordinates and clipboard formatting stay unchanged. The opening spread
 and short endings stay centered. Equal-height rows distribute spare vertical
 space within the frame. The localized page number sits on the single
@@ -47,7 +47,9 @@ bounds, including rotation. `reader-font-memory.spec.cjs` checks flow recall.
 The Reading tab uses `ReadingPreview` with 94:6 or lines 13–15 of page 596.
 `ReaderDisplayControls` shares mode, size, theme and translation with the eye
 menu. Only settings adds the wake-lock control and expandable color editor.
-The editor operates on the resolved paper or night palette and warns below
+The editor starts on the active palette. Its own paper/night switch previews,
+edits and resets either palette independently of the reading preference.
+The collapsed strip always reflects the active theme. The editor warns below
 4.5:1 contrast for body text on the page, sheet or highlights. Language
 and calendar settings retain their existing preference owners.
 

@@ -1,8 +1,6 @@
-import { splitWord } from './word-parts'
-import { quranDisplayText } from './quran-display'
 import { quranCopyText } from './verse-copy'
 import { expect, test } from 'bun:test'
-import { kashidaSite, mushafType, MAX_WORD_GAP, MIN_WORD_GAP } from './mushaf-type'
+import { mushafSpelling, mushafType, MAX_WORD_GAP, MIN_WORD_GAP } from './mushaf-type'
 
 test('ordinary lines share margins within bounded word spacing and short endings stay natural', () => {
   const lines = [13.5, 14, 14.8, 16, 5].map(units => ({ units, gaps:8 }))
@@ -21,24 +19,10 @@ test('ordinary lines share margins within bounded word spacing and short endings
   }
 })
 
-test('fixed ornaments leave only the remaining width for text and joining strokes', () => {
+test('fixed ornaments leave only the remaining width for text', () => {
   const dense = {units:14,gaps:8,fixed:24}
-  const loose = {units:11,gaps:8,fixed:48,extensions:[.32,.32,.32,.32,.32,.32]}
-  const {sizes}=mushafType(330,[dense,dense,loose],false)
-  expect(sizes[0].count).toBe(0)
-  expect(sizes[2].count).toBeGreaterThan(0)
-  expect(sizes[2].size).toBe(sizes[0].size)
-  expect(mushafType(330,[loose],true).sizes[0].count).toBe(0)
-})
-
-test('joins keep the marks on the preceding letter and preserve copy text', () => {
-  for (const word of ['شَىْءٌ','عَظِيمٌ','تَكْتُمُونَ','رَبَّكُمْ']) {
-    const site=kashidaSite(word)!
-    const extended=word.slice(0,site.index)+'ـ'+word.slice(site.index)
-    expect(extended).not.toMatch(/ـ\p{M}/u)
-    expect(quranCopyText(extended)).toBe(quranCopyText(word))
-  }
-  for(const word of ['ٱللَّهِ','لَا','هَـٰذَا','أَوْ','عَلَىٰ'])expect(kashidaSite(word)).toBeUndefined()
+  const {sizes}=mushafType(330,[dense,{...dense,fixed:72}],false)
+  expect(sizes[1].size).toBeLessThan(sizes[0].size)
 })
 
 test('only short endings are centered outside the opening spread', () => {
@@ -48,13 +32,16 @@ test('only short endings are centered outside the opening spread', () => {
   expect(sizes.map(l=>l.short)).toEqual([false,false,false,true])
 })
 
-test('all candidate joins in the corpus preserve the copied word',async()=>{
+test('only referenced positions take a display join and copy remains unchanged',async()=>{
+  const changed: string[]=[]
   for(let s=1;s<=114;s++){
     const surah=await Bun.file('public/data/surah/'+s+'.json').json()
-    for(const verse of surah.v)for(const word of verse.w){
-      const text=quranDisplayText(splitWord(word).stem)
-      const at=kashidaSite(text)?.index
-      if(at)expect(quranCopyText(text.slice(0,at)+'ـ'+text.slice(at))).toBe(quranCopyText(text))
+    for(const verse of surah.v)for(const [i,word] of verse.w.entries()){
+      const display=mushafSpelling({s,a:verse.n,pos:i+1,t:word.t})
+      if(display===word.t)continue
+      changed.push([s,verse.n,i+1].join(':'))
+      expect(quranCopyText(display)).toBe(quranCopyText(word.t))
     }
   }
+  expect(changed).toEqual(['22:1:8','22:1:9'])
 })

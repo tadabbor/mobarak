@@ -5,7 +5,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Meta, SurahData, SurahMeta, Verse } from '@/lib/quran'
 import { AyahMarker, Bismillah, SujudMark, SurahBand } from './Ornaments'
 import { sujudKind } from '@/lib/sujud'
-import { MIN_WORD_GAP, mushafType } from '@/lib/mushaf-type'
+import { kashidaSite, MIN_WORD_GAP, mushafType } from '@/lib/mushaf-type'
 import { displayWordText } from '@/lib/word-parts'
 import QuranText from './QuranText'
 import SelectableWord from './SelectableWord'
@@ -102,6 +102,21 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
     const frame = frameRef.current
     if (!frame) return
     let live = true
+    // Only the rendered text node gets a joining stroke. Keep the original
+    // word, search coordinates and selection model untouched.
+    const strokes = new Map<Text, number>()
+    function restore() {
+      for (const [node, at] of strokes) {
+        if (node.data[at] === 'ـ') node.deleteData(at, 1)
+      }
+      strokes.clear()
+    }
+    const ctx = document.createElement('canvas').getContext('2d')
+    if (ctx) {
+      ctx.font = '100px Hafs'
+      ctx.direction = 'rtl'
+      ctx.textRendering = 'geometricPrecision'
+    }
     const measure = () => {
       if (!live) return
       const pageLines = [...frame.querySelectorAll<HTMLElement>('.mushaf-line')]
@@ -110,6 +125,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
       if (available <= 0) return
       // Read intrinsic runs at a common size before justifying. Batch writes
       // and reads to avoid one synchronous layout per line.
+      restore()
       const probe = available / 16
       frame.style.fontSize = probe + 'px'
       for (const line of pageLines) {
@@ -119,10 +135,34 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
       }
       const spanWidth = (line: HTMLElement) =>
         line.firstElementChild!.getBoundingClientRect().right - line.lastElementChild!.getBoundingClientRect().left
-      const runs = pageLines.map(line => ({ units: spanWidth(line) / probe, gaps: line.childElementCount - 1 }))
+      const candidates = pageLines.map(line => {
+        if (!ctx || page <= 2 || !document.fonts.check('30px Hafs')) return []
+        return [...line.querySelectorAll('[data-word-part="stem"]')].flatMap(el => {
+          const node = el.firstChild
+          if (!(node instanceof Text)) return []
+          const site = kashidaSite(node.data)
+          if (!site) return []
+          const at = site.index
+          const extended = node.data.slice(0,at) + 'ـ' + node.data.slice(at)
+          const extra = (ctx.measureText(extended).width - ctx.measureText(node.data).width)/100
+          return extra > .12 && extra < .55 ? [{node,at,extra,score:site.score}] : []
+        }).sort((a,b)=>b.score-a.score)
+      })
+      const runs = pageLines.map((line,i) => {
+        const fixed = [...line.querySelectorAll('.ayah-marker')].reduce((sum,m)=>sum+m.getBoundingClientRect().width,0)
+        const last = line.lastElementChild!
+        const ending = !!last.querySelector('.ayah-marker') &&
+          (!line.nextElementSibling || !line.nextElementSibling.matches('.mushaf-line'))
+        return { fixed, ending, units: (spanWidth(line)-fixed)/probe, gaps: line.childElementCount-1,
+          extensions: candidates[i].map(c=>c.extra) }
+      })
       const { base, sizes } = mushafType(available, runs, page <= 2)
       frame.style.fontSize = base + 'px'
       pageLines.forEach((line, i) => {
+        for (const {node,at} of candidates[i].slice(0,sizes[i].count)) {
+          node.insertData(at,'ـ')
+          strokes.set(node,at)
+        }
         line.style.fontSize = sizes[i].size + 'px'
         line.style.columnGap = (sizes[i].short ? .2 : MIN_WORD_GAP) + 'em'
       })
@@ -132,7 +172,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
         if (widths.every(w => w <= available)) break
         widths.forEach((w,i) => {
           if (w <= available) return
-          sizes[i].size *= (available - 1) / w
+          sizes[i].size *= (available - runs[i].fixed - 1) / (w - runs[i].fixed)
           pageLines[i].style.fontSize = sizes[i].size + 'px'
         })
       }
@@ -181,7 +221,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
     observer.observe(frame)
     document.fonts.ready.then(measure)
     document.fonts.addEventListener("loadingdone", measure)
-    return () => { live = false; observer.disconnect(); document.fonts.removeEventListener("loadingdone", measure) }
+    return () => { live = false; restore(); observer.disconnect(); document.fonts.removeEventListener("loadingdone", measure) }
   }, [analysisSelection, comparisonRange, pageData, preview, page])
 
   const n = lineNums.length

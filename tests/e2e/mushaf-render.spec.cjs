@@ -44,13 +44,14 @@ async function assertFit(section,number){
   });
   const frame=el.querySelector('.mushaf-typeset').getBoundingClientRect();
   const bottomGap=frame.bottom-lines.at(-1).getBoundingClientRect().bottom;
+  for(const marker of el.querySelectorAll(".ayah-marker")) if(getComputedStyle(marker).fontSize!=="30px") throw Error("Inconsistent marker size")
   const markers=[...el.querySelectorAll('.mushaf-line .ayah-marker')].map(m=>[+m.closest('.mushaf-line').dataset.line,m.textContent]);
   return {clipped,edges,bottomGap,markers,words:[...el.querySelectorAll('.mushaf-line [data-pos]')].map(w=>[+w.closest('.mushaf-line').dataset.line,+w.dataset.surah,+w.dataset.ayah,+w.dataset.pos])};
  });
  expect(result.clipped,'viewport on page '+number).toEqual([]);
- if(number===48){
+ if([48,331,332].includes(number)){
   expect(Math.max(...result.edges),'ordinary lines align to both margins').toBeLessThan(2);
-  expect(result.bottomGap,'no large blank area below the last line').toBeLessThan(50);
+  if(number===48) expect(result.bottomGap,'no large blank area below the last line').toBeLessThan(50);
  }
  expect(result.markers).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).map(v=>[v.w.at(-1).l,v.n.toLocaleString('ar-EG')])));
  expect(result.words).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).flatMap(v=>v.w.map((w,i)=>[w.l,seg.s,v.n,i+1]))));
@@ -58,7 +59,7 @@ async function assertFit(section,number){
 test('source lines stay inside the reading viewport across rotation',async({page})=>{
  test.setTimeout(120000);
  await page.addInitScript(()=>{localStorage.setItem('mubarak.ui-language.v1','fa');localStorage.setItem('mushaf.showTrans','true')});
- for(const n of [1,2,48,106,596,604]){
+ for(const n of [1,2,48,106,331,332,596,604]){
   await page.goto('/p/'+n);
   const section=page.locator('[data-mushaf-page="'+n+'"]');
   await expect(section.locator('.mushaf-line').first()).toBeVisible();
@@ -123,3 +124,25 @@ for(const theme of ['paper','night']){
   expect(geometry.border).toBe('1px')
  })
 }
+
+test('Hajj joins use available space without growing across resizes', async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('mubarak.ui-language.v1','fa'))
+  await page.goto('/p/332')
+  const section=page.locator('[data-mushaf-page="332"]')
+  const words=section.locator('[data-ayah="1"] [data-word-part="stem"]')
+  await words.first().waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  let original
+  for(const width of [360,963,360]){
+    await page.setViewportSize({width,height:855})
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+    const text=await words.allTextContents()
+    expect(text).toContain('شَـىْءٌ')
+    expect(text).toContain('عَظِـيمٌ')
+    if(width===360){
+      if(original) expect(text).toEqual(original)
+      original=text
+    }
+    await assertFit(section,332)
+  }
+})

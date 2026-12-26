@@ -29,21 +29,22 @@ async function checkMarker(marker, text) {
   return metrics.size
 }
 
-test('Hafs ornaments scale with flow text, tap opens the verse and the UI stays Persian', async ({page}) => {
+test('Hafs ornaments stay fixed when flow text scales, tap opens the verse and the UI stays Persian', async ({page}) => {
   await page.goto('/s/2')
   const verse = n => page.locator('.surah-pull-content [data-verse="'+n+'"] button.ayah-marker')
   const size = await checkMarker(verse(1),'١')
+  expect(size).toBe(30)
   await checkMarker(verse(13),'١٣')
   await checkMarker(verse(286),'٢٨٦')
   const eye = page.locator('.reader-toolbar').getByRole('button',{name:'تنظیمات نمایش',exact:true})
   await eye.click()
   const slider = page.locator('.reader-display-menu input[type=range]')
   await slider.press('Home')
-  expect(await checkMarker(verse(1),'١')).toBeCloseTo(size*.55,1)
+  expect(await checkMarker(verse(1),'١')).toBeCloseTo(size,1)
   await slider.fill('1')
   await page.locator('.reader-display-menu').getByRole('button',{name:'بزرگ‌نمایی',exact:true}).click()
   await page.keyboard.press('Escape')
-  expect(await checkMarker(verse(1),'١')).toBeCloseTo(size*1.15,1)
+  expect(await checkMarker(verse(1),'١')).toBeCloseTo(size,1)
   await expect(verse(13)).toHaveAccessibleName('آیه ۱۳')
   await verse(13).tap()
   await expect(page.locator('#analysis-tab-verse')).toHaveAttribute('aria-selected','true')

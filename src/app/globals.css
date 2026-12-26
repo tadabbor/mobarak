@@ -235,6 +235,8 @@ body {
 /* Measure intrinsic word widths before fitting a whole page. Flex shrinking
    wrappers hides overflowing glyphs from the page's width calculation. */
 .mushaf-line > * { flex-shrink: 0; }
+/* Keep a separately tappable conjunction close to its stem. */
+.mushaf-line [data-word-part="prefix"] { margin-inline-end: -.12em; }
 .mushaf-page-pan {
   position: relative;
   max-width: 100%;
@@ -334,7 +336,7 @@ body {
   margin-inline: .04em;
   padding: 0;
   color: var(--teal);
-  font: normal 1.38em 'Hafs', serif;
+  font: normal 30px 'Hafs', serif;
   line-height: max(24px, 1.05em);
   letter-spacing: normal;
   white-space: nowrap;

@@ -25,11 +25,15 @@ scale remains stored but does not control fixed lines. Both settings and
 the toolbar display the same automatic sizing notice in mushaf mode.
 
 `MushafPage` keeps source lines and measures unshrinkable runs in the DOM,
-including verse markers. `mushaf-type.ts` uses the median fitted size as
-the page reference. Ordinary lines share both margins. When needed, the
-renderer adjusts the font size proportionally to keep spaces close to
-0.11–0.34 em. It does not distort letterforms. The opening spread and
-short endings stay centered. Equal-height rows distribute spare vertical
+subtracting the measured width of fixed verse ornaments before sizing
+the words. The lower third of the fitted sizes sets the reference for the
+page. Where a line has room, the reader measures single joining strokes
+in Hafs and distributes them at eligible Arabic connections before adjusting
+the word spaces (target 0.18 em, bounds 0.12–0.25 em) and finally the type
+size. These are display-only kashidas inferred from the line width, not
+a transcription of a particular printed edition. The source words, search
+coordinates and clipboard formatting stay unchanged. The opening spread
+and short endings stay centered. Equal-height rows distribute spare vertical
 space within the frame. The localized page number sits on the single
 muted bottom border above any translation. The section provides the full
 accessible page name, so the visual number is hidden from screen readers. The fit runs again on width
@@ -95,7 +99,9 @@ Exercise both sides of the breakpoint in `tests/e2e/desktop-workspace.spec.cjs`.
 
 `AyahMarker` shapes a single Arabic-Indic digit run with the bundled Hafs
 font. The notebook editor and image export use the same `ayahMarker`
-descriptor. The minimum hit area is 24 CSS pixels per side. In both readers,
+descriptor. The ornament uses a fixed 30 CSS pixel font size across both
+readers, the preview and the notebook, independent of line fitting and the
+flow slider. The minimum hit area is 24 CSS pixels per side. In both readers,
 activating a number opens the verse tab. The notebook keeps its own selection
 gestures. Folios, translation labels and clipboard references still use the
 interface locale.

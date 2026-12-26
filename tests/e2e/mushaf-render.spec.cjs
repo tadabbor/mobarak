@@ -59,7 +59,7 @@ async function assertFit(section,number){
 test('source lines stay inside the reading viewport across rotation',async({page})=>{
  test.setTimeout(120000);
  await page.addInitScript(()=>{localStorage.setItem('mubarak.ui-language.v1','fa');localStorage.setItem('mushaf.showTrans','true')});
- for(const n of [1,2,48,106,331,332,596,604]){
+ for(const n of [1,2,48,106,331,332,370,596,604]){
   await page.goto('/p/'+n);
   const section=page.locator('[data-mushaf-page="'+n+'"]');
   await expect(section.locator('.mushaf-line').first()).toBeVisible();
@@ -125,24 +125,26 @@ for(const theme of ['paper','night']){
  })
 }
 
-test('Hajj joins use available space without growing across resizes', async({page})=>{
+test('measured joins favor connected endings and never accumulate on resize', async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('mubarak.ui-language.v1','fa'))
-  await page.goto('/p/332')
-  const section=page.locator('[data-mushaf-page="332"]')
-  const words=section.locator('[data-ayah="1"] [data-word-part="stem"]')
+  await page.goto('/p/370')
+  const section=page.locator('[data-mushaf-page="370"]')
+  const words=section.locator('[data-ayah="83"] [data-word-part="stem"]')
   await words.first().waitFor()
   await page.evaluate(()=>document.fonts.ready)
   let original
-  for(const width of [360,963,360]){
+  for(const width of [360,770,360]){
     await page.setViewportSize({width,height:855})
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
     const text=await words.allTextContents()
-    expect(text).toContain('شَـىْءٌ')
-    expect(text).toContain('عَظِيـمٌ')
+    expect(text).toContain('لِـى')
+    expect(text).toContain('أَلْحِقْنِـى')
+    expect(text).toContain('بِٱلصَّـٰلِحِيـنَ')
+    expect(text.join(' ')).not.toContain('ــ')
     if(width===360){
       if(original) expect(text).toEqual(original)
       original=text
     }
-    await assertFit(section,332)
+    await assertFit(section,370)
   }
 })

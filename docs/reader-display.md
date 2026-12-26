@@ -27,10 +27,13 @@ the toolbar display the same automatic sizing notice in mushaf mode.
 `MushafPage` keeps source lines and measures unshrinkable runs in the DOM,
 subtracting the measured width of fixed verse ornaments before sizing
 the words. The lower third of the fitted sizes sets the reference for the
-page. Additional yeh joins come only from the supplied reference at
-Hajj 1, word positions 8 and 9. Other locations retain the source spelling.
-Viewport width never determines where to insert a stroke. The reader fits
-the spaces (target 0.18 em, bounds 0.12–0.25 em) and finally the type size.
+page. The same rule applies across the corpus. Measure one additional Hafs
+joining stroke per eligible word and prefer connected final yeh, noon and
+kaf before other joins after kaf, noon or yeh. Skip strokes that exceed the
+remaining width. Keep opening pages and genuinely short endings natural.
+A stroke lengthens the connection. Hafs does not provide a selectable
+wide final bowl. Recompute from the original spelling on each resize.
+The reader fits spaces (target 0.18 em, bounds 0.12–0.25 em) and type size.
 The source words, search
 coordinates and clipboard formatting stay unchanged. The opening spread
 and short endings stay centered. Equal-height rows distribute spare vertical

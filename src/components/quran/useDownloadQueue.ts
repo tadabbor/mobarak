@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { deleteDownloadedPack } from '@/lib/downloads'
 import { cacheNativeVerse, nativeCommand, nativeRecitationAvailable } from '@/lib/native-recitation'
+import { hasOpening } from '@/lib/recitation'
 import { deleteRecitation, getVerseAudio } from '@/lib/recitation-storage'
 import { readStored, writeStored } from '@/lib/reader-storage'
 import type { LibraryItem } from '@/lib/download-library'
@@ -39,11 +40,12 @@ function remember(id: string, remove: boolean) {
 
 async function transfer(item: LibraryItem, signal: AbortSignal, done: (n: number) => void) {
   if (item.source && item.surah) {
-    for (let a = 1; a <= item.total; a++) {
+    const first = hasOpening(item.surah, item.source) ? 0 : 1
+    for (let a = first; a < first + item.total; a++) {
       signal.throwIfAborted()
       const { blob } = await getVerseAudio(item.surah, a, signal, true, item.source)
       if (nativeRecitationAvailable()) await cacheNativeVerse(blob, { r:item.source.id, s:item.surah, a }, true)
-      done(a)
+      done(a - first + 1)
     }
   } else {
     await downloadOffline([item.id], done, signal)

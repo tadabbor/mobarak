@@ -1,7 +1,6 @@
 # Recitation playback
 
-The reader has a play button and a compact playback row above the reading
-surface. One click starts the current ayah after loading and opens the controls;
+The reader has a translucent play button and a bottom playback row below the word sheet. One click starts the current ayah after loading and opens the controls;
 the toolbar button becomes an animated audio-activity icon while playing. When
 paused with the control row collapsed it becomes Play again; reopening the row
 resumes playback. Collapsing the row itself never changes transport state. The playback row remains the dedicated transport control,
@@ -100,11 +99,45 @@ production server, not the live Vercel deployment or an Android device.
 
 ## Opening basmalah and loading cancellation
 
-Web playback inserts the selected reciter's Fatiha 1 audio before ayah 1 of
-surahs other than 1 and 9. This is a separate opening phase: its completion
-loads the requested ayah without advancing the verse counter or translation.
-The Android media-source factory prepends the same recording inside the first
-ayah's concatenated source, preserving queue indices and the ayah media ID.
+Fatiha starts with its numbered first verse, and Tawbah has no basmalah.
+Parhizgar and Ajami already include the opening in verse one according to
+[Tanzil's bismIncluded list](https://tanzil.net/dist/tanzil.js), as do both
+spoken translations. All other reciters use a chapter-specific opening at
+audio index zero. It has its own cache entry and is pinned on download. It
+does not increment the verse count or trigger a translation. Earlier offline
+downloads can be completed by resuming the download to pin the opening.
+The Android media-source factory keeps the verse's queue identity.
+
+The default recording comes from the same directory as the verses, using
+`SSS000.mp3`. Some catalogues serve a common file or lack separate openings.
+For those sources, `src/lib/opening-recordings.json` indexes inclusive MP3
+byte ranges in MP3Quran's full Hafs chapters. No audio is bundled. The two
+Basfar listings share read 60 where dedicated split openings are unavailable.
+A matching reciter and chapter do not guarantee the same studio take.
+
+To check a range, request the chapter prefix at `base + SSS.mp3` and inspect
+`https://www.mp3quran.net/api/v3/ayat_timing?surah=S&read=R` using the
+entry's read ID. Ranges are keyed by chapter number, with null for unused
+slots. Match the first ayah boundary to the adjacent quiet interval, and
+exclude introductory istiadhah where separately audible. Use ffprobe packet
+positions to align both ends to MP3 frames, excluding ID3 and seek headers.
+Verify the byte response is 206, decodes by itself and ends before verse one.
+Recheck these offsets if the provider replaces its encodings.
+
+The dock shows the reciter throughout the opening. On the web, contiguous
+MP3 splits play through a single decoder. Strip the intermediate ID3v1 tag
+and remove the shared frame only on a byte match. This preserves the decay
+of the final syllable across the split in Minshawi 5 and 83. For verification,
+compare the joined opening and first 4 KiB of verse one with the MP3Quran
+read 112 chapter prefix, excluding metadata. Repeats use the original verse.
+
+`opening-corrections.json` replaces individual incomplete or reused splits.
+For Minshawi 52–57 the original beginning is missing. In 56 and 57 the
+master extends over 4180 and 418 bytes of re-encoded material in verse one.
+Keep these boundaries in sync with recitation-opening.ts. A changed range
+refreshes only the corresponding cached opening on the next online play.
+For Bukhatir 94–99 and 103–114, the split provider reuses a recording and
+read 46 supplies no separate opening. These are not verified unique takes.
 
 During loading, both transport buttons remain actionable and show a pause icon
 inside the loading ring. Pause clears autoplay intent, aborts the pending

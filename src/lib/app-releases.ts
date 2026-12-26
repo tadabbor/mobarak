@@ -3,6 +3,13 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.9.1',date:'2026-12-26',title:'پخش تلاوت و ترجمهٔ گویا',
+  changeKinds:['improvement','improvement','fix'],changes:[
+    'از نوار پایین صفحه، قاری و ترجمهٔ گویا را انتخاب کنید و بازهٔ پخش و تعداد تکرار را تنظیم کنید.',
+    'در فهرست شروع پخش، متن و شمارهٔ آیه‌ها با قلم حفص نمایش داده می‌شوند.',
+    'دانلود آفلاین تلاوت، بسم‌الله همان سوره را هم در نظر می‌گیرد.',
+  ],
+},{
   version:'0.9.0',date:'2026-12-26',title:'مصحف خواناتر، تنظیمات تازه و کتابخانهٔ دانلودها',
   changeKinds:['improvement','improvement','improvement','feature','feature','feature','improvement'],changes:[
     'در حالت آزمایشی مصحف، سطرها با حفظ ترتیب واژه‌ها و صفحه‌بندی عثمان‌طه در عرض صفحه جا می‌گیرند. با چرخاندن گوشی، اندازهٔ خط دوباره تنظیم می‌شود. ترجمه را زیر هر صفحه بخوانید.',

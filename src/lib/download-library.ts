@@ -1,7 +1,7 @@
 import { currentLanguage, languageName } from './i18n'
 import { getResource, normalizeResourceText, RESOURCES } from './resources'
 import { EXTRA_TRANSLATIONS, TRANSLATION_IDS } from './translations'
-import { AUDIO_SOURCES, AUDIO_TRANSLATIONS, type Reciter } from './recitation'
+import { hasOpening, AUDIO_SOURCES, AUDIO_TRANSLATIONS, type Reciter } from './recitation'
 import type { Meta } from './quran'
 import type { DownloadedPack, Manifest } from './downloads'
 import type { DownloadedRecitation } from './recitation-storage'
@@ -38,9 +38,10 @@ export function libraryItems(meta: Pick<Meta,'surahs'>, manifest: Manifest, pack
     for (const s of meta.surahs) {
       const id = source.id + ':' + s.n
       const saved = recorded.get(id)
+      const opening=hasOpening(s.n,source)
       add({ id, source, surah: s.n, title: source.name, category: spoken ? 'spoken' : 'audio',
         language: spoken?.language ?? 'ar', search: [s.ar,s.fa,spoken?.narrator,resource?.creator,resource?.title,resource?.keywords?.join(' ')].join(' '),
-        total: s.vc, count: saved?.count ?? 0, bytes: saved?.bytes ?? 0 })
+        total: s.vc + Number(opening), count: (saved?.count ?? 0) + Number(opening && !!saved?.opening), bytes: saved?.bytes ?? 0 })
       recorded.delete(id)
     }
   }

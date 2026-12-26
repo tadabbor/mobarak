@@ -66,9 +66,20 @@ public final class QuranCarService extends MediaLibraryService {
         if(!url.startsWith(base))continue;
         String file=url.substring(base.length());if(!file.matches("[0-9]{6}\\.mp3"))continue;
         int surah=Integer.parseInt(file.substring(0,3)),ayah=Integer.parseInt(file.substring(3,6));
-        JSONObject s=surahs.optJSONObject(surah-1);if(s==null||ayah<1||ayah>s.optInt("vc"))continue;
+        JSONObject s=surahs.optJSONObject(surah-1);if(s==null||ayah>s.optInt("vc"))continue;
+        if(ayah==0&&(i>=reciters.length()||!QuranVerseMediaSourceFactory.separateOpening(r.optString("id"),surah)))continue;
         java.io.File cached=QuranAudioBridge.audioFile(this,r.optString("id"),surah,ayah);
         if(cached.isFile()&&cached.length()>0){cached.setLastModified(System.currentTimeMillis());return spec.withUri(android.net.Uri.fromFile(cached));}
+        JSONObject opening=ayah==0?r.optJSONObject("opening"):null;
+        if(opening!=null){
+          JSONArray range=opening.optJSONArray("ranges").optJSONArray(surah);
+          if(range==null)return spec;
+          long start=range.optLong(0),remaining=range.optLong(1)-start+1-spec.position;
+          if(remaining<=0)throw new java.io.IOException("Opening range exceeded");
+          long length=spec.length==C.LENGTH_UNSET?remaining:Math.min(spec.length,remaining);
+          return spec.buildUpon().setUri(opening.optString("base")+file.substring(0,3)+".mp3")
+            .setPosition(start+spec.position).setLength(length).build();
+        }
       }
       return spec;
     });
@@ -361,7 +372,7 @@ public final class QuranCarService extends MediaLibraryService {
   private boolean downloaded(String r,int n,int count) {
     java.io.File first=QuranAudioBridge.audioFile(this,r,n,1);
     if(!new java.io.File(first.getParentFile(),String.format(Locale.ROOT,"%03d.pin",n)).isFile())return false;
-    for(int a=1;a<=count;a++){java.io.File f=QuranAudioBridge.audioFile(this,r,n,a);if(!f.isFile()||f.length()==0)return false;}
+    for(int a=!r.equals(translationAudioId)&&QuranVerseMediaSourceFactory.separateOpening(r,n)?0:1;a<=count;a++){java.io.File f=QuranAudioBridge.audioFile(this,r,n,a);if(!f.isFile()||f.length()==0)return false;}
     if(!translationAudioId.isEmpty()&&!r.equals(translationAudioId))return downloaded(translationAudioId,n,count);
     return true;
   }

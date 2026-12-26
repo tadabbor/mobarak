@@ -1,23 +1,42 @@
 'use client'
-import {t,uiDirection} from '@/lib/i18n'
-
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pause, Play, SkipBack, SkipForward, SlidersHorizontal, X, Download, Check, LoaderCircle, Trash2 } from 'lucide-react'
-import CarStudyControls from './CarStudyControls'
-import ResourcePicker from './ResourcePicker'
-import {NativeRecitationAudio,nativeRecitationAvailable,cacheNativeVerse,nativeCommand,subscribeNativePlaybackState,type CarOptions} from '@/lib/native-recitation'
+import { t } from '@/lib/i18n'
+import { useCallback, useEffect, useLayoutEffect, useEffectEvent, useRef, useState } from 'react'
+import RecitationBar, { type VoiceControls } from './RecitationBar'
+import RecitationSettings from './RecitationSettings'
+import { NativeRecitationAudio, nativeRecitationAvailable, nativeCommand, subscribeNativePlaybackState, type CarOptions } from '@/lib/native-recitation'
 import { useRecitationMediaSession } from './useRecitationMediaSession'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import type { SurahMeta } from '@/lib/quran'
-import { toFa } from '@/lib/quran'
-import { RECITER, RECITERS, AUDIO_TRANSLATIONS, nextRecitation, needsOpeningBasmalah, type PlaybackPosition } from '@/lib/recitation'
-import { audioDownloadStatus, cleanAudioCache, deleteRecitation, downloadRecitation, getVerseAudio } from '@/lib/recitation-storage'
+import { Dialog } from '@/components/ui/dialog'
+import { toFa, type SurahMeta } from '@/lib/quran'
+import {
+  RECITER, RECITERS, AUDIO_TRANSLATIONS, PLAYBACK_SPEEDS, REPEAT_OPTIONS,
+  nextRecitation, needsOpeningBasmalah, hasOpening, type PlaybackPosition, type PracticeRange,
+} from '@/lib/recitation'
+import { nextPractice } from '@/lib/practice-range'
+import { getOpeningAudio } from '@/lib/recitation-opening'
+import { cleanAudioCache, getVerseAudio } from '@/lib/recitation-storage'
 
-export type RecitationTransportStatus='idle'|'loading'|'playing'|'paused'|'error'
-interface Props { onNativeActive?:(s:number,a:number)=>void;playRequest?:number;onStatusChange?:(status:RecitationTransportStatus)=>void;controlsVisible?: boolean; open: boolean; surah: SurahMeta; startAyah: number; onClose: () => void; onFollow: (s: number, a: number) => void; selectedAyah?: number | null; onPlaying: (s: number,a: number) => void; onNextSurah: (s:number,a?:number) => void; previousSurahVerses?: number }
+export type RecitationTransportStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error'
+interface Props {
+  open: boolean
+  controlsVisible: boolean
+  surah: SurahMeta
+  startAyah: number
+  selectedAyah?: number | null
+  previousSurahVerses?: number
+  onOpen: () => void
+  onCollapse: () => void
+  onClose: () => void
+  onNativeActive?: (s: number, a: number) => void
+  onFollow: (s: number, a: number) => void
+  onPlaying: (s: number, a: number) => void
+  onNextSurah: (s: number, a?: number) => void
+}
 const initial = (ayah: number): PlaybackPosition => ({ ayah, verseRound: 1, surahRound: 1 })
-const repeatOptions = [1,2,3,5,10,0]
-export default function RecitationPlayer({ onNativeActive,playRequest=0,pauseRequest=0,onStatusChange,controlsVisible=true, open, surah, startAyah, onClose, onFollow, selectedAyah, onPlaying, onNextSurah, previousSurahVerses }: Props & {pauseRequest?:number}) {
+
+export default function RecitationPlayer({
+  onNativeActive, controlsVisible, open, surah, startAyah, onOpen, onCollapse, onClose, onFollow,
+  selectedAyah, onPlaying, onNextSurah, previousSurahVerses,
+}: Props) {
   const audio = useRef<HTMLAudioElement|null>(null)
   const nativeAudio=useRef<NativeRecitationAudio|null>(null)
   const nativeOptions=useRef<CarOptions|null>(null)
@@ -28,66 +47,75 @@ export default function RecitationPlayer({ onNativeActive,playRequest=0,pauseReq
     if(element&&nativeRecitationAvailable())nativeAudio.current=new NativeRecitationAudio(element,(p,state)=>nativePositionCallback.current(p,state))
     audio.current=nativeAudio.current?(nativeAudio.current as unknown as HTMLAudioElement):element
   },[])
-  const [reciterId,setReciterId]=useState<string>(RECITER.id)
-  const [translationId,setTranslationId]=useState(''),[translationPhase,setTranslationPhase]=useState(false)
+  const [saved] = useState(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem('quran-recitation-settings') || '{}')
+      return {
+        reciter: RECITERS.find(item=>item.id===value.reciter)?.id,
+        translation: nativeRecitationAvailable() ? '' : AUDIO_TRANSLATIONS.find(item=>item.id===value.translationAudio)?.id,
+        verse: REPEAT_OPTIONS.find(n=>n===value.verseRepeats),
+        surah: REPEAT_OPTIONS.find(n=>n===value.surahRepeats),
+        speed: PLAYBACK_SPEEDS.find(n=>n===value.speed),
+        follow: value.follow !== false,
+        background: value.background !== false,
+      }
+    } catch { return null }
+  })
+  const [reciterId,setReciterId]=useState(saved?.reciter ?? RECITER.id)
+  const [translationId,setTranslationId]=useState(saved?.translation ?? '')
+  const [translationPhase,setTranslationPhase]=useState(false)
   const translation=AUDIO_TRANSLATIONS.find(item=>item.id===translationId)
   const reciter=RECITERS.find(item=>item.id===reciterId)??RECITER
-  const activeAudio=useRef({s:surah.n,id:reciter.id});activeAudio.current={s:surah.n,id:reciter.id}
+  // Queuing a translation during Arabic must not replace the current media.
+  const recording = translationPhase && translation ? translation : reciter
+  const [practice, setPractice] = useState<PracticeRange | null>(null)
+  const [countdown, setCountdown] = useState(0)
+  const [gapPaused, setGapPaused] = useState(false)
   const [position, setPosition] = useState(() => initial(startAyah))
   const [positionSurah, setPositionSurah] = useState(surah.n)
   const pendingSurah = useRef<number | null>(null)
   const pendingAutoplay = useRef(true)
+  const pendingRound = useRef(1)
   const pendingAyah = useRef(1)
   const [settings, setSettings] = useState(false)
-  const [verseRepeats, setVerseRepeats] = useState(1)
-  const [surahRepeats, setSurahRepeats] = useState(1)
-  const [speed, setSpeed] = useState(1)
-  const [follow, setFollow] = useState(true)
-  const [background, setBackground] = useState(true)
+  const [verseRepeats, setVerseRepeats] = useState(saved?.verse ?? 1)
+  const [surahRepeats, setSurahRepeats] = useState(saved?.surah ?? 1)
+  const [speed, setSpeed] = useState(saved?.speed ?? 1)
+  const currentSpeed = useRef(speed)
+  const [follow, setFollow] = useState(saved?.follow ?? true)
+  const [background, setBackground] = useState(saved?.background ?? true)
   const [playing, setPlaying] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loadPaused,setLoadPaused]=useState(false)
-  const [openingBasmalah,setOpeningBasmalah]=useState(false)
+  const [atOpening,setAtOpening]=useState(false)
+  const openingBasmalah = atOpening && hasOpening(surah.n,reciter)
+  const includesVerse=useRef(false)
   const pendingAudio=useRef<AbortController|null>(null)
-  const lastPauseRequest=useRef(pauseRequest)
-  const transportStatus:RecitationTransportStatus=!open?'idle':error?'error':loadPaused?'paused':!ready?'loading':playing?'playing':'paused'
-  useEffect(()=>{onStatusChange?.(transportStatus)},[transportStatus,onStatusChange])
-  const lastPlayRequest=useRef(playRequest)
-  const [downloaded, setDownloaded] = useState(false)
-  const [savedParts, setSavedParts] = useState(0)
-  const [savedBytes, setSavedBytes] = useState(0)
-  const [progress, setProgress] = useState<number | null>(null)
-  const download = useRef<AbortController | null>(null)
+  const transportStatus: RecitationTransportStatus = !open ? 'idle' : error ? 'error'
+    : loadPaused || (countdown && gapPaused) ? 'paused' : !ready ? 'loading' : playing || countdown ? 'playing' : 'paused'
   const intent = useRef(false)
   const wasOpen = useRef(false)
   const source = useRef('')
   const current = useRef({ position, verseRepeats, surahRepeats, total: surah.vc, follow, onFollow, onPlaying, onNextSurah, surah: surah.n })
-  current.current = { position, verseRepeats, surahRepeats, total: surah.vc, follow, onFollow, onPlaying, onNextSurah, surah: surah.n }
-  nativePositionCallback.current=(p,state)=>{
-    setReciterId(p.r);setSpeed(state.speed)
-    if(p.s===current.current.surah){setPosition(old=>old.ayah===p.a?old:initial(p.a));setPositionSurah(p.s)}
-    else current.current.onNextSurah(p.s,p.a)
-    if(state.playing){current.current.onPlaying(p.s,p.a);if(current.current.follow)current.current.onFollow(p.s,p.a)}
-    if(state.playing&&!open)onNativeActive?.(p.s,p.a)
-  }
-  const start = useRef(startAyah); start.current = startAyah
+  const start = useRef(startAyah)
+  useLayoutEffect(() => {
+    start.current = startAyah
+    currentSpeed.current = speed
+    current.current = { position, verseRepeats, surahRepeats, total: surah.vc, follow, onFollow, onPlaying, onNextSurah, surah: surah.n }
+    nativePositionCallback.current=(p,state)=>{
+      setReciterId(p.r);setSpeed(state.speed)
+      if(p.s===current.current.surah){setPosition(old=>old.ayah===p.a?old:initial(p.a));setPositionSurah(p.s)}
+      else current.current.onNextSurah(p.s,p.a)
+      if(state.playing){current.current.onPlaying(p.s,p.a);if(current.current.follow)current.current.onFollow(p.s,p.a)}
+      if(state.playing&&!open)onNativeActive?.(p.s,p.a)
+    }
+  })
   const [retry, setRetry] = useState(0)
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('quran-recitation-settings') || '{}')
-      if (repeatOptions.includes(saved.verseRepeats)) setVerseRepeats(saved.verseRepeats)
-      if (repeatOptions.includes(saved.surahRepeats)) setSurahRepeats(saved.surahRepeats)
-      if ([0.75,1,1.25,1.5,2].includes(saved.speed)) setSpeed(saved.speed)
-      if (typeof saved.follow === 'boolean') setFollow(saved.follow)
-      if (typeof saved.background === 'boolean') setBackground(saved.background)
-      if(RECITERS.some(item=>item.id===saved.reciter))setReciterId(saved.reciter)
-      if(!nativeRecitationAvailable()&&AUDIO_TRANSLATIONS.some(item=>item.id===saved.translationAudio))setTranslationId(saved.translationAudio)
-    } catch {}
     void cleanAudioCache().catch(() => {})
-    return () => download.current?.abort()
   }, [])
   const saveSetting = (key: string, value: number | boolean | string) => {
     try { const saved = JSON.parse(localStorage.getItem('quran-recitation-settings') || '{}'); localStorage.setItem('quran-recitation-settings', JSON.stringify({ ...saved, [key]: value })) } catch {}
@@ -108,19 +136,14 @@ export default function RecitationPlayer({ onNativeActive,playRequest=0,pauseReq
     }
     if(open)nativeAudio.current?.expect({r:reciter.id,s:surah.n,a:continuing?pendingAyah.current:Math.max(1,Math.min(surah.vc,start.current))})
     intent.current=(starting || continuing && pendingAutoplay.current) && (background || !document.hidden);pendingSurah.current=null;if(!nativeAudio.current||!open)audio.current?.pause();setPlaying(false); setSettings(false); setError(''); setNotice('')
-    setPosition(initial(continuing?pendingAyah.current:Math.max(1, Math.min(surah.vc, start.current))))
+    setPosition(continuing ? {...initial(pendingAyah.current),surahRound:pendingRound.current} : initial(Math.max(1,Math.min(surah.vc,start.current))))
+    pendingRound.current=1
     setPositionSurah(surah.n);setTranslationPhase(false)
     setLoadPaused(false)
-    setOpeningBasmalah(needsOpeningBasmalah(surah.n,continuing?pendingAyah.current:start.current))
-    download.current?.abort(); download.current = null; setProgress(null); setDownloaded(false); setSavedParts(0); setSavedBytes(0)
+    setAtOpening(needsOpeningBasmalah(surah.n,continuing?pendingAyah.current:start.current))
+    if (!continuing) setPractice(null)
+    setCountdown(0)
   }, [open, surah.n, surah.vc])
-  useEffect(()=>{
-    download.current?.abort();download.current=null;setProgress(null);setDownloaded(false);setSavedParts(0);setSavedBytes(0);setNotice('')
-    if(!open)return
-    let live=true
-    audioDownloadStatus(surah.n,surah.vc,reciter).then(value=>{if(live){setDownloaded(value.complete);setSavedParts(value.count);setSavedBytes(value.bytes)}}).catch(()=>{})
-    return()=>{live=false;download.current?.abort()}
-  },[open,surah.n,surah.vc,reciter.id])
 
   useEffect(() => {
     const element = audio.current
@@ -141,8 +164,12 @@ export default function RecitationPlayer({ onNativeActive,playRequest=0,pauseReq
     }
     setReady(false); setError(''); element.pause(); setPlaying(false)
     let objectUrl = ''
-    getVerseAudio(openingBasmalah?1:surah.n,openingBasmalah?1:position.ayah,controller.signal,false,translationPhase&&translation?translation:reciter).then(result => {
+    const media = openingBasmalah
+      ? getOpeningAudio(surah.n,controller.signal,reciter)
+      : getVerseAudio(surah.n,position.ayah,controller.signal,false,recording)
+    media.then(result => {
       if (controller.signal.aborted) return
+      includesVerse.current = 'includesVerse' in result && result.includesVerse === true
       objectUrl = URL.createObjectURL(result.blob); source.current = objectUrl
       element.src = objectUrl; element.playbackRate = currentSpeed.current; setReady(true)
       if (!result.saved) setNotice(t("ui.dfc48e5fbf"))
@@ -151,99 +178,166 @@ export default function RecitationPlayer({ onNativeActive,playRequest=0,pauseReq
       if (!controller.signal.aborted) { intent.current = false; setError(t("ui.823d089129")) }
     })
     return () => { controller.abort(); element.pause(); element.removeAttribute('src'); element.load(); if (objectUrl) URL.revokeObjectURL(objectUrl); source.current = '' }
-  }, [open, surah.n, positionSurah, position.ayah, retry,reciter.id,translationId,translationPhase,openingBasmalah,loadPaused])
-  const currentSpeed = useRef(speed); currentSpeed.current = speed
+  }, [open, surah.n, positionSurah, position.ayah, retry,reciter.id,recording,openingBasmalah,loadPaused])
   // Same verse repeats do not reload or download its audio.
   useEffect(()=>{const o=nativeOptions.current;if(o&&(o.verse!==verseRepeats||o.surah!==surahRepeats))nativeAudio.current?.configure(verseRepeats,surahRepeats)},[verseRepeats,surahRepeats])
-  const ended = () => {
-    if(nativeAudio.current)return
-    if(openingBasmalah){setOpeningBasmalah(false);return}
-    if(!background && document.hidden){intent.current=false;setPlaying(false);return}
-    if(translation&&!translationPhase){setTranslationPhase(true);return}
-    if(translationPhase)setTranslationPhase(false)
-    const c = current.current
-    const next = nextRecitation(c.position,c.total,c.verseRepeats,c.surahRepeats)
-    if (!next) {
-      if(c.surah<114){pendingAyah.current=1;pendingAutoplay.current=true;pendingSurah.current=c.surah+1;intent.current=true;setReady(false);c.onNextSurah(c.surah+1)}
-      else {intent.current=false;setPlaying(false)}
-      return
-    }
+  const travel = (s:number,a:number,round=1) => {
+    pendingSurah.current=s
+    pendingAyah.current=a
+    pendingRound.current=round
+    pendingAutoplay.current=intent.current
+    setReady(false)
+    onNextSurah(s,a)
+  }
+  const advance = (next: PlaybackPosition & {s?:number}) => {
+    if(next.s && next.s!==surah.n) return travel(next.s,next.ayah,next.surahRound)
+    const opening = next.surahRound !== position.surahRound && needsOpeningBasmalah(surah.n, next.ayah)
+    setTranslationPhase(false)
+    setAtOpening(opening)
     setPosition(next)
-    if(next.surahRound!==c.position.surahRound)setOpeningBasmalah(needsOpeningBasmalah(c.surah,next.ayah))
-    if (!translation&&next.ayah === c.position.ayah && audio.current) {
+    if (openingBasmalah && opening && next.ayah===position.ayah) setRetry(value=>value+1)
+    if (!openingBasmalah && !translationPhase && !(opening && hasOpening(surah.n,reciter)) && next.ayah === position.ayah && audio.current) {
       audio.current.currentTime = 0
-      void audio.current.play().catch(() => { intent.current = false; setError(t("ui.4a08c7828a")) })
+      if (intent.current) void audio.current.play().catch(() => { intent.current = false; setError(t("ui.4a08c7828a")) })
     }
   }
+  const nextPosition = () => practice ? nextPractice(surah.n,position,practice)
+    : nextRecitation(position,surah.vc,verseRepeats,surahRepeats)
+  const finishGap = useEffectEvent(() => {
+    const next = nextPosition()
+    if (next && intent.current && open && practice) advance(next)
+  })
+  useEffect(() => {
+    if (!countdown || gapPaused) return
+    const timer = window.setTimeout(() => {
+      setCountdown(countdown - 1)
+      if (countdown === 1) finishGap()
+    }, 1000)
+    return () => window.clearTimeout(timer)
+  }, [countdown, gapPaused])
+  const ended = () => {
+    if (nativeAudio.current) return
+    if (openingBasmalah && !includesVerse.current) { setAtOpening(false); return }
+    if (!background && document.hidden) { intent.current = false; setPlaying(false); return }
+    if (translation && !translationPhase) { setAtOpening(false); setTranslationPhase(true); return }
+    const next = nextPosition()
+    if (next) {
+      if (practice?.pause && intent.current) { setGapPaused(false); setCountdown(practice.pause); return }
+      advance(next)
+    } else if (practice) {
+      // A finished lesson waits at its first verse, never spilling into the next surah.
+      intent.current = false
+      audio.current?.pause()
+      setPlaying(false)
+      if(practice.fromS!==surah.n) travel(practice.fromS,practice.from)
+      else { move(practice.from); setPosition(initial(practice.from)) }
+    } else if (surah.n < 114) {
+      pendingAyah.current = 1
+      pendingAutoplay.current = true
+      pendingSurah.current = surah.n + 1
+      intent.current = true
+      setReady(false)
+      onNextSurah(surah.n + 1)
+    } else { intent.current = false; setPlaying(false) }
+  }
   const toggle = () => {
-    if(loadPaused){intent.current=true;setLoadPaused(false);setError('');setRetry(v=>v+1);return}
+    if (countdown) { if (gapPaused) resume(); else pause(); return }
+    if(loadPaused || error){intent.current=true;setLoadPaused(false);setError('');setRetry(v=>v+1);return}
     if(!ready){intent.current=false;pendingAudio.current?.abort();audio.current?.pause();setPlaying(false);setLoadPaused(true);return}
     const element = audio.current
     if (!element || !ready) return
     if (!element.paused) { intent.current = false; element.pause(); return }
     intent.current = true; setError('')
-    const target=selectedAyah && selectedAyah>=1 && selectedAyah<=surah.vc?selectedAyah:position.ayah
+    const target=!practice && selectedAyah && selectedAyah>=1 && selectedAyah<=surah.vc?selectedAyah:position.ayah
     onPlaying(surah.n,target)
-    if(target!==position.ayah){setPosition(initial(target));return}
+    if (target !== position.ayah) { move(target); return }
     if (element.ended) { element.currentTime = 0; setPosition(initial(position.ayah)) }
     void element.play().catch(() => { intent.current = false; setError(t("ui.e3832a276d")) })
   }
   const move = (a: number) => {
     if (a < 1 || a > surah.vc) return
-    setOpeningBasmalah(needsOpeningBasmalah(surah.n,a))
-    setTranslationPhase(false);setPosition(initial(a));onPlaying(surah.n,a)
+    setCountdown(0)
+    if (practice && ((surah.n===practice.fromS && a < practice.from) || (surah.n===practice.toS && a > practice.to))) setPractice(null)
+    setAtOpening(needsOpeningBasmalah(surah.n,a))
+    setTranslationPhase(false);setPosition({...initial(a),surahRound:practice ? position.surahRound : 1});onPlaying(surah.n,a)
     if (follow) onFollow(surah.n,a)
     if (a === position.ayah && audio.current) audio.current.currentTime = 0
   }
-  const pause = () => { intent.current=false;audio.current?.pause() }
+  const pause = () => {
+    intent.current = false
+    audio.current?.pause()
+    if (countdown) setGapPaused(true)
+    setPlaying(false)
+  }
   const resume = () => {
     if(!background && document.hidden)return
+    if (countdown) { intent.current=true; setGapPaused(false); return }
     intent.current=true;setError('')
     if(audio.current?.ended){audio.current.currentTime=0;setPosition(initial(position.ayah))}
     if(ready && audio.current)void audio.current.play().catch(()=>{intent.current=false;setError(t("ui.4a08c7828a"))})
   }
   const skipNext = () => {
+    if (practice && surah.n===practice.toS && position.ayah >= practice.to) return
     if(position.ayah<surah.vc)move(position.ayah+1)
-    else if(surah.n<114){pendingAyah.current=1;pendingAutoplay.current=intent.current;pendingSurah.current=surah.n+1;setReady(false);onNextSurah(surah.n+1)}
+    else if(surah.n<114)travel(surah.n+1,1,position.surahRound)
   }
   const skipPrevious = () => {
+    if (practice && surah.n===practice.fromS && position.ayah <= practice.from) return
     if(position.ayah>1)move(position.ayah-1)
-    else if(surah.n>1 && previousSurahVerses){pendingAyah.current=previousSurahVerses;pendingAutoplay.current=intent.current;pendingSurah.current=surah.n-1;setReady(false);onNextSurah(surah.n-1,previousSurahVerses)}
+    else if(surah.n>1 && previousSurahVerses)travel(surah.n-1,previousSurahVerses,position.surahRound)
   }
   useEffect(()=>{
-    const visibility=()=>{if(!background && document.hidden){intent.current=false;audio.current?.pause()}}
+    const visibility=()=>{if(!background && document.hidden)pause()}
     document.addEventListener('visibilitychange',visibility);visibility()
     return()=>document.removeEventListener('visibilitychange',visibility)
   },[background])
-  useEffect(()=>{
-    if(lastPauseRequest.current===pauseRequest)return
-    lastPauseRequest.current=pauseRequest
-    intent.current=false;pendingAudio.current?.abort();audio.current?.pause();setPlaying(false);setLoadPaused(true)
-  },[pauseRequest])
-  useEffect(()=>{
-    if(lastPlayRequest.current===playRequest)return
-    lastPlayRequest.current=playRequest
-    if(!open)return
-    if(loadPaused||!ready||error){intent.current=true;setLoadPaused(false);setError('');setRetry(value=>value+1)}
-    else if(audio.current?.paused)toggle()
-  },[playRequest,open,ready,error,loadPaused])
-  useRecitationMediaSession({audio,active:open,playing,title:t("ui.cb282cb444",{p0:(surah.fa),p1:(toFa(position.ayah))}),artist:reciter.name,
-    surah:surah.n,onPlay:resume,onPause:pause,onNext:skipNext,onPrevious:skipPrevious,onStop:()=>{pause();onClose()}})
-  const startDownload = async () => {
-    const controller = new AbortController(); download.current = controller; setProgress(0); setError('')
-    try {
-      await downloadRecitation(surah.n,surah.vc,controller.signal,setProgress,reciter)
-      if(nativeAudio.current&&!controller.signal.aborted){
-        for(let a=1;a<=surah.vc;a++){
-          if(controller.signal.aborted)break
-          const cached=await getVerseAudio(surah.n,a,controller.signal,false,reciter)
-          await cacheNativeVerse(cached.blob,{r:reciter.id,s:surah.n,a},true)
-        }
-      }
-      if (!controller.signal.aborted) { setDownloaded(true); setNotice(t("ui.f77fdf433a")) }
-    } catch { if (!controller.signal.aborted) setError(t("ui.3d82b884ee")) }
-    finally { if (download.current === controller) { download.current = null; setProgress(null); void audioDownloadStatus(surah.n,surah.vc,reciter).then(value=>{if(activeAudio.current.s!==surah.n||activeAudio.current.id!==reciter.id)return;setDownloaded(value.complete);setSavedParts(value.count);setSavedBytes(value.bytes)}).catch(()=>{}) } }
+  useRecitationMediaSession({
+    audio, active:open, playing: playing || (!!countdown && !gapPaused),
+    title:t('ui.cb282cb444', {p0:surah.fa, p1:toFa(position.ayah)}), artist:recording.name,
+    surah:surah.n, onPlay:resume, onPause:pause, onNext:skipNext, onPrevious:skipPrevious, onStop:() => { pause(); onClose() },
+  })
+
+  const voices: VoiceControls = {
+    reciter, translation, speed,
+    onReciter: id => {
+      if (id === reciter.id) return
+      setCountdown(0)
+      setTranslationPhase(false)
+      setAtOpening(needsOpeningBasmalah(surah.n,position.ayah))
+      setReciterId(id)
+      saveSetting('reciter', id)
+    },
+    onTranslation: id => {
+      if (translationId === id) return
+      if (!id) setTranslationPhase(false)
+      setTranslationId(id)
+      saveSetting('translationAudio', id)
+      if (nativeAudio.current) void nativeCommand({op:'carOption', key:'translation', value:id || 'off'})
+        .catch(() => setNotice(t('auto.actionFailed')))
+    },
+    onSpeed: value => { setSpeed(value); saveSetting('speed', value) },
   }
+  const changePractice = (next: PracticeRange | null) => {
+    if (next) {
+      intent.current = true
+      setLoadPaused(false)
+      setError('')
+      if(next.fromS!==surah.n) { setPractice(next); travel(next.fromS,next.from); return }
+      move(next.from)
+      setPosition(initial(next.from))
+      // Restart even when the practice starts on the currently paused verse.
+      setRetry(value => value + 1)
+    }
+    if (!next) { setCountdown(0); setPosition(initial(position.ayah)) }
+    setPractice(next)
+  }
+  const changeRepeat = (kind: 'verseRepeats' | 'surahRepeats', value: number) => {
+    if (kind === 'verseRepeats') setVerseRepeats(value)
+    else setSurahRepeats(value)
+    saveSetting(kind, value)
+  }
+  const repeat = practice ? (practice.fromS===practice.toS ? toFa(practice.from) + '–' + toFa(practice.to) : t('auto.setting_range'))
+    : verseRepeats !== 1 ? toFa(verseRepeats || '∞') : surahRepeats !== 1 ? toFa(surahRepeats || '∞') : ''
   return <>
     <audio ref={attachAudio} preload="none" onCanPlay={()=>setReady(true)} onLoadStart={()=>setReady(false)} onRateChange={()=>{if(nativeAudio.current)setSpeed(nativeAudio.current.playbackRate)}} onEnded={ended} onPlay={() => {
       if(!background && document.hidden){intent.current=false;audio.current?.pause();return}
@@ -252,43 +346,21 @@ export default function RecitationPlayer({ onNativeActive,playRequest=0,pauseReq
       const c=current.current;c.onPlaying(c.surah,c.position.ayah);if(c.follow)c.onFollow(c.surah,c.position.ayah)
     }} onPause={() => {setPlaying(false);if(nativeAudio.current&&!nativeAudio.current.state.playWhenReady)intent.current=false}} onError={() => { if(source.current) { intent.current=false;setPlaying(false);setError(t("ui.69833552b5")) } }} />
 
-    {open && controlsVisible && <div className="recitation-bar" role="region" aria-label={t("ui.1f7cc9473a")}>
-      <button type="button" className="recitation-location" onClick={() => onFollow(surah.n,position.ayah)} title={t("ui.edcffc5849")}>{surah.fa}{' '}{t("ui.f922b82cb1")}{' '}{toFa(position.ayah)}<small>{reciter.name}</small></button>
-      <div className="recitation-controls" dir="ltr">
-        <button type="button" className="icon-btn sm" aria-label={t("ui.a8ca409b79")} disabled={position.ayah<=1 && surah.n===1} onClick={skipPrevious}><SkipBack size={17} /></button>
-        <button type="button" className="icon-btn sm recitation-play" aria-label={playing||!ready&&!loadPaused?t("ui.fe2e1906b8"):t("ui.1f7cc9473a")} onClick={toggle}>{!ready&&!error&&!loadPaused?<span className="relative inline-flex items-center justify-center"><LoaderCircle size={24} className="animate-spin" /><Pause size={10} className="absolute" fill="currentColor" /></span>:playing?<Pause size={19}/>:<Play size={19}/>}</button>
-        <button type="button" className="icon-btn sm" aria-label={t("ui.add1e314a2")} disabled={position.ayah>=surah.vc && surah.n===114} onClick={skipNext}><SkipForward size={17}/></button>
-      </div>
-      <button type="button" className="icon-btn sm" aria-label={t("ui.d2ac810b00")} onClick={() => setSettings(true)}><SlidersHorizontal size={18}/></button>
-      <button type="button" className="icon-btn sm" aria-label={t("ui.2c65036980")} onClick={() => { intent.current=false;audio.current?.pause();onClose() }}><X size={18}/></button>
-      {error && <div className="recitation-error" role="status">{error} <button type="button" onClick={() => { intent.current=false;setRetry(v=>v+1) }}>{t("ui.be9b8b4f2b")}</button></div>}
-    </div>}
-    <Dialog open={open&&settings} onOpenChange={setSettings}><DialogContent className="recitation-settings" dir={uiDirection()}>
-      <DialogHeader><DialogTitle>{t("ui.2ea8f68e72")}{' '}{surah.fa}</DialogTitle><DialogDescription>{reciter.name}{' '}{t("ui.328fa816d6")}</DialogDescription></DialogHeader>
-      <div><span className="text-xs">{t("ui.48288575ed")}</span><ResourcePicker label={t("ui.48288575ed")} ids={RECITERS.map(item=>`reciter:${item.id}`)} value={`reciter:${reciter.id}`} onChange={id=>{const value=id.replace(/^reciter:/,'');setTranslationPhase(false);setReciterId(value);saveSetting('reciter',value)}}/></div>
-      <label>{t('auto.setting_translation')}<select aria-label={t('auto.setting_translation')} value={translationId||'off'} onChange={e=>{
-        const id=e.target.value==='off'?'':e.target.value;setTranslationPhase(false);setTranslationId(id);saveSetting('translationAudio',id)
-        if(nativeAudio.current)void nativeCommand({op:'carOption',key:'translation',value:id||'off'}).catch(()=>setError(t('auto.actionFailed')))
-      }}><option value="off">{t('auto.off')}</option>{AUDIO_TRANSLATIONS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      {!nativeRecitationAvailable()&&translation&&<div><p className="text-xs leading-6">{t('auto.translationHint')}</p><button type="button" className="chip" disabled={progress!==null} onClick={()=>void(async()=>{
-        const controller=new AbortController();download.current=controller;setProgress(0)
-        try{await downloadRecitation(surah.n,surah.vc,controller.signal,setProgress,translation);setNotice(t('ui.026091c23f'))}catch{if(!controller.signal.aborted)setError(t('ui.3d82b884ee'))}finally{if(download.current===controller){download.current=null;setProgress(null)}}
-      })()}>{t('auto.downloadTranslation')}</button></div>}
-      <label>{t("ui.1dde68b6a8")}<select aria-label={t("ui.1dde68b6a8")} value={position.ayah} onChange={e=>move(Number(e.target.value))}>{Array.from({length:surah.vc},(_,i)=><option key={i+1} value={i+1}>{toFa(i+1)}</option>)}</select></label>
-      <label>{t("ui.991d782fda")}<select aria-label={t("ui.991d782fda")} value={speed} onChange={e=>{const n=Number(e.target.value);setSpeed(n);saveSetting('speed',n)}}>{[0.75,1,1.25,1.5,2].map(n=><option key={n} value={n}>{n===1?t('auto.normalSpeed'):`${toFa(n)}×`}</option>)}</select></label>
-      <label>{t("ui.9645b5c54f")}<select aria-label={t("ui.9645b5c54f")} value={verseRepeats} onChange={e=>{const n=Number(e.target.value);setVerseRepeats(n);saveSetting('verseRepeats',n)}}>{repeatOptions.map(n=><option key={n} value={n}>{n===1?t('auto.noRepeat'):n===0?t('auto.forever'):t("ui.d303a8c08f",{p0:(toFa(n))})}</option>)}</select></label>
-      <label>{t("ui.2cfa25518d")}<select aria-label={t("ui.2cfa25518d")} value={surahRepeats} onChange={e=>{const n=Number(e.target.value);setSurahRepeats(n);saveSetting('surahRepeats',n)}}>{repeatOptions.map(n=><option key={n} value={n}>{n===1?t('auto.noRepeat'):n===0?t('auto.forever'):t("ui.d303a8c08f",{p0:(toFa(n))})}</option>)}</select></label>
-      <label className="recitation-follow choice-row"><input type="checkbox" checked={follow} onChange={e=>{setFollow(e.target.checked);saveSetting('follow',e.target.checked)}}/>{t("ui.e3bdacb9c9")}</label>
-      <label className="recitation-follow choice-row"><input type="checkbox" checked={background} onChange={e=>{setBackground(e.target.checked);saveSetting('background',e.target.checked)}}/>{t("ui.f357dd405c")}</label>
-      <div className="recitation-download">
-        {savedParts>0&&<small>{toFa(savedParts)}{' '}{t("ui.e1448c3b31")}{' '}{toFa(Math.round(savedBytes/1024/1024*10)/10)}{' '}{t("ui.9a29784b98")}</small>}
-        {progress!==null?<><p role="status">{t("ui.0c77df7fdd")}{' '}{toFa(progress)}{' '}{t("ui.77e7a9224b")}{' '}{toFa(surah.vc)}</p><progress value={progress} max={surah.vc}/><button type="button" className="chip" onClick={()=>download.current?.abort()}>{t("ui.f8960d4ff6")}</button></>:downloaded?<><p><Check size={16}/>{t("ui.ac3db18411")}</p></>:<button type="button" className="chip" onClick={()=>void startDownload()}><Download size={16}/>{t("ui.4078092b65")}</button>}
-        {savedParts>0&&progress===null&&<button type="button" className="chip" onClick={()=>void deleteRecitation(surah.n,reciter).then(async()=>{if(nativeAudio.current)await nativeCommand({op:"deleteCache",r:reciter.id,s:surah.n});setDownloaded(false);setSavedParts(0);setSavedBytes(0)}).catch(()=>setError(t("ui.398f681786")))}><Trash2 size={15}/>{t("ui.e2188fd0aa")}</button>}
-        <small>{t("ui.27e353abc8")}</small>
-        {notice&&<p role="status">{notice}</p>}
-      </div>
-      <CarStudyControls s={surah.n} a={position.ayah} onNormal={()=>{setSpeed(1);setVerseRepeats(1);setSurahRepeats(1);saveSetting('speed',1);saveSetting('verseRepeats',1);saveSetting('surahRepeats',1)}}/>
-      <a href={reciter.sourcePage} target="_blank" rel="noreferrer" className="recitation-source">{t("ui.bb4cb4db3d")}{' '}{reciter.source}</a>
-    </DialogContent></Dialog>
+    <Dialog open={open && settings} onOpenChange={setSettings}>
+      <RecitationBar {...voices} status={transportStatus} expanded={open && controlsVisible}
+        surah={surah} ayah={position.ayah} error={error} repeat={repeat} countdown={countdown}
+        translated={translationPhase}
+        canSkipBack={practice ? surah.n>practice.fromS || position.ayah > practice.from : position.ayah > 1 || surah.n > 1}
+        canSkipForward={practice ? surah.n<practice.toS || position.ayah < practice.to : position.ayah < surah.vc || surah.n < 114}
+        onPrevious={skipPrevious} onNext={skipNext} onToggle={toggle}
+        onOpen={() => { onOpen(); if (open && (transportStatus === 'paused' || error)) toggle() }}
+        onCollapse={onCollapse} onClose={() => { pause(); onClose() }}
+        onFollow={() => onFollow(surah.n, position.ayah)} />
+      {open && <RecitationSettings {...voices} audio={audio} onSeek={time => { if (audio.current) audio.current.currentTime = time }} ready={ready && !error && !countdown} onDone={() => setSettings(false)} surah={surah} ayah={position.ayah} onMove={move}
+        follow={follow} background={background} verseRepeats={verseRepeats} surahRepeats={surahRepeats}
+        practice={practice} onPractice={changePractice} onRepeat={changeRepeat} notice={notice}
+        onFollow={value => { setFollow(value); saveSetting('follow', value) }}
+        onBackground={value => { setBackground(value); saveSetting('background', value) }} />}
+    </Dialog>
   </>
 }

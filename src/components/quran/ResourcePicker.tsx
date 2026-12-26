@@ -8,7 +8,7 @@ import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dia
 import {RESOURCES,RECITATION_STYLES,RESOURCE_KINDS,filterResources,getResource,resourceCountryFlag,resourceCountryName,type Resource} from '@/lib/resources'
 import SourceReference from './SourceReference'
 import ResourcePortrait from './ResourcePortrait'
-export default function ResourcePicker({ids,value,onChange,label,browse=false,compact=false}:{browse?:boolean;compact?:boolean;ids:string[];value:string;onChange:(id:string)=>void;label:string}){
+export default function ResourcePicker({ids,value,onChange,label,browse=false,compact=false,showSelectedInfo=true}:{showSelectedInfo?:boolean;browse?:boolean;compact?:boolean;ids:string[];value:string;onChange:(id:string)=>void;label:string}){
  const {language:uiLanguage}=useUiLanguage()
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[country,setCountry]=useState(''),[language,setLanguage]=useState(''),[style,setStyle]=useState(''),[kind,setKind]=useState('')
  const resources=RESOURCES.filter(r=>ids.includes(r.id)).sort((a,b)=>UI_LANGUAGES.indexOf(a.language)-UI_LANGUAGES.indexOf(b.language)),selected=getResource(value)
@@ -16,7 +16,11 @@ export default function ResourcePicker({ids,value,onChange,label,browse=false,co
  const languages=[...new Set(resources.map(r=>r.language))]
  const kinds=[...new Set(resources.map(r=>r.kind))]
  const filtered=filterResources(resources,{query,country,language,style,kind})
- return <><div className="resource-picker-trigger"><button type="button" className="resource-select" aria-label={browse?t("ui.6ad327d237"):t("ui.558dc6254e",{p0:(label)})} aria-haspopup="dialog" onClick={()=>{setQuery('');setCountry('');setLanguage('');setStyle('');setKind('');setOpen(true)}}><span>{selected?.creator??selected?.name??(browse?t("ui.6ad327d237"):label)}</span><ChevronDown size={15}/></button>{selected&&<SourceReference sourceId={selected.id} iconOnly/>}</div>
+ return <><div className="resource-picker-trigger"><button type="button" className="resource-select" aria-label={browse?t("ui.6ad327d237"):t("ui.558dc6254e",{p0:(label)})} aria-haspopup="dialog" onClick={()=>{setQuery('');setCountry('');setLanguage('');setStyle('');setKind('');setOpen(true)}}>{selected?.kind==='recitation' ? <>
+   <ResourcePortrait image={selected.image}/>
+   <span className="reciter-name">
+     <b>{selected.creator ?? selected.name}</b>{selected.style && <small> ۔ {t(RECITATION_STYLES[selected.style])}</small>}</span>
+ </> : <span>{selected?.creator??selected?.name??(browse?t("ui.6ad327d237"):label)}</span>}<ChevronDown size={15}/></button>{showSelectedInfo&&selected&&<SourceReference sourceId={selected.id} iconOnly/>}</div>
  <Dialog open={open} onOpenChange={setOpen}><DialogContent className={compact?'resource-picker-dialog translation-picker':'resource-picker-dialog'} dir={uiDirection()} aria-describedby={undefined}><DialogHeader><DialogTitle>{browse?t("ui.b6a850cc59"):t("ui.558dc6254e",{p0:(label)})}</DialogTitle></DialogHeader>
  <div className="resource-picker-search"><Search size={16}/><DictationInput type="search" aria-label={t("ui.a24381d8b8",{p0:(label)})} placeholder={t("ui.4985474be1")} value={query} onChange={e=>setQuery(e.target.value)}/></div>
  {compact ? <div className="translation-filters">

@@ -13,20 +13,79 @@ async function setup(page){
 test('loading can be paused without closing controls or starting after the response arrives',async({page})=>{
  await setup(page);let release;const held=new Promise(r=>release=r);
  await page.route('https://verses.quran.com/**',async r=>{await held;await r.fulfill({contentType:'audio/wav',body:audio}).catch(()=>{})});
- await page.goto('/s/20/a/1');const button=page.locator('.reader-toolbar > button[aria-busy]');
- await button.click();await expect(button).toHaveAttribute('aria-busy','true');await expect(button.locator('svg.lucide-pause')).toBeVisible();
+ await page.goto('/s/20/a/1');await page.locator('.recitation-launch .recitation-toggle').click();
+ const button=page.locator('.recitation-play');await expect(button).toHaveAttribute('aria-busy','true');await expect(button.locator('svg.lucide-pause')).toBeVisible();
  await button.click();await expect(button).toHaveAttribute('aria-busy','false');await expect(page.locator('.recitation-bar')).toBeVisible();
  release();await expect(button.locator('svg.lucide-play')).toBeVisible();
  await expect(page.locator('audio')).toHaveJSProperty('paused',true);
- await button.click();await expect(button).toHaveAttribute('aria-expanded','true');
+ await button.click();await expect(page.locator('.recitation-bar')).toBeVisible();
 });
-for(const s of [1,9,20])test(`opening audio order for surah ${s}`,async({page})=>{
+for(const s of [1,2,9,20,67])test(`opening audio order for surah ${s}`,async({page})=>{
  await setup(page);const requests=[];
  await page.route('https://verses.quran.com/**',r=>{requests.push(new URL(r.request().url()).pathname.split('/').pop());return r.fulfill({contentType:'audio/wav',body:audio})});
- await page.goto(`/s/${s}/a/1`);await page.locator('.reader-toolbar > button[aria-busy]').click();
- const first=s===20?'001001.mp3':`${String(s).padStart(3,'0')}001.mp3`;
+ await page.goto(`/s/${s}/a/1`);await page.locator('.recitation-dock .recitation-toggle').click();
+ const prefix=String(s).padStart(3,'0');
+ const first=prefix+([1,9].includes(s)?'001.mp3':'000.mp3');
  await expect.poll(()=>requests.includes(first)).toBe(true);
- await expect(page.locator('.reader-toolbar .recitation-activity')).toBeVisible();
- if(s===20){await page.locator('audio').evaluate(a=>a.dispatchEvent(new Event('ended')));await expect.poll(()=>requests.includes('020001.mp3')).toBe(true)}
+ await expect(page.locator('.recitation-dock .recitation-activity')).toBeVisible();
+ if(s!==1&&s!==9){
+   expect(requests).toEqual([first]);
+   await page.locator('audio').evaluate(a=>a.dispatchEvent(new Event('ended')));
+   await expect.poll(()=>requests).toEqual([first,prefix+'001.mp3']);
+ }
  else expect(requests.filter(x=>x==='001001.mp3').length).toBe(s===1?1:0);
 });
+
+for(const reciter of ['parhizgar','tanzil-ajamy','everyayah-tunaiji']){
+ test('opening and translation stay with the selected recording: '+reciter,async({page})=>{
+  await setup(page)
+  await page.addInitScript(id=>localStorage.setItem('quran-recitation-settings',JSON.stringify({reciter:id,translationAudio:'translation-fa-fooladvand'})),reciter)
+  const requests=[]
+  await page.route('**/api/recitation?**',route=>{
+   const params=new URL(route.request().url()).searchParams
+   requests.push([params.get('r'),params.get('s'),params.get('a')])
+   return route.fulfill({contentType:'audio/wav',body:audio})
+  })
+  await page.goto('/s/20/a/1')
+  await page.locator('.recitation-toggle').click()
+  const expected=reciter==='everyayah-tunaiji'?[[reciter,'20','0']]:[]
+  const next=()=>page.locator('audio').evaluate(audio=>audio.dispatchEvent(new Event('ended')))
+  if(expected.length){
+   await expect.poll(()=>requests).toEqual(expected)
+   await expect(page.locator('.recitation-activity')).toBeVisible()
+   await next()
+  }
+  expected.push([reciter,'20','1'])
+  await expect.poll(()=>requests).toEqual(expected)
+  await expect(page.locator('.recitation-activity')).toBeVisible()
+  await next()
+  await expect.poll(()=>requests).toEqual([...expected,['translation-fa-fooladvand','20','1']])
+ })
+}
+
+test('a pinned chapter includes its opening and plays it offline without adding a verse', async ({page})=>{
+ await setup(page)
+ const files=[]
+ await page.route('https://verses.quran.com/**',r=>{
+  files.push(r.request().url().split('/').pop())
+  return r.fulfill({contentType:'audio/wav',body:audio})
+ })
+ await page.goto('/s/112/a/2')
+ await page.locator('.recitation-toggle').click()
+ await expect(page.locator('.recitation-activity')).toBeVisible()
+ await page.locator('.recitation-bar [aria-haspopup]').click()
+ await page.locator('.recitation-tabs button').last().click()
+ const download=page.locator('.recitation-download').first()
+ await download.locator('.audio-library-row[data-current=true] .lucide-download').click()
+ await expect(download.locator('.lucide-check')).toBeVisible()
+ expect(files.slice().sort()).toEqual(['112000.mp3','112001.mp3','112002.mp3','112003.mp3','112004.mp3'])
+ await page.goto('/s/112/a/1')
+ await expect(page.locator('.recitation-toggle')).toBeVisible()
+ await page.context().setOffline(true)
+ await page.locator('.recitation-toggle').click()
+ await expect(page.locator('.recitation-activity')).toBeVisible()
+ await expect(page.locator('.recitation-location')).toContainText('محمد صدیق منشاوی')
+ await page.locator('audio').evaluate(el=>el.dispatchEvent(new Event('ended')))
+ await expect(page.locator('.recitation-location')).toContainText('منشاوی')
+ expect(files.length).toBe(5)
+})

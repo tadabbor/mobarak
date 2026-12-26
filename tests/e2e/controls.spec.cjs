@@ -42,7 +42,7 @@ for(const language of ['fa','en'])test(`${language}: dialogs, controls and voice
   await select.scrollIntoViewIfNeeded();
   expect(await select.evaluate(el=>{const p=el.parentElement.getBoundingClientRect(),r=el.getBoundingClientRect();const text=el.parentElement.firstChild;let clear=true;if(text?.nodeType===Node.TEXT_NODE){const range=document.createRange();range.selectNodeContents(text);const t=range.getBoundingClientRect();clear=t.right<=r.left+1||r.right<=t.left+1||t.bottom<=r.top||r.bottom<=t.top}return clear&&r.left>=p.left-1&&r.right<=p.right+1})).toBe(true);
  }
- await settings.locator('.resource-select').click();
+ await settings.locator('.resource-picker-trigger .resource-select').click();
  const picker=page.locator('.resource-picker-dialog');await dialogGeometry(picker);
  const input=picker.locator('.resource-picker-search input'),shell=picker.locator('.dictation-input-shell'),mic=picker.locator('.dictation-button');
  const before=await shell.boundingBox();await mic.click();
@@ -72,7 +72,8 @@ test('web plays Persian translation after Arabic before advancing the ayah',asyn
  await page.route('https://verses.quran.com/**',r=>{requests.push(r.request().url());return r.fulfill({contentType:'audio/mpeg',body:Buffer.from('ID3.....')})});
  await page.route('**/api/recitation?**',r=>{requests.push(r.request().url());return r.fulfill({contentType:'audio/mpeg',body:Buffer.from('ID3.....')})});
  await page.goto('/s/1',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'پخش تلاوت از آیهٔ فعلی',exact:true}).click();await page.getByRole('button',{name:'تنظیمات تلاوت و دانلود',exact:true}).click();
- await page.getByLabel('ترجمهٔ صوتی بعد از هر آیه',{exact:true}).selectOption('translation-fa-fooladvand');
+ await page.locator('.translation-trigger').click()
+ await page.getByText('ترجمهٔ فولادوند — هدایت‌فر',{exact:true}).click();
  await expect.poll(()=>requests.some(url=>url.endsWith('/001001.mp3'))).toBe(true);
  await page.locator('audio').evaluate(el=>el.dispatchEvent(new Event('ended')));
  await expect.poll(()=>requests.some(url=>url.includes('r=translation-fa-fooladvand')&&url.includes('a=1'))).toBe(true);

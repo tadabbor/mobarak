@@ -161,6 +161,20 @@ function RootPanelContent({
     if (panel) for (const child of [...panel.children].slice(0, 4)) observer.observe(child)
     return () => observer.disconnect()
   }, [])
+  // Share the actual sheet height, including the content-sized minimized state.
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const reader = panel?.closest<HTMLElement>('.reader-app')
+    if (!reader || !panel || desktop || maximized) return
+    const sync = () => reader.style.setProperty('--analysis-height', panel.getBoundingClientRect().height + 'px')
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(panel)
+    return () => {
+      observer.disconnect()
+      reader.style.removeProperty('--analysis-height')
+    }
+  }, [desktop, maximized])
   const minimumPercent = minimumHeight / (typeof window !== 'undefined' ? window.visualViewport?.height ?? window.innerHeight : 844) * 100
   const minimize = () => {
     if (maximized) onToggleMax()

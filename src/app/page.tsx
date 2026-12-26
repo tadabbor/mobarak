@@ -34,7 +34,7 @@ import FlowPage, { FlowSurface } from '@/components/quran/FlowPage'
 import SurahPull from '@/components/quran/SurahPull'
 import RootPanel from '@/components/quran/RootPanel'
 import StartupSplash, { retryStartup } from '@/components/quran/StartupSplash'
-import RecitationPlayer,{type RecitationTransportStatus} from '@/components/quran/RecitationPlayer'
+import RecitationPlayer from '@/components/quran/RecitationPlayer'
 import { useComparisonHold } from '@/components/quran/useComparisonHold'
 import {revealReadingTarget,revealReadingVerse} from '@/lib/reading-visibility'
 import CarStudySync from '@/components/quran/CarStudySync'
@@ -47,7 +47,6 @@ import type { AnalysisSelection } from '@/lib/analysis'
 import RangeComparison from '@/components/quran/RangeComparison'
 import { NotebookPen, ArrowRight, ChevronDown, ChevronRight, X } from 'lucide-react'
 import ComparisonGestureHint from '@/components/quran/ComparisonGestureHint'
-import AudioToolbarButton from '@/components/quran/AudioToolbarButton'
 import ReaderDisplayMenu from '@/components/quran/ReaderDisplayMenu'
 import { AdvancedSearchIcon, QuickSearchIcon } from '@/components/quran/ReaderSearchIcon'
 import QuranSearch, { type SearchStart } from '@/components/quran/QuranSearch'
@@ -189,11 +188,9 @@ export default function Home() {
   const { complete: startupComplete, leaving: startupLeaving, setHeld: setStartupHeld } = splash
   const [mushafContentRevision, setMushafContentRevision] = useState(0)
   const onMushafContentReady = useCallback(() => setMushafContentRevision(n => n + 1), [])
+  const [launchVerse, setLaunchVerse] = useState<{s:number;a:number}|null>(null)
   const [audioOpen, setAudioOpen] = useState(false)
   const [audioControlsVisible,setAudioControlsVisible]=useState(true)
-  const [audioStatus,setAudioStatus]=useState<RecitationTransportStatus>('idle')
-  const [audioPlayRequest,setAudioPlayRequest]=useState(0)
-  const [audioPauseRequest,setAudioPauseRequest]=useState(0)
   const [audioVerse, setAudioVerse] = useState<{s:number;a:number}|null>(null)
   const [playbackTarget, setPlaybackTarget] = useState<{s:number;a:number}|null>(null)
   const [panelMax, setPanelMax] = useState(false)
@@ -750,17 +747,7 @@ export default function Home() {
         }} aria-label={studyT('entry')} title={studyT('entry')}>
           <NotebookPen size={19} aria-hidden="true" />
         </a>
-        <AudioToolbarButton
-          open={audioOpen}
-          controlsVisible={audioControlsVisible}
-          status={audioStatus}
-          onOpen={() => { setAudioControlsVisible(true); setAudioOpen(true) }}
-          onCollapse={() => setAudioControlsVisible(false)}
-          onCancelLoading={() => setAudioPauseRequest(value=>value+1)}
-          onExpandAndResume={() => { setAudioControlsVisible(true); if (audioStatus !== 'loading') setAudioPlayRequest(value => value + 1) }}
-        />
-
-          <ReaderDisplayMenu mode={mode} onMode={switchMode} scale={scale} onScale={setScale} showTranslation={showTrans} onTranslation={setShowTrans} />
+        <ReaderDisplayMenu mode={mode} onMode={switchMode} scale={scale} onScale={setScale} showTranslation={showTrans} onTranslation={setShowTrans} />
 
 
         </>}
@@ -768,7 +755,6 @@ export default function Home() {
 
 
       {startupComplete && <LanguageOnboarding knownPersianReader={knownPersianReader} onTranslation={id=>{setTranslator(id);setShowTrans(true)}}/>}
-      <RecitationPlayer onNativeActive={()=>setAudioOpen(true)} playRequest={audioPlayRequest} pauseRequest={audioPauseRequest} onStatusChange={setAudioStatus} controlsVisible={audioControlsVisible} open={audioOpen} surah={meta.surahs[curSurahN-1]} selectedAyah={sel?(analysisSelection??sel).a:null} onPlaying={(s,a)=>{setAudioVerse({s,a});if(sel)setPlaybackTarget({s,a})}} previousSurahVerses={meta.surahs[curSurahN-2]?.vc} onNextSurah={(s,a=1)=>{setAudioVerse({s,a});if(sel)setPlaybackTarget({s,a});goVerse(s,a)}} startAyah={sel?.s===curSurahN?(analysisSelection??sel).a:(typeof window!=='undefined'?readVerseAddress(window.location.search,window.location.pathname)?.a:1)??1} onClose={() => { setAudioOpen(false); setAudioVerse(null) }} onFollow={(s,a) => goVerse(s,a)} />
 
       <div className="reader-body relative flex flex-1 min-h-0">
       {wideReader && sideDrawerOpen && <DesktopPaneResizeHandle edge="start" width={desktopPaneWidth} onResize={resizeDesktopPane} />}
@@ -982,6 +968,30 @@ export default function Home() {
         />
       )}
       </div>
+      <footer className="recitation-dock" inert={blockAnalysis || blockReading || settingsOpen || undefined}>
+        <RecitationPlayer
+          open={audioOpen}
+          controlsVisible={audioControlsVisible}
+          onOpen={() => {
+            if (!audioOpen) {
+              const address = readVerseAddress(window.location.search, window.location.pathname)
+              const visible = captureReadingAnchor(mainRef.current, address ?? undefined, true)?.address
+              setLaunchVerse(sel ?? visible ?? address)
+            }
+            setAudioControlsVisible(true)
+            setAudioOpen(true)
+          }}
+          onCollapse={() => setAudioControlsVisible(false)}
+          onNativeActive={() => setAudioOpen(true)}
+          surah={meta.surahs[curSurahN - 1]}
+          selectedAyah={sel ? (analysisSelection ?? sel).a : null}
+          onPlaying={(s, a) => { setAudioVerse({ s, a }); if (sel) setPlaybackTarget({ s, a }) }}
+          previousSurahVerses={meta.surahs[curSurahN - 2]?.vc}
+          onNextSurah={(s, a = 1) => { setAudioVerse({ s, a }); if (sel) setPlaybackTarget({ s, a }); goVerse(s, a) }}
+          startAyah={sel?.s === curSurahN ? (analysisSelection ?? sel).a : launchVerse?.s === curSurahN ? launchVerse.a : 1}
+          onClose={() => { setAudioOpen(false); setAudioVerse(null); setPlaybackTarget(null); setLaunchVerse(null) }}
+          onFollow={(s, a) => goVerse(s, a)} />
+      </footer>
     </div>}
     </>
   )

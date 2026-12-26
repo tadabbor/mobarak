@@ -23,3 +23,13 @@ test('incomplete packs and audio distinguish remaining bytes from stored bytes',
   expect(rows[0].status).toBe('partial')
   expect(rows[0].remaining).toBeUndefined()
 })
+
+test('the offline library requires a current separate opening only for recordings that use one',()=>{
+  const reciterId=AUDIO_SOURCES[0].id
+  const saved={reciterId,surah:112,count:4,bytes:1024}
+  const item=(opening:boolean)=>libraryItems(meta,{groups:{}},[],[{...saved,opening}]).find(row=>row.id===reciterId+':112')
+  expect(item(false)).toMatchObject({status:'partial',count:4,total:5})
+  expect(item(true)).toMatchObject({status:'saved',count:5,total:5})
+  const embedded=libraryItems(meta,{groups:{}},[],[{...saved,reciterId:'parhizgar'}])
+  expect(embedded.find(row=>row.id==='parhizgar:112')).toMatchObject({status:'saved',count:4,total:4})
+})

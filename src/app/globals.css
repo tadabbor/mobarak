@@ -1686,25 +1686,75 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .reader-app { --dock-safe:max(env(safe-area-inset-bottom,0px),var(--native-safe-area-bottom,0px)); --dock-h:calc(58px + var(--dock-safe)); }
 .recitation-dock { position:relative; flex:none; z-index:42; color:var(--ink); }
 .recitation-dock[inert] { display:none; }
-.recitation-launch { position:absolute; bottom:max(14px,var(--dock-safe)); left:max(14px,env(safe-area-inset-left)); display:flex; align-items:center; gap:4px; border-radius:30px; background:color-mix(in srgb,var(--sheet) 73%,transparent); border:1px solid var(--line-strong); backdrop-filter:blur(7px); box-shadow:0 3px 12px #0002; }
+.recitation-launch {
+  position:absolute; bottom:max(14px,var(--dock-safe)); left:max(14px,env(safe-area-inset-left));
+  display:flex; align-items:center; gap:4px; border-radius:30px;
+}
+.recitation-launch[data-edge=right] { left:auto; right:max(14px,env(safe-area-inset-right)); }
 .recitation-dock button { display:flex; flex:none; width:44px; height:44px; align-items:center; justify-content:center; border-radius:50%; }
-.recitation-launch .recitation-toggle { width:48px; height:48px; color:var(--ink); }
-.recitation-launch .lucide-play { margin-left:3px; }
-.recitation-dock button:active { background:var(--word-root); }
+.recitation-launch:not(.is-folded) { touch-action:pan-y; user-select:none; -webkit-touch-callout:none; }
+.recitation-launch:not(.is-folded) .recitation-toggle {
+  width:50px; height:50px; color:color-mix(in srgb,var(--ink) 70%,transparent);
+  background:linear-gradient(145deg,#fff3,transparent 45%,#fff1),color-mix(in srgb,var(--sheet) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);
+  backdrop-filter:blur(.7px) saturate(1.2);
+  box-shadow:inset 0 1px 2px #fff6,inset 0 -2px 4px #0000000a,0 3px 10px #0000000f;
+  transition:scale .22s cubic-bezier(.2,1.6,.45,1),color .2s,background-color .2s;
+}
+.recitation-launch .lucide-play { margin-left:3px; filter:drop-shadow(0 0 2px var(--paper)); }
+.recitation-launch:not(.is-folded) .recitation-toggle:is(:focus-visible,:active) {
+  color:var(--ink); background-color:color-mix(in srgb,var(--sheet) 48%,transparent);
+}
+@media (hover:hover) {
+  .recitation-launch:not(.is-folded) .recitation-toggle:hover { color:var(--ink); background-color:color-mix(in srgb,var(--sheet) 35%,transparent); }
+}
+.recitation-launch:not(.is-folded) .recitation-toggle:active { scale:.91; }
+.recitation-launch[data-dragging] .recitation-toggle:active { scale:1.08; cursor:grabbing; }
+.recitation-launch.is-folded { padding:2px; background:color-mix(in srgb,var(--sheet) 75%,transparent); border:1px solid var(--line); backdrop-filter:blur(6px); }
+.recitation-dock button:active { background-color:var(--word-root); }
 .recitation-dock button:focus-visible { outline:2px solid var(--sage); outline-offset:-2px; }
 .recitation-dock:has(.recitation-bar) { height:var(--dock-h); padding:3px 7px calc(3px + var(--dock-safe)); background:var(--paper); }
-.recitation-bar { position:relative; margin:auto; max-width:540px; height:52px; display:flex; align-items:center; padding:0 5px; background:var(--sheet); border:1px solid var(--line-strong); border-radius:28px; box-shadow:0 2px 6px #0001; }
-.recitation-bar .recitation-location { display:block; min-width:0; flex:1; text-align:start; border-radius:10px; padding-inline-start:8px; font-size:13px; }
+.recitation-bar {
+  position:relative; isolation:isolate; margin:auto; max-width:452px; height:52px;
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; padding:0 6px;
+}
+.recitation-bar::before {
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:28px; background:var(--sheet);
+  border:1px solid var(--line); box-shadow:0 1px 4px #0000000d;
+}
+.recitation-bar .recitation-location { display:block; min-width:0; width:100%; text-align:start; border-radius:16px; padding-inline:10px 2px; font-size:13px; }
 .recitation-location :is(b, small) { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 .recitation-location small { font-size:11px; color:var(--ink-soft); }
 .recitation-location .recitation-activity { height:14px; width:15px; }
 .recitation-location svg { display:inline; margin-inline-end:3px; }
-.recitation-controls { display:flex; align-items:center; }
-.recitation-dock :is(.recitation-play,[aria-busy=true]) { color:var(--paper); background:var(--ink); }
+.recitation-controls,.recitation-actions { display:flex; align-items:center; }
+.recitation-actions { justify-content:space-between; }
+.recitation-actions button { min-width:0; flex:1; max-width:48px; }
+.recitation-controls button:not(.recitation-play) { width:clamp(34px,11vw,48px); }
+.recitation-dock .recitation-play { position:relative; z-index:1; color:var(--paper); background:var(--ink); }
 .recitation-bar button:disabled { opacity:.35; }
 .recitation-error { position:absolute; bottom:calc(100% + 6px); inset-inline:0; padding:6px; background:var(--sheet); border-radius:12px; font-size:12px; text-align:center; box-shadow:0 0 0 1px var(--line); }
-@media (max-width:380px) {
-  .recitation-bar button:not(.recitation-play,.recitation-location) { width:37px; }
+@keyframes dock-unfold {
+  from { clip-path:inset(0 calc(50% - 25px) round 26px); opacity:0; }
+  to { clip-path:inset(0 0 round 26px); opacity:1; }
+}
+@keyframes dock-reveal {
+  from { opacity:0; transform:translateY(4px); }
+  to { opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .recitation-bar::before { animation:dock-unfold .3s .15s cubic-bezier(.2,.8,.25,1) backwards; }
+  .recitation-bar :is(.recitation-location,.recitation-actions,.recitation-controls > button:not(.recitation-play)) {
+    animation:dock-reveal .19s .26s ease-out backwards;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .recitation-launch:not(.is-folded) .recitation-toggle { transition:none; }
+}
+@media (max-width:360px) {
+  .recitation-bar { padding:0 3px; }
+  .recitation-bar .recitation-location { padding-inline-start:6px; }
+  .recitation-actions svg { width:17px; }
 }
 @media (max-width:1023px) {
   .reader-app:has(.root-panel:not(.maximized)) .recitation-launch { bottom:calc(var(--analysis-height,46dvh) + 10px); }

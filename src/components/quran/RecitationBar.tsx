@@ -6,6 +6,7 @@ import { DialogTrigger } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { toFa, type SurahMeta } from '@/lib/quran'
 import { playbackClock, type Reciter } from '@/lib/recitation'
+import { useRecitationMotion } from './useRecitationMotion'
 import AudioToolbarButton from './AudioToolbarButton'
 import type { RecitationTransportStatus } from './RecitationPlayer'
 
@@ -84,9 +85,11 @@ export default function RecitationBar({
   canSkipBack, canSkipForward, onFollow, onPrevious, onNext, onToggle, onOpen, onCollapse, onClose,
   reciter, translation,
 }: BarProps) {
+  const mode = status === 'idle' ? 'idle' : !expanded && !error ? 'folded' : 'bar'
+  const {panel, transition, handles, edge} = useRecitationMotion(mode)
   const entry = <AudioToolbarButton status={status} expanded={expanded}
-    onOpen={onOpen} onFold={onCollapse} />
-  if (status === 'idle') return <div className="recitation-launch">{entry}</div>
+    onOpen={transition(onOpen)} onFold={transition(onCollapse)} />
+  if (mode === 'idle') return <div ref={panel} className="recitation-launch" data-edge={edge} {...handles}>{entry}</div>
   const voice = translated && translation ? translation.name : reciter.name
   const pause = status === 'playing' || status === 'loading'
   const play = <button type="button" className="recitation-play" onClick={onToggle}
@@ -96,8 +99,8 @@ export default function RecitationBar({
         <Pause size={10} className="absolute" fill="currentColor" />
       </span> : error ? <RotateCw size={21} /> : pause ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
   </button>
-  if (!expanded && !error) return <div className="recitation-launch">{play}{entry}</div>
-  return <div className="recitation-bar" role="region" aria-label={t('ui.1f7cc9473a')} dir={uiDirection()}>
+  if (mode === 'folded') return <div ref={panel} className="recitation-launch is-folded" data-edge={edge}>{play}{entry}</div>
+  return <div ref={panel} className="recitation-bar" role="region" aria-label={t('ui.1f7cc9473a')} dir={uiDirection()}>
     <button type="button" className="recitation-location" onClick={onFollow} title={t('ui.edcffc5849')}>
       <b dir="rtl">{status === 'playing' && !countdown && <span className="recitation-activity" aria-hidden="true">
           {[0,1,2,3].map(i => <i key={i} style={{animationDelay:i * -.15 + 's'}} />)}
@@ -112,13 +115,15 @@ export default function RecitationBar({
       {play}
       <button type="button" aria-label={t('ui.add1e314a2')} disabled={!canSkipForward} onClick={onNext}><SkipForward size={18} fill="currentColor"/></button>
     </div>
-    <DialogTrigger asChild>
-      <button type="button" aria-label={t('ui.d2ac810b00')} title={repeat || t('ui.d2ac810b00')}>
-        {repeat ? <Repeat size={19} color="var(--sage)" /> : <SlidersHorizontal size={19} />}
-      </button>
-    </DialogTrigger>
-    {entry}
-    <button type="button" aria-label={t('ui.2c65036980')} onClick={onClose}><X size={20}/></button>
+    <div className="recitation-actions">
+      <DialogTrigger asChild>
+        <button type="button" aria-label={t('ui.d2ac810b00')} title={repeat || t('ui.d2ac810b00')}>
+          {repeat ? <Repeat size={19} color="var(--sage)" /> : <SlidersHorizontal size={19} />}
+        </button>
+      </DialogTrigger>
+      {entry}
+      <button type="button" aria-label={t('ui.2c65036980')} onClick={transition(onClose)}><X size={19}/></button>
+    </div>
     {error && <div className="recitation-error" role="status">{error}</div>}
   </div>
 }

@@ -39,7 +39,7 @@ export function readingWindow(scroll:HTMLElement,target:HTMLElement,word=target.
   if(bottom>visible.top && top<=visible.top)visible.top=Math.min(visible.bottom,bottom)
   else if(top<visible.bottom && bottom>=visible.bottom)visible.bottom=Math.max(visible.top,top)
  }
- // The floating control covers only the left edge. Reserve space for the
+ // The floating control covers only one edge. Reserve space for the
  // final lines and scroll a selected word clear when it intersects that edge.
  const launcher = document.querySelector<HTMLElement>('.recitation-launch')?.getBoundingClientRect()
  if (launcher && launcher.height && launcher.left < word.right && launcher.right > word.left &&

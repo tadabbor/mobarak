@@ -495,12 +495,19 @@
 .study-paper [data-tint] .verse-word:last-child>:is(.quran-word,.ayah-marker),
 .study-paper [data-tint] .verse-word:not(:last-child),
 .study-example [data-tint]{border-radius:4px;background:color-mix(in srgb,var(--tint) 32%,transparent);box-decoration-break:clone}
-/* Hafs has a single weight. Thicken its outlines once, without synthetic bold. */
-.study-paper strong .quran-word {
-  font-weight:400;
-  font-synthesis:none;
-  -webkit-text-stroke:.035em currentColor;
+/* Keep the counters and vowel marks open at phone sizes. */
+.study-paper strong .quran-word, .print-study .font-quran strong {
+  font-weight: 400;
+  font-synthesis: none;
+  color: color-mix(in srgb, var(--ink) 68%, var(--sage));
+  -webkit-text-stroke: clamp(.32px, .018em, .7px) currentColor;
+  paint-order: stroke fill;
 }
+[data-theme='night'] .study-paper strong .quran-word {
+  color: color-mix(in srgb, var(--ink) 64%, var(--gold));
+}
+.study-paper [data-tint] strong .quran-word,
+.study-paper strong [data-tint] .quran-word { color: var(--ink); }
 .study-file-summary,.study-file-actions,.file-privacy,.study-guide-step,.study-tree-row {display:flex;gap:8px;align-items:center}
 .study-file-summary {justify-content:space-between}
 .study-file-summary strong {font-size:16px}

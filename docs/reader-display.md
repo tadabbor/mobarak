@@ -99,3 +99,16 @@ descriptor. The minimum hit area is 24 CSS pixels per side. In both readers,
 activating a number opens the verse tab. The notebook keeps its own selection
 gestures. Folios, translation labels and clipboard references still use the
 interface locale.
+
+## Language and calendar
+
+The settings screen groups the interface locale, translator and calendar
+in three rows. Changing the interface locale keeps the selected translator.
+The initial onboarding suggestion can still select both together. The
+translation picker uses compact native filters so its results stay reachable
+on narrow screens. Bundled translations are identified as included. Optional
+translations use the download library's inventory and queue. The calendar
+shows the current local date using the selected calendar.
+
+The reading screen switch omits explanatory text when off. The unsupported,
+waiting, active, failure and retry states remain available.

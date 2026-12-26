@@ -74,7 +74,7 @@ export default function ReadingScreenSettings() {
       <span><SunMedium size={22} />{t("ui.ddebea947c")}</span>
       <button type="button" className="reader-display-switch" role="switch" aria-label={t("ui.ddebea947c")} aria-checked={enabled} disabled={status === 'unavailable'} onClick={() => toggle(!enabled)}><span /></button>
     </div>
-    <p role="status" className="text-xs leading-6 mt-1" style={{ color: 'var(--ink-soft)' }}>{status === 'unavailable' ? t("ui.8cd5f86a69") : enabled && status === 'active' ? t("ui.763063cda7") : enabled && status === 'failed' ? t("ui.cd46e86ad5") : enabled ? t("ui.b5cbc3b789") : t("ui.8b1995cbd5")}</p>
+    {(enabled || status === 'unavailable') && <p role="status" className="text-xs leading-6 mt-1" style={{ color: 'var(--ink-soft)' }}>{status === 'unavailable' ? t("ui.8cd5f86a69") : status === 'active' ? t("ui.763063cda7") : status === 'failed' ? t("ui.cd46e86ad5") : t("ui.b5cbc3b789")}</p>}
     {enabled && status === 'failed' && <button type="button" className="chip min-h-11 px-3 mt-2" onClick={retry}>{t("ui.be9b8b4f2b")}</button>}
   </section>
 }

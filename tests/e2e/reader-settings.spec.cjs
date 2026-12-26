@@ -166,3 +166,44 @@ test('quick display follows the system until a theme is selected', async ({page}
   await settings.getByText('همگام با سیستم').click();
   await expect(root).toHaveAttribute('data-theme','paper');
 });
+
+test('language, translator and calendar are independent and fit on a narrow phone', async({page})=>{
+ await setup(page)
+ await page.setViewportSize({width:320,height:740})
+ await page.goto('/s/1')
+ const screen=await openSettings(page)
+ await screen.getByRole('button',{name:'زبان و تقویم'}).click()
+ await expect(screen.locator('.locale-row')).toHaveCount(3)
+ await screen.getByRole('button',{name:'انتخاب ترجمه',exact:true}).click()
+ await page.locator('.translation-filters select').first().selectOption('fa')
+ await page.locator('.resource-picker-choice').filter({hasText:'فولادوند'}).click()
+ await expect(screen.locator('.translator-settings .resource-select')).toContainText('فولادوند')
+ await screen.getByRole('combobox',{name:'نوع تقویم'}).selectOption('gregory')
+ await screen.getByRole('button',{name:'زبان رابط'}).click()
+ await page.locator('.language-choice-row').filter({hasText:'English'}).first().click()
+ await expect(screen).toHaveAttribute('dir','ltr')
+ await expect(screen.locator('.translator-settings .resource-select')).toContainText('فولادوند')
+ await expect(screen.locator('.locale-calendar select')).toHaveValue('gregory')
+ expect(await screen.locator('.locale-settings').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+ expect(await page.evaluate(()=>[JSON.parse(localStorage.getItem('mushaf.tr')),localStorage.getItem('mubarak.calendar.v1')])).toEqual(['f','gregory'])
+})
+
+test('screen awake omits redundant off text but reports failure and allows retry', async({page})=>{
+ await setup(page)
+ await page.addInitScript(()=>{
+  let attempts=0
+  Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{
+   if(!attempts++)throw new Error('denied')
+   return Object.assign(new EventTarget(),{release:async()=>{}})
+  }}})
+ })
+ await page.goto('/s/1')
+ const screen=await openSettings(page)
+ const toggle=screen.getByRole('switch',{name:'روشن ماندن صفحه هنگام قرائت'})
+ await expect(toggle).toHaveAttribute('aria-checked','false')
+ await expect(screen.getByText(/با فعال کردن این گزینه/)).toHaveCount(0)
+ await toggle.click()
+ await expect(screen.getByText(/روشن نگه داشتن صفحه فعال نشد/)).toBeVisible()
+ await screen.getByRole('button',{name:'تلاش دوباره'}).click()
+ await expect(screen.getByText(/تا وقتی برنامه روی صفحه باز است/)).toBeVisible()
+})

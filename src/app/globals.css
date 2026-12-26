@@ -158,6 +158,23 @@ body {
   font-family: 'Hafs', 'Vazirmatn', serif;
 }
 
+/* Hafs positions the dagger alif through contextual substitution, including
+   after waw, ra and final maqsura. Keep each word in one shaping run. */
+.font-quran, .quran-word, .ayah-marker, .bismillah-line {
+  font-variant-ligatures: common-ligatures contextual;
+  font-feature-settings: "calt" 1, "liga" 1, "rlig" 1, "mark" 1, "mkmk" 1;
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
+  letter-spacing: normal;
+}
+.flow-quran {
+  text-align: justify;
+  text-justify: inter-word;
+  text-align-last: start;
+}
+.flow-quran .ayah-marker { margin-inline: 0; }
+.flow-quran [data-optical-edge] { position: relative; }
+
 /* ============ Pinch-zoom behaviour ============
    Per user request: two-finger pinch should ONLY grow/shrink the font
    (handled by the React touch handler in App.tsx). The browser's
@@ -2750,6 +2767,56 @@ html[data-app-update] .search-and-go:not([data-search-dock]) {
 .preview-flower { position:absolute; width:150px; height:150px; top:-80px; opacity:.22; color:var(--gold-deep); pointer-events:none; }
 .preview-flower.start { inset-inline-start:-80px; }
 .preview-flower.end { inset-inline-end:-80px; }
+.translation-picker { overflow-y: auto; gap: 12px; padding: 16px; }
+.translation-picker .resource-picker-search { margin-block-end: 0; }
+.translation-picker .resource-picker-results { min-height: min(160px, 42dvh); }
+.translation-picker .resource-picker-choice { overflow-wrap: anywhere; min-height: 44px; }
+.translation-filters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.translation-filters label { color: var(--ink-soft); font-size: 12px; }
+.translation-filters select {
+  display: block; width: 100%; min-height: 44px; margin-top: 4px; padding-inline: 5px;
+  color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 9px;
+}
+.locale-settings {
+  padding: 0 16px;
+  gap: 0;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.locale-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px 16px;
+  padding-block: 16px;
+}
+.locale-row + .locale-row { border-top: 1px solid var(--line); }
+.settings-stack .locale-row > h3 { margin: 0; gap: 10px; }
+.locale-row h3 svg { flex: none; }
+.locale-row .resource-select {
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.locale-row .resource-select:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.locale-row .resource-picker-trigger { gap: 8px; }
+.locale-row .resource-info-button { min-width: 44px; height: 44px; border-radius: 10px; background: var(--paper); }
+.locale-calendar { position: relative; }
+.locale-calendar select { appearance: none; padding-inline-end: 36px !important; text-overflow: ellipsis; }
+.locale-calendar svg { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.locale-detail, .locale-message { color: var(--ink-soft); font-size: 12px; }
+.locale-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.locale-detail button { display: inline-flex; gap: 6px; align-items: center; color: var(--ink); min-height: 44px; cursor: pointer; }
+.locale-bundled { border-radius: 999px; background: var(--word-root); color: var(--ink); padding: 2px 9px; }
+.locale-message { padding-bottom: 12px; }
+@media (min-width: 560px) {
+  .locale-row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); row-gap: 4px; padding-block: 20px; }
+  .locale-row:has(.locale-detail) > h3 { align-self: end; }
+  .locale-detail { grid-column: 1; padding-inline-start: 30px; }
+  .locale-calendar, .locale-row .resource-picker-trigger { grid-column: 2; grid-row: 1 / span 2; }
+}
 .reading-settings { position:relative; overflow:clip; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--sheet); gap:14px; }
 .settings-stack > .reader-display-controls { font-size:var(--reader-control-font-size); gap:14px; grid-template-columns:minmax(0,1fr); }
 .settings-stack .reader-display-controls > :is(section + section,details) { padding-top:1rem; border-top:1px solid var(--line); }

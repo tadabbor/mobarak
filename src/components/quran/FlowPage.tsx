@@ -1,7 +1,7 @@
 'use client'
 import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from '@/lib/root-comparison'
 
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Translator, Verse, SurahData, SurahMeta, Translations } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
 import { AyahMarker, Bismillah, SujudMark, SurahBand } from './Ornaments'
@@ -39,15 +39,21 @@ export function FlowSurface({ children }: { children: ReactNode }) {
 /** Continuous, flowing surah view (متن پیوسته) */
 export default function FlowPage({ sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onOpenSurahs }: Props) {
   const textRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const text = textRef.current
+    if (!text) return
+    return alignFlowEdges(text)
+  }, [surah, fontSize])
   return (
     <div>
       <div style={{ fontSize: fontSize * 1.12 }}>
         <SurahBand sm={sm} onNavigate={onOpenSurahs} />
         {sm.b && <Bismillah size={`${fontSize}px`} />}
       </div>
-      <div ref={textRef} data-quran-copy-surface className="font-quran text-justify mt-2 relative" dir="rtl"
+      <div ref={textRef} data-quran-copy-surface className="font-quran flow-quran mt-2 relative" dir="rtl" lang="ar"
         style={{ fontSize, lineHeight: 2.05, color: 'var(--ink)' }}>
         {surah.v.map(v => {
+          const kind = sujudKind(surah.n, v.n)
           const isRange = analysisRangeContains(analysisSelection, surah.n, v.n)
           const comparisonMark = comparisonRange?.s === surah.n ? comparisonSide(v.n, comparisonRange) : undefined
           const continues = comparisonMark && comparisonRange ? comparisonSide(v.n + 1, comparisonRange) === comparisonMark
@@ -64,16 +70,20 @@ export default function FlowPage({ sm, surah, trans, showTrans, translator, font
               const isSameRoot = highlightRoot && w.r === highlightRoot
               const isAnalysis = analysisSelection?.tab !== 'root' && matchesAnalysis(analysisSelection, surah.n, v.n, i + 1, w)
               return (
-                <span key={i}>
+                <span key={i} className={i === v.w.length - 1 ? 'whitespace-nowrap' : undefined}>
                   <SelectableWord word={w} location={{ s: surah.n, a: v.n, pos: i + 1 }} selection={activeSelection} onWordTap={onWordTap}
                     style={hue !== undefined ? rootColorStyle(hue) : undefined}
                     data-comparison-root={hue !== undefined ? w.r : undefined}
                     className={`quran-word${hue !== undefined ? ` comparison-shared${mutedComparisonRoots?.has(w.r!) ? ' comparison-muted' : ''}${inVerseRange(v.n, comparisonRange!) ? ' comparison-inside' : ' comparison-outside'}` : ''}${isFlash ? ' flash' : ''}${isSameRoot ? ' same-root' : ''}${isSameRoot && comparisonRange?.s === surah.n ? (inVerseRange(v.n, comparisonRange) ? ' range-inside' : ' range-outside') : ''}${isAnalysis ? ' analysis-selected' : ''}${isSelected && (!analysisSelection || analysisSelection.tab === 'root' || analysisSelection.tab === 'word') ? ' selected-word' : ''}`}
                   />{' '}
+                  {i === v.w.length - 1 && <>
+                    {kind && <SujudMark kind={kind} />}
+                    <AyahMarker n={v.n} onActivate={onVerseTap && (() => onVerseTap(surah.n, v))} />
+                  </>}
                 </span>
               )
             })}
-            {sujudKind(surah.n,v.n) && <SujudMark kind={sujudKind(surah.n,v.n)!} />}<AyahMarker n={v.n} onActivate={onVerseTap && (() => onVerseTap(surah.n, v))} />{continues ? ' ' : null}
+            {continues ? ' ' : null}
           </span>{!continues ? ' ' : null}
           </span>
         )})}
@@ -83,4 +93,62 @@ export default function FlowPage({ sm, surah, trans, showTrans, translator, font
 
     </div>
   )
+}
+
+// Justification aligns advance boxes. Hafs leaves different amounts of ink
+// outside those boxes, particularly under a final ra. Correct only the painted
+// left edge of full lines, without reflowing the selectable text or its spaces.
+function alignFlowEdges(text: HTMLElement) {
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return
+  ctx.direction = 'rtl'
+  ctx.textAlign = 'left'
+  ctx.textRendering = 'geometricPrecision'
+  const adjusted = new Set<HTMLElement>()
+  let lastWidth = 0
+  let live = true
+  const clear = () => {
+    for (const token of adjusted) {
+      token.style.removeProperty('left')
+      delete token.dataset.opticalEdge
+    }
+    adjusted.clear()
+  }
+  const measure = () => {
+    if (!live || !text.clientWidth) return
+    clear()
+    lastWidth = text.clientWidth
+    const box = text.getBoundingClientRect()
+    const size = parseFloat(getComputedStyle(text).fontSize)
+    const changes: [HTMLElement, number][] = []
+    const tokens = text.querySelectorAll<HTMLElement>('.quran-word, .ayah-marker')
+    for (const token of tokens) {
+      const rect = token.getBoundingClientRect()
+      const gap = rect.left - box.left
+      if (gap > size * .32 || token === tokens[tokens.length - 1]) continue
+      const style = getComputedStyle(token)
+      ctx.font = style.fontSize + ' Hafs'
+      const metrics = ctx.measureText(token.textContent ?? '')
+      const inset = (rect.width - metrics.width) / 2 - metrics.actualBoundingBoxLeft
+      const shift = size * .04 - gap - inset
+      if (Math.abs(shift) > .2 && Math.abs(shift) <= size * .35) changes.push([token, shift])
+    }
+    for (const [token, shift] of changes) {
+      token.dataset.opticalEdge = ''
+      token.style.left = shift + 'px'
+      adjusted.add(token)
+    }
+  }
+  const observer = new ResizeObserver(() => {
+    if (text.clientWidth !== lastWidth && document.fonts.status === 'loaded') measure()
+  })
+  observer.observe(text)
+  document.fonts.ready.then(measure)
+  document.fonts.addEventListener('loadingdone', measure)
+  return () => {
+    live = false
+    observer.disconnect()
+    document.fonts.removeEventListener('loadingdone', measure)
+    clear()
+  }
 }

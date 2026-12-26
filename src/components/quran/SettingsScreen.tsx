@@ -71,7 +71,7 @@ export default function SettingsScreen({ showTranslation, onTranslation, meta, m
           <AppearanceColors />
         </ReaderDisplayControls>
       </div>}
-      {tab === 'language' && <div className="settings-stack"><LanguageSettings translator={translator} onTranslation={onTranslator} /><CalendarSettings /></div>}
+      {tab === 'language' && <div className="settings-stack locale-settings"><LanguageSettings translator={translator} onTranslation={onTranslator} /><CalendarSettings /></div>}
       {tab === 'downloads' && <div className="settings-stack"><DownloadsManager meta={meta} /><OfflineSettings /></div>}
     </div>
   </section>

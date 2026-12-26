@@ -7,7 +7,6 @@ import {t, uiDirection} from '@/lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import LanguageSettings from './LanguageSettings'
 import CalendarSettings from './CalendarSettings'
-import {TRANSLATION_IDS} from '@/lib/translations'
 import ResourcePicker from './ResourcePicker'
 import {RESOURCES} from '@/lib/resources'
 import { AppearanceColors, ThemeSelector } from './Appearance'
@@ -25,7 +24,7 @@ import { APP_NAME } from '@/lib/branding'
 import type { Meta, Translator } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
 import { destinationSuggestions, NAVIGATION_HELP, type Destination } from '@/lib/navigation'
-import { IconClose, IconStar, IconBook, IconTranslate, IconSortIndex } from './Ornaments'
+import { IconClose, IconStar, IconBook, IconSortIndex } from './Ornaments'
 import { ArrowLeft, ArrowRight, ChevronLeft, GitCompareArrows, Info, Settings } from 'lucide-react'
 import { AdvancedSearchIcon } from './ReaderSearchIcon'
 
@@ -310,12 +309,6 @@ export default function NavDrawer(props: Props) {
               <CalendarSettings/>
               <button type="button" className="chip min-h-11" onClick={()=>setTab('downloads')}>{t('downloads.manage')}</button>
               <OfflineSettings />
-
-              <section>
-                <h3 className="text-sm font-bold mb-3 flex items-center gap-2" style={{ color: 'var(--ink)' }}>
-                  <IconTranslate />{t("ui.52baa2cbee")}</h3>
-                <ResourcePicker label={t("ui.37e2fdb79c")} ids={TRANSLATION_IDS.map(id=>`translation:${id}`)} value={`translation:${props.translator}`} onChange={id=>props.onTranslator(id.replace(/^translation:/,'') as Translator)}/>
-              </section>
 
               <section><h3 className="text-sm font-bold mb-3" style={{color:'var(--ink)'}}>{t("ui.b6a850cc59")}</h3><ResourcePicker browse label={t("ui.8a52f7bc3f")} ids={RESOURCES.map(r=>r.id)} value="" onChange={()=>{}}/></section>
 

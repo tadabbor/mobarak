@@ -28,3 +28,20 @@ their own pointer events and do not forward them to the covered reader.
 The drawer's visual backdrop does not intercept input on exposed Quran.
 Outside-pointer dismissal uses `useDismissiblePanel`; wheel events stay on
 the surface under the pointer, so scrolling inside a menu does not turn surahs.
+
+## Hafs shaping, alignment and emphasis
+
+Keep contextual alternates (`calt`), ligatures and mark positioning enabled
+on Quran text. In particular, check the dagger alif and madd in Al-Isra 32,
+44 and 51. A word and its combining marks must remain one shaping run.
+No marks are removed or moved in the source to adjust positioning.
+
+Flow justifies inter-word spaces and keeps the verse number with the final
+word. After the font loads, the reader measures the ink at the left edge of
+full lines and makes small position corrections for the font's side bearings.
+The last line is left natural. A change to width or font size recalculates
+the offsets. Mushaf layout still measures each fixed source line separately.
+
+In the study editor, emphasis retains the regular Hafs metrics. A thin
+stroke and a theme-aware ink color distinguish emphasized text without
+synthetic bold or extra spacing.

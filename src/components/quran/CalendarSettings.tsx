@@ -1,11 +1,21 @@
 'use client'
+import {CalendarDays,ChevronDown} from 'lucide-react'
 import {t} from '@/lib/i18n'
 import {CALENDARS,isCalendar} from '@/lib/calendar'
 import {useCalendar} from '@/lib/use-calendar'
 export default function CalendarSettings(){
  const {preference,setCalendar,formatDate}=useCalendar()
- return <section><h3 className="text-sm font-bold mb-3">{t('calendar.settings')}</h3>
-  <label className="text-sm flex flex-col gap-2">{t('calendar.type')}<select className="resource-select" aria-label={t('calendar.type')} value={preference} onChange={e=>{if(isCalendar(e.target.value))setCalendar(e.target.value)}}>{CALENDARS.map(id=><option value={id} key={id}>{t(`calendar.${id}`)}</option>)}</select></label>
-  <p className="text-xs leading-7 mt-2">{t('calendar.example',{date:formatDate('2026-10-28')})}</p>
+ const today=new Date()
+ const iso=[today.getFullYear(),today.getMonth()+1,today.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
+ return <section className="locale-row">
+  <h3><CalendarDays size={20} aria-hidden="true"/>{t('calendar.type')}</h3>
+  <div className="locale-calendar">
+   <select className="resource-select" aria-label={t('calendar.type')} value={preference}
+    onChange={e=>{if(isCalendar(e.target.value))setCalendar(e.target.value)}}>
+    {CALENDARS.map(id=><option value={id} key={id}>{t(`calendar.${id}`)}</option>)}
+   </select>
+   <ChevronDown size={16} aria-hidden="true"/>
+  </div>
+  <div className="locale-detail"><time dateTime={iso}>{formatDate(iso)}</time></div>
  </section>
 }

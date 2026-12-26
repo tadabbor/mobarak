@@ -188,7 +188,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
 
   return (
     <div
-      ref={frameRef} data-quran-copy-surface
+      ref={frameRef} lang="ar" data-quran-copy-surface
       className="font-quran mushaf-typeset relative w-full"
       data-opening={page <= 2 || undefined}
       style={{ lineHeight: 1.75, color: 'var(--ink)' }}

@@ -18,8 +18,8 @@ export default function ResourcePicker({ids,value,onChange,label,browse=false}:{
  const filtered=filterResources(resources,{query,country,language,style,kind})
  return <><div className="resource-picker-trigger"><button type="button" className="resource-select" aria-label={browse?t("ui.6ad327d237"):t("ui.558dc6254e",{p0:(label)})} aria-haspopup="dialog" onClick={()=>{setQuery('');setCountry('');setLanguage('');setStyle('');setKind('');setOpen(true)}}>{selected?.kind==='recitation' ? <>
    <ResourcePortrait image={selected.image}/>
-   <span className="reciter-name"><small>{label}{selected.style && <> · {t(RECITATION_STYLES[selected.style])}</>}</small>
-     <b>{selected.creator ?? selected.name}</b></span>
+   <span className="reciter-name">
+     <b>{selected.creator ?? selected.name}</b>{selected.style && <small> · {t(RECITATION_STYLES[selected.style])}</small>}</span>
  </> : <span>{selected?.creator??selected?.name??(browse?t("ui.6ad327d237"):label)}</span>}<ChevronDown size={15}/></button>{selected&&<SourceReference sourceId={selected.id} iconOnly/>}</div>
  <Dialog open={open} onOpenChange={setOpen}><DialogContent className="resource-picker-dialog" dir={uiDirection()} aria-describedby={undefined}><DialogHeader><DialogTitle>{browse?t("ui.b6a850cc59"):t("ui.558dc6254e",{p0:(label)})}</DialogTitle></DialogHeader>
  <div className="resource-picker-search"><Search size={16}/><DictationInput type="search" aria-label={t("ui.a24381d8b8",{p0:(label)})} placeholder={t("ui.4985474be1")} value={query} onChange={e=>setQuery(e.target.value)}/></div>

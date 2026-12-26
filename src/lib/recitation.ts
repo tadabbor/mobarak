@@ -56,7 +56,7 @@ function proxyUrl(surah:number,ayah:number,reciter:Reciter) {
 }
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2]
 export const REPEAT_OPTIONS = [1, 2, 3, 5, 10, 0]
-export interface PracticeRange { from: number; to: number; verse: number; rounds: number; pause: number }
+export interface PracticeRange { unit:import('./practice-range').Unit; fromS:number; toS:number; from: number; to: number; verse: number; rounds: number; pause: number }
 
 export function playbackClock(seconds: number): string {
   const time = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0

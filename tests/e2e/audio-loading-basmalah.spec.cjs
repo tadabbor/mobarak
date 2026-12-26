@@ -76,7 +76,7 @@ test('a pinned chapter includes its opening and plays it offline without adding 
  await page.locator('.recitation-bar [aria-haspopup]').click()
  await page.locator('.recitation-tabs button').last().click()
  const download=page.locator('.recitation-download').first()
- await download.locator('.lucide-download').click()
+ await download.locator('.lucide-download').first().click()
  await expect(download.locator('.lucide-check')).toBeVisible()
  expect(files.slice().sort()).toEqual(['112000.mp3','112001.mp3','112002.mp3','112003.mp3','112004.mp3'])
  await page.goto('/s/112/a/1')

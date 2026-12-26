@@ -1,4 +1,8 @@
 {
+  "audio.translation": "অডিও অনুবাদ",
+  "audio.none": "কোনোটিই নয়",
+  "audio.custom": "নির্বাচিত অংশ",
+  "audio.normal": "স্বাভাবিক প্লেব্যাক",
   "audio.hizb": "হিজব",
   "audio.download": "ডাউনলোড",
   "copy.firstVerse": "আয়াত থেকে",

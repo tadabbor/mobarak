@@ -1,6 +1,8 @@
 'use client'
+
+import { IconTranslate } from './Ornaments'
 import {useEffect,useRef,useState} from 'react'
-import {Check,Download,Languages,Square,Trash2} from 'lucide-react'
+import {Check,Download,Square,Trash2} from 'lucide-react'
 import {t} from '@/lib/i18n'
 import {toFa} from '@/lib/quran'
 import {AUDIO_TRANSLATIONS,RECITERS,hasOpening,type Reciter} from '@/lib/recitation'
@@ -8,7 +10,7 @@ import {audioDownloadStatus,deleteRecitation,downloadRecitation,getVerseAudio,li
 import {cacheNativeVerse,nativeCommand,nativeRecitationAvailable} from '@/lib/native-recitation'
 import {chapters} from '@/lib/practice-range'
 import ResourcePicker from './ResourcePicker'
-import {ChapterSearch,matchingChapters} from './PlaybackPickers'
+import {ChapterSearch,matchingChapters,TranslationPicker} from './PlaybackPickers'
 
 type Job={track:Reciter;s:number;done:number;index:number;total:number}
 const mb=(bytes:number)=>toFa(Math.ceil(bytes/1048576*10)/10)+' '+t('ui.9a29784b98')
@@ -16,7 +18,10 @@ const mb=(bytes:number)=>toFa(Math.ceil(bytes/1048576*10)/10)+' '+t('ui.9a29784b
 // Owned by the player settings so a transfer survives closing the dialog.
 export function useAudioLibrary(current:number,reciter:Reciter,translation:Reciter|undefined,visible:boolean){
   const [picked,setPicked]=useState<Reciter>()
-  const track=picked ?? reciter
+  const [spoken,setSpoken]=useState(false)
+  const [spokenId,setSpokenId]=useState<string>()
+  const voice=AUDIO_TRANSLATIONS.find(item=>item.id===(spokenId ?? translation?.id))
+  const track=spoken ? voice : picked ?? reciter
   const [query,setQuery]=useState('')
   const [offline,setOffline]=useState(false)
   const [items,setItems]=useState<DownloadedRecitation[]>([])
@@ -34,20 +39,22 @@ export function useAudioLibrary(current:number,reciter:Reciter,translation:Recit
       .catch(()=>{if(live)setMessage(t('downloads.failed'))})
     return ()=>{live=false}
   },[visible,revision])
-  function choose(next:Reciter){
-    setPicked(next);setConfirm(null);setSelected([]);setQuery('');setOffline(false)
+  function resetList(){
+    setConfirm(null);setSelected([]);setQuery('');setOffline(false);setMessage('')
   }
-  const saved=items.filter(row=>row.reciterId===track.id)
+  function remember(item:Reciter){
+    if(spoken)setSpokenId(item.id)
+    else setPicked(item)
+  }
+  const saved=items.filter(row=>row.reciterId===track?.id)
   const bySurah=new Map(saved.map(row=>[row.surah,row]))
-  const complete=(s:number)=>bySurah.get(s)?.count===chapters[s-1].vc && (!hasOpening(s,track)||bySurah.get(s)?.opening)
-  const filtered=matchingChapters(query).filter(s=>!offline||bySurah.has(s.n))
-  if(!query)filtered.sort((a,b)=>Number(b.n===current)-Number(a.n===current))
+  const complete=(s:number)=>track && bySurah.get(s)?.count===chapters[s-1].vc && (!hasOpening(s,track)||bySurah.get(s)?.opening)
+  const filtered=matchingChapters(query).filter(s=>!offline||bySurah.has(s.n)).sort((a,b)=>a.n-b.n)
   const available=filtered.filter(s=>!complete(s.n)).map(s=>s.n)
-  const spoken=AUDIO_TRANSLATIONS.some(item=>item.id===track.id)
   const action=t(spoken?'auto.downloadTranslation':'ui.4078092b65')
   async function download(numbers:number[]){
-    if(request.current)return
-    setPicked(track)
+    if(request.current || !track)return
+    remember(track)
     const controller=new AbortController()
     request.current=controller
     const {signal}=controller
@@ -78,6 +85,7 @@ export function useAudioLibrary(current:number,reciter:Reciter,translation:Recit
     }
   }
   async function remove(s:number){
+    if(!track)return
     try{
       if(native)await nativeCommand({op:'deleteCache',r:track.id,s})
       await deleteRecitation(s,track)
@@ -86,23 +94,26 @@ export function useAudioLibrary(current:number,reciter:Reciter,translation:Recit
     }catch{setMessage(t('ui.398f681786'))}
     setConfirm(null)
   }
-  const active=job && job.track.id===track.id ? job : null
-  return <section className="audio-library recitation-download" aria-label={track.name}>
+  const active=job && job.track.id===track?.id ? job : null
+  return <section className="audio-library recitation-download" aria-label={track?.name ?? t('audio.translation')}>
     <div className="library-tracks">
-      <button type="button" aria-pressed={!spoken} onClick={()=>choose(reciter)}>{t('ui.2ea8f68e72')}</button>
-      {!native && <button type="button" aria-pressed={spoken} onClick={()=>choose(translation ?? AUDIO_TRANSLATIONS[0])}>
-        <Languages size={16}/>{t('ui.37e2fdb79c')}</button>}
+      <button type="button" aria-pressed={!spoken} onClick={()=>{if(spoken){setSpoken(false);resetList()}}}>{t('ui.2ea8f68e72')}</button>
+      {!native && <button type="button" aria-pressed={spoken} onClick={()=>{if(!spoken){setSpoken(true);resetList()}}}>
+        <IconTranslate size={16}/>{t('audio.translation')}</button>}
     </div>
-    {spoken ? <div className="library-tracks">{AUDIO_TRANSLATIONS.map(item=><button type="button" key={item.id} aria-pressed={item.id===track.id} onClick={()=>choose(item)}>{item.name}</button>)}</div>
+    {spoken ? <TranslationPicker title={t('audio.translation')} value={voice?.id ?? ''}
+        onChange={id=>{setSpokenId(id);resetList()}}/>
       : <ResourcePicker label={t('ui.48288575ed')} ids={RECITERS.map(item=>'reciter:'+item.id)}
-          value={'reciter:'+track.id} onChange={id=>choose(RECITERS.find(item=>'reciter:'+item.id===id)!)}/>}
+          value={'reciter:'+(picked ?? reciter).id} onChange={id=>{setPicked(RECITERS.find(item=>'reciter:'+item.id===id));resetList()}}/>}
+    {track && <>
     <ChapterSearch query={query} setQuery={q=>{setQuery(q);setConfirm(null)}}/>
     <div className="library-summary">
       <button type="button" aria-pressed={offline} onClick={()=>{setOffline(!offline);setSelected([]);setConfirm(null)}}>
         {t('auto.downloads')} · {toFa(saved.length)}{saved.length>0 && ' · '+mb(saved.reduce((n,r)=>n+r.bytes,0))}
       </button>
-      {!!available.length && !job && <label><input type="checkbox" checked={available.every(n=>selected.includes(n))} onChange={e=>{setPicked(track);setSelected(e.target.checked?[...new Set([...selected,...available])]:selected.filter(n=>!available.includes(n)))}}/>{t('ui.15270886ea')}</label>}
+      {!!available.length && !job && <label><input type="checkbox" checked={available.every(n=>selected.includes(n))} onChange={e=>{remember(track);setSelected(e.target.checked?[...new Set([...selected,...available])]:selected.filter(n=>!available.includes(n)))}}/>{t('ui.15270886ea')}</label>}
     </div>
+    </>}
     {job ? <div className="library-job">
       <span>{job.track.name} · {chapters[job.s-1].fa} · {toFa(job.done)} / {toFa(chapters[job.s-1].vc)}
         {job.total>1 && <> · {toFa(job.index+1)} {t('ui.77e7a9224b')} {toFa(job.total)}</>}</span>
@@ -112,6 +123,7 @@ export function useAudioLibrary(current:number,reciter:Reciter,translation:Recit
       <Download size={18}/>{t('audio.download')} · {toFa(selected.length)} {t('copy.token.surah')}
     </button>}
     {message && <small role="alert">{message}</small>}
+    {track && <>
     <div className="library-list nice-scroll" key={track.id+query+offline}>
       {!filtered.length && <p>{t('ui.b548ad6007')}</p>}
       {filtered.map(({n,fa,vc})=>{
@@ -120,7 +132,7 @@ export function useAudioLibrary(current:number,reciter:Reciter,translation:Recit
         return <div key={n} className="library-row" data-current={n===current}>
           <label>
             {ready ? <Check size={18}/> : <input type="checkbox" disabled={!!job} checked={selected.includes(n)}
-              onChange={e=>{setPicked(track);setSelected(e.target.checked?[...selected,n]:selected.filter(s=>s!==n))}}/>}
+              onChange={e=>{remember(track);setSelected(e.target.checked?[...selected,n]:selected.filter(s=>s!==n))}}/>}
             <span><b>{toFa(n)} · {fa}</b>
               <small>{row && !ready && toFa(row.count)+' / '}{toFa(vc)} {t('auto.verses')}{row && ' · '+mb(row.bytes)}</small>
             </span>
@@ -129,7 +141,7 @@ export function useAudioLibrary(current:number,reciter:Reciter,translation:Recit
           {!!row && !ready && active?.s!==n && <progress aria-label={fa} value={row.count} max={vc}/>}
           {!ready && <button type="button" disabled={!!job} title={action} aria-label={action+' · '+fa} onClick={()=>download([n])}><Download size={18}/></button>}
           {row && <button type="button" disabled={!!job} aria-label={t(spoken?'auto.deleteTranslation':'ui.e2188fd0aa')+' · '+fa}
-            onClick={()=>{setPicked(track);setConfirm(n===confirm?null:n)}}><Trash2 size={16}/></button>}
+            onClick={()=>{remember(track);setConfirm(n===confirm?null:n)}}><Trash2 size={16}/></button>}
           {confirm===n && <div className="library-confirm">
             <button type="button" disabled={!!job} onClick={()=>remove(n)}>{t('auto.remove')} · {fa}</button>
             <button type="button" onClick={()=>setConfirm(null)}>{t('ui.313cbecb4d')}</button>
@@ -138,5 +150,6 @@ export function useAudioLibrary(current:number,reciter:Reciter,translation:Recit
       })}
     </div>
     <details className="download-info"><summary>{t('ui.995bf8fa6b')}</summary><small>{t('ui.27e353abc8')}</small></details>
+    </>}
   </section>
 }

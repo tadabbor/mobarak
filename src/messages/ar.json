@@ -1,4 +1,8 @@
 {
+  "audio.translation": "الترجمة الصوتية",
+  "audio.none": "لا شيء",
+  "audio.custom": "نطاق مخصص",
+  "audio.normal": "تشغيل عادي",
   "audio.hizb": "حزب",
   "audio.download": "تنزيل",
   "copy.firstVerse": "أول آية",

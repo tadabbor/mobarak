@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Traduction audio",
+  "audio.none": "Aucune",
+  "audio.custom": "Passage choisi",
+  "audio.normal": "Lecture normale",
   "audio.hizb": "Hizb",
   "audio.download": "Télécharger",
   "copy.firstVerse": "Du verset",

@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Sesli meal",
+  "audio.none": "Hiçbiri",
+  "audio.custom": "Seçilen aralık",
+  "audio.normal": "Normal oynatma",
   "audio.hizb": "Hizip",
   "audio.download": "İndir",
   "copy.firstVerse": "Ayetten",

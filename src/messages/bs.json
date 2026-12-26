@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Zvučni prijevod",
+  "audio.none": "Nijedan",
+  "audio.custom": "Odabrani raspon",
+  "audio.normal": "Obična reprodukcija",
   "audio.hizb": "Hizb",
   "audio.download": "Preuzmi",
   "copy.firstVerse": "Od ajeta",

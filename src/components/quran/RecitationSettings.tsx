@@ -10,7 +10,7 @@ import { nativeRecitationAvailable } from '@/lib/native-recitation'
 import { AddressPicker, TranslationPicker } from './PlaybackPickers'
 import { useAudioLibrary } from './AudioLibrary'
 import CarStudyControls from './CarStudyControls'
-import { PracticeControls } from './PracticeControls'
+import { PracticeControls, defaultRange } from './PracticeControls'
 import ResourcePicker from './ResourcePicker'
 import { Timeline, type VoiceControls } from './RecitationBar'
 
@@ -38,7 +38,7 @@ export default function RecitationSettings(props:SettingsProps) {
   const {reciter,translation,speed,onReciter,onTranslation,onSpeed,surah,ayah,practice,onPractice,onRepeat} = props
   const native=nativeRecitationAvailable()
   const [tab,setTab]=useState(0)
-  const [range,setRange]=useState<PracticeRange|null>(practice)
+  const [range,setRange]=useState<PracticeRange|null|undefined>(practice ?? undefined)
   const sections=[t('ui.2ea8f68e72'),t('auto.setting_range'),t('downloads.manage')]
   const downloads=useAudioLibrary(surah.n,reciter,translation,tab===2)
   return <DialogContent className="recitation-settings" dir={uiDirection()}>
@@ -48,7 +48,10 @@ export default function RecitationSettings(props:SettingsProps) {
     </DialogHeader>
     <div className="recitation-tabs">
       {sections.map((title,i)=><button type="button" key={i} aria-pressed={tab===i}
-        onClick={()=>setTab(i)}>{title}</button>)}
+        onClick={()=>{
+          if(i===1 && !native && range===undefined)setRange(defaultRange(surah.n,ayah,surah.vc))
+          setTab(i)
+        }}>{title}</button>)}
     </div>
     {tab===0 && <div className="recitation-group">
       <Timeline onSeek={props.onSeek} audio={props.audio} ready={props.ready}/>
@@ -81,9 +84,9 @@ export default function RecitationSettings(props:SettingsProps) {
       <CarStudyControls s={surah.n} a={ayah} onNormal={()=>{onSpeed(1);onRepeat('verseRepeats',1);onRepeat('surahRepeats',1)}}/>
     </div>}
     {tab===1 && <div className="recitation-group practice-controls">
-      <PracticeControls surah={surah.n} native={native} total={surah.vc} ayah={ayah} range={range} onRange={setRange}
+      <PracticeControls surah={surah.n} native={native} total={surah.vc} ayah={ayah} range={range ?? null} onRange={setRange}
         verseRepeats={props.verseRepeats} surahRepeats={props.surahRepeats} onRepeat={onRepeat}/>
-      {(range||practice) && <button type="button" className="recitation-apply" onClick={()=>{onPractice(range);props.onDone()}}>
+      {(range||practice) && <button type="button" className="recitation-apply" onClick={()=>{onPractice(range ?? null);props.onDone()}}>
         {range && <Play size={16} fill="currentColor"/>}{t(range?'ui.1f7cc9473a':'auto.normalPlayback')}
       </button>}
     </div>}

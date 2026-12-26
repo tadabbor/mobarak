@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Lydoversettelse",
+  "audio.none": "Ingen",
+  "audio.custom": "Valgt område",
+  "audio.normal": "Vanlig avspilling",
   "audio.hizb": "Hizb",
   "audio.download": "Last ned",
   "copy.firstVerse": "Fra vers",

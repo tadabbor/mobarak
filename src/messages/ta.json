@@ -1,4 +1,8 @@
 {
+  "audio.translation": "ஒலி மொழிபெயர்ப்பு",
+  "audio.none": "எதுவுமில்லை",
+  "audio.custom": "தேர்ந்த பகுதி",
+  "audio.normal": "வழக்கமான இயக்கம்",
   "audio.hizb": "Hizb",
   "audio.download": "பதிவிறக்கு",
   "copy.firstVerse": "வசனம் முதல்",

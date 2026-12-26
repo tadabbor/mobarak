@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Zvukový překlad",
+  "audio.none": "Žádný",
+  "audio.custom": "Vlastní rozsah",
+  "audio.normal": "Běžné přehrávání",
   "audio.hizb": "Hizb",
   "audio.download": "Stáhnout",
   "copy.firstVerse": "Od verše",

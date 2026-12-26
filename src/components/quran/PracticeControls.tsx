@@ -66,22 +66,21 @@ function Choices({label,value,onChange,seconds=false}:{
   </div>
 }
 
+export function defaultRange(surah:number,ayah:number,total:number):PracticeRange {
+  return {unit:'verse',fromS:surah,toS:surah,from:ayah,to:Math.min(ayah+2,total),verse:3,rounds:1,pause:2}
+}
+
 export function PracticeControls({native,surah,total,ayah,range,onRange,verseRepeats,surahRepeats,onRepeat}:Props) {
   const [previous,setPrevious] = useState<PracticeRange|null>(null)
-  function toggleRange() {
-    if(range) {
-      setPrevious(range)
-      onRange(null)
-    } else {
-      onRange(previous ?? {unit:"verse",fromS:surah,toS:surah,from:ayah,to:Math.min(ayah+2,total),verse:3,rounds:1,pause:2})
-    }
-  }
   return <>
-    {!native && <button type="button" className="practice-range" role="switch" aria-checked={!!range}
-      onClick={toggleRange}>
-      {t('copy.choose')}
-      <span className="reader-display-switch" aria-hidden="true"><span/></span>
-    </button>}
+    {!native && <div className="practice-buttons">
+      <button type="button" aria-pressed={!!range} onClick={()=>{
+        if(!range)onRange(previous ?? defaultRange(surah,ayah,total))
+      }}>{t('audio.custom')}</button>
+      <button type="button" aria-pressed={!range} onClick={()=>{
+        if(range){setPrevious(range);onRange(null)}
+      }}>{t('audio.normal')}</button>
+    </div>}
     {range && <RangeEditor range={range} onChange={onRange}/>}
     <Choices label={t('ui.9645b5c54f')} value={range?.verse ?? verseRepeats}
       onChange={verse=>range ? onRange({...range,verse}) : onRepeat('verseRepeats',verse)}/>

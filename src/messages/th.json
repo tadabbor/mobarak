@@ -1,4 +1,8 @@
 {
+  "audio.translation": "คำแปลเสียง",
+  "audio.none": "ไม่มี",
+  "audio.custom": "เลือกช่วง",
+  "audio.normal": "เล่นปกติ",
   "audio.hizb": "Hizb",
   "audio.download": "ดาวน์โหลด",
   "copy.firstVerse": "จากอายะห์",

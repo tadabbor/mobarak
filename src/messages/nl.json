@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Audiovertaling",
+  "audio.none": "Geen",
+  "audio.custom": "Eigen bereik",
+  "audio.normal": "Normaal afspelen",
   "audio.hizb": "Hizb",
   "audio.download": "Downloaden",
   "copy.firstVerse": "Van vers",

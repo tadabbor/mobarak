@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Audioübersetzung",
+  "audio.none": "Keine",
+  "audio.custom": "Eigener Bereich",
+  "audio.normal": "Normale Wiedergabe",
   "audio.hizb": "Hizb",
   "audio.download": "Herunterladen",
   "copy.firstVerse": "Von Vers",

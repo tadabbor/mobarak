@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Ljudöversättning",
+  "audio.none": "Ingen",
+  "audio.custom": "Valt avsnitt",
+  "audio.normal": "Normal uppspelning",
   "audio.hizb": "Hizb",
   "audio.download": "Ladda ned",
   "copy.firstVerse": "Från vers",

@@ -1,7 +1,9 @@
 'use client'
 
+import { IconTranslate } from './Ornaments'
+
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react'
-import { Languages, LoaderCircle, Pause, Play, Repeat, RotateCw, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-react'
+import { LoaderCircle, Pause, Play, Repeat, RotateCw, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-react'
 import { DialogTrigger } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { toFa, type SurahMeta } from '@/lib/quran'
@@ -106,7 +108,7 @@ export default function RecitationBar({
           {[0,1,2,3].map(i => <i key={i} style={{animationDelay:i * -.15 + 's'}} />)}
         </span>}{surah.fa} {toFa(ayah)}</b>
       <small>
-        {translated && <Languages size={13} />}
+        {translated && <IconTranslate size={13} />}
         {countdown ? t('auto.secondsCount',{count:countdown}) : voice}
       </small>
     </button>

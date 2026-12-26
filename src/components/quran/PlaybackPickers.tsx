@@ -1,7 +1,9 @@
 'use client'
 
+import { IconTranslate } from './Ornaments'
+
 import {useEffect,useState} from 'react'
-import {Check,ChevronDown,Languages,Search} from 'lucide-react'
+import {Check,ChevronDown,Search} from 'lucide-react'
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogTrigger} from '@/components/ui/dialog'
 import {t,uiDirection} from '@/lib/i18n'
 import {normalizeSearch,searchSurahs} from '@/lib/navigation'
@@ -9,19 +11,19 @@ import {loadSurah,toFa,type Meta} from '@/lib/quran'
 import meta from '../../../public/data/meta.json'
 import {AUDIO_TRANSLATIONS} from '@/lib/recitation'
 
-export function TranslationPicker({value,onChange}:{value:string;onChange:(id:string)=>void}){
+export function TranslationPicker({value,onChange,title=t('auto.setting_translation')}:{value:string;title?:string;onChange:(id:string)=>void}){
   const [open,setOpen]=useState(false)
-  const title=t('auto.setting_translation')
+  const none=t('audio.none')
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger className="resource-select translation-trigger" aria-label={title}>
-      <span className="resource-portrait"><Languages size={19}/></span>
-      <span className="reciter-name"><b>{AUDIO_TRANSLATIONS.find(track=>track.id===value)?.name ?? t('auto.off')}</b></span>
+    <DialogTrigger className="resource-select translation-trigger" aria-label={t('ui.558dc6254e',{p0:title})}>
+      <span className="resource-portrait"><IconTranslate size={19}/></span>
+      <span className="reciter-name"><b>{AUDIO_TRANSLATIONS.find(track=>track.id===value)?.name ?? none}</b></span>
       <ChevronDown size={15}/>
     </DialogTrigger>
     <DialogContent className="resource-picker-dialog audio-picker" dir={uiDirection()} aria-describedby={undefined}>
       <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
       <div className="phase3-relation-options">
-        {[{id:'',name:t('auto.off')},...AUDIO_TRANSLATIONS].map(item=>
+        {[{id:'',name:none},...AUDIO_TRANSLATIONS].map(item=>
           <label key={item.id} className="phase3-relation-option">
             <input type="radio" name="spoken-translation" className="sr-only" checked={value===item.id}
               onClick={()=>{if(value===item.id)setOpen(false)}} onChange={()=>{onChange(item.id);setOpen(false)}}/>

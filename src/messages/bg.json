@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Аудиопревод",
+  "audio.none": "Няма",
+  "audio.custom": "Избран откъс",
+  "audio.normal": "Нормално пускане",
   "audio.hizb": "Хизб",
   "audio.download": "Изтегляне",
   "copy.firstVerse": "От аят",

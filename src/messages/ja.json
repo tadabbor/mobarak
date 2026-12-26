@@ -1,4 +1,8 @@
 {
+  "audio.translation": "音声翻訳",
+  "audio.none": "なし",
+  "audio.custom": "範囲指定",
+  "audio.normal": "通常再生",
   "audio.hizb": "Hizb",
   "audio.download": "ダウンロード",
   "copy.firstVerse": "節から",

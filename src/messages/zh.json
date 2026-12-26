@@ -1,4 +1,8 @@
 {
+  "audio.translation": "有声译文",
+  "audio.none": "无",
+  "audio.custom": "自选范围",
+  "audio.normal": "正常播放",
   "audio.hizb": "希兹布",
   "audio.download": "下载",
   "copy.firstVerse": "从第",

@@ -1,4 +1,8 @@
 {
+  "audio.translation": "Аудиоперевод",
+  "audio.none": "Нет",
+  "audio.custom": "Выбранный отрывок",
+  "audio.normal": "Обычное воспроизведение",
   "audio.hizb": "Хизб",
   "audio.download": "Скачать",
   "copy.firstVerse": "С аята",

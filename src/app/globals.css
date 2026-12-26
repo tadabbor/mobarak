@@ -1911,7 +1911,7 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .audio-picker .resource-picker-search,.audio-library .resource-picker-search { margin:0; min-height:42px; }
 .audio-picker input[type=search],.audio-library input[type=search] { font-size:16px; }
 .audio-picker .resource-picker-results { overscroll-behavior:contain; }
-.address-option { padding:8px; width:100%; min-height:48px; text-align:start; border-radius:10px; }
+.address-option { position:relative; padding:8px; width:100%; min-height:48px; text-align:start; border-radius:10px; }
 .address-option b { min-width:34px; font-size:13px; text-align:center; color:var(--ink-soft); }
 .address-option .address-text { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .address-option .font-quran { font-size:22px; line-height:2; }

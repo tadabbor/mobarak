@@ -336,3 +336,16 @@ test('download order follows the mushaf and choosing no translation stays indepe
   await settings.locator('.recitation-tabs button').first().click()
   await expect(picker).toContainText('فولادوند')
 })
+
+test('scrolling to verse 276 keeps the picker title and close button in view',async({page})=>{
+  const {bar}=await openPlayer(page,{path:'/s/2/a/118'})
+  await bar.getByRole('button',{name:'تنظیمات تلاوت و دانلود'}).click()
+  const settings=page.locator('.recitation-settings')
+  await settings.locator('.address-trigger').click()
+  const modal=page.locator('.audio-picker')
+  await modal.locator('.address-option').nth(275).scrollIntoViewIfNeeded()
+  await expect(modal.locator('[data-slot=dialog-title]')).toBeInViewport({ratio:0.9})
+  await expect(modal.locator('[data-slot=dialog-close]')).toBeInViewport({ratio:0.9})
+  await modal.locator('.address-option').nth(275).click()
+  await expect(settings.locator('.address-trigger')).toContainText('بقره ۲۷۶')
+})

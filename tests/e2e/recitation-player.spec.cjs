@@ -85,6 +85,8 @@ test('the play button follows the word sheet and the playing row stays below it'
   expect(row.height).toBeLessThanOrEqual(54)
   const panel = await sheet.boundingBox()
   expect(panel.y+panel.height).toBeLessThanOrEqual(row.y)
+  expect(row.width).toBeCloseTo(panel.width, 0)
+  expect(row.x).toBeCloseTo(panel.x, 0)
   await bar.getByLabel('بستن پخش تلاوت').click()
   await expect.poll(gap).toBe(10)
 })

@@ -9,13 +9,32 @@ export const RECITER: Reciter = RECITERS[0]
 export const AUDIO_ORIGIN = 'https://verses.quran.com'
 /** Fatiha already contains it as ayah 1; Tawbah has no opening basmalah. */
 export function needsOpeningBasmalah(surah:number,ayah:number){return ayah===1&&surah!==1&&surah!==9}
+export function hasOpening(surah:number,reciter:Reciter) {
+  // Tanzil's bismIncluded catalogue: Parhizgar, Ajami and both translations
+  // have their own opening inside the first verse file.
+  return needsOpeningBasmalah(surah,1) && !['parhizgar','tanzil-ajamy'].includes(reciter.id)
+    && RECITERS.some(r=>r.id===reciter.id)
+}
 export function recitationSourceUrl(surah:number,ayah:number,reciter:Reciter=RECITER) {
   if(!Number.isInteger(surah)||surah<1||surah>114||!Number.isInteger(ayah)||ayah<1||ayah>286)throw new Error('invalid-location')
+  return trackSourceUrl(surah,ayah,reciter)
+}
+// Index zero is a recording, never a verse or translation.
+export function openingSourceUrl(surah:number,reciter:Reciter) {
+  if(!Number.isInteger(surah)||surah<2||surah>114||!hasOpening(surah,reciter))throw new Error('invalid-opening')
+  return trackSourceUrl(surah,0,reciter)
+}
+function trackSourceUrl(surah:number,ayah:number,reciter:Reciter) {
   const file=`${String(surah).padStart(3,'0')}${String(ayah).padStart(3,'0')}.mp3`
   return reciter.everyAyahDirectory?`https://everyayah.com/data/${encodeURIComponent(reciter.everyAyahDirectory)}/${file}`:reciter.tanzilDirectory?`https://tanzil.net/res/audio/${encodeURIComponent(reciter.tanzilDirectory)}/${file}`:`${AUDIO_ORIGIN}/Minshawi/Murattal/mp3/${file}`
 }
 export function recitationUrl(surah:number,ayah:number,reciter:Reciter=RECITER) {
-  const source=recitationSourceUrl(surah,ayah,reciter)
+  return trackUrl(surah,ayah,reciter,recitationSourceUrl(surah,ayah,reciter))
+}
+export function openingUrl(surah:number,reciter:Reciter) {
+  return trackUrl(surah,0,reciter,openingSourceUrl(surah,reciter))
+}
+function trackUrl(surah:number,ayah:number,reciter:Reciter,source:string) {
   // Tanzil serves playable audio without fetch CORS. Our fixed-source endpoint
   // makes explicit downloads and IndexedDB caching work in browsers and native clients.
   if(reciter.tanzilDirectory||reciter.everyAyahDirectory)return `${process.env.NEXT_PUBLIC_DESKTOP==='1'?'https://quran-vajeh.vercel.app':''}/api/recitation?r=${encodeURIComponent(reciter.id)}&s=${surah}&a=${ayah}`

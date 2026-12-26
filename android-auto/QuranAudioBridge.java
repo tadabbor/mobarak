@@ -125,13 +125,15 @@ public final class QuranAudioBridge implements AutoCloseable {
       String r=c.getString("r");int s=c.getInt("s");validate(r,s,1);
       files.execute(()->{
         boolean success=true;
-        for(int a=1;a<=counts[s-1];a++){File file=audioFile(activity,r,s,a);if(file.exists()&&!file.delete())success=false;}
+        for(int a=0;a<=counts[s-1];a++){File file=audioFile(activity,r,s,a);if(file.exists()&&!file.delete())success=false;}
         File pin=new File(audioFile(activity,r,s,1).getParentFile(),String.format(Locale.ROOT,"%03d.pin",s));if(pin.exists()&&!pin.delete())success=false;
         final boolean deleted=success;activity.runOnUiThread(()->{if(deleted){refreshDownloads();ok(id);}else sendError(id,"delete-failed");});
       });return;
     }
     if(op.equals("cache")){
-      String r=c.getString("r");int s=c.getInt("s"),a=c.getInt("a");validate(r,s,a);
+      String r=c.getString("r");int s=c.getInt("s"),a=c.getInt("a");
+      // Index zero is cache-only. Playback selections must still be real verses.
+      if(a==0&&reciters.contains(r)&&QuranVerseMediaSourceFactory.separateOpening(r,s))validate(r,s,1);else validate(r,s,a);
       String base64=c.getString("data");boolean pinned=c.optBoolean("pin");
       files.execute(()->{
         File temp=null;

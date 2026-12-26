@@ -34,12 +34,14 @@ test('the recitation button opens the player, collapses its controls and brings 
  // Open with controls visible.
  await expect(button).toHaveAttribute('aria-expanded','true');
  await expect(button).toHaveAttribute('aria-label','جمع‌کردن کنترل‌های تلاوت');
+ await expect(button.locator('.lucide-chevron-left')).toBeVisible();
  await expect(page.getByRole('button',{name:'جمع‌کردن کنترل‌های تلاوت',exact:true})).toBeVisible();
 
  // Collapse the controls: the toolbar button offers to bring them back.
  await button.click();
  await expect(button).toHaveAttribute('aria-expanded','false');
  await expect(button).toHaveAttribute('aria-label','بازکردن نوار و ادامهٔ تلاوت');
+ await expect(button.locator('.lucide-chevron-right')).toBeVisible();
 
  // Bring them back.
  await button.click();
@@ -68,6 +70,7 @@ test('moving the launcher never plays audio and the transport stays centered', a
   await button.click()
   const play = page.locator('.recitation-bar .recitation-play')
   await expect(play).toBeVisible()
+  await expect(page.locator('.recitation-toggle .lucide-chevron-right')).toBeVisible()
   const center = await play.boundingBox()
   expect(Math.abs(center.x + center.width/2 - width/2)).toBeLessThan(1)
   expect(await play.evaluate(el => el.getAnimations().length)).toBe(0)

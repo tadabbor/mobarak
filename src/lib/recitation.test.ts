@@ -52,3 +52,28 @@ test('practice repeats the selected verses after each complete recitation and tr
   expect(played).toEqual([4,4,5,5,4,4,5,5])
   expect(nextRecitation({ayah:4,verseRound:1,surahRound:3}, 4, 1, 0, 4)).toEqual({ayah:4,verseRound:1,surahRound:4})
 })
+
+test('opening ranges are scoped to a recording and never applied to a translation or regular verse',async()=>{
+ const {hasOpening,openingUrl,AUDIO_TRANSLATIONS}=await import('./recitation')
+ const {default:clips}=await import('./opening-recordings.json')
+ for(const source of [...RECITERS,...AUDIO_TRANSLATIONS]){
+   const embedded=['parhizgar','tanzil-ajamy'].includes(source.id)||source.id.startsWith('translation-')
+   for(let s=1;s<=114;s++){
+     expect(hasOpening(s,source)).toBe(s!==1&&s!==9&&!embedded)
+     if(!hasOpening(s,source))expect(()=>openingUrl(s,source)).toThrow()
+     else expect(openingUrl(s,source)).toEndWith(source===RECITERS[0]?`/${String(s).padStart(3,'0')}000.mp3`:`&s=${s}&a=0`)
+   }
+ }
+ for(const [id,clip] of Object.entries(clips)){
+   expect(RECITERS.some(r=>r.id===id)).toBe(true)
+   expect(clip.ranges).toHaveLength(115)
+   clip.ranges.forEach((range,s)=>{
+     if(s<2||s===9)expect(range).toBeNull()
+     else if(range){
+       expect(range[0]).toBeGreaterThanOrEqual(0)
+       expect(range[1]-range[0]).toBeGreaterThan(1000)
+       expect(range[1]-range[0]).toBeLessThan(400000)
+     } else expect(id).toBe('tanzil-basfar')
+   })
+ }
+})

@@ -32,3 +32,29 @@ test('Mansoori uses the registered EveryAyah origin through the bounded proxy',a
  const result=await GET(request('r=everyayah-mansoori&s=20&a=72&url=https://other.test'))
  expect(result.status).toBe(200);expect(url).toBe('https://everyayah.com/data/Karim_Mansoori_40kbps/020072.mp3');expect(result.headers.get('X-Audio-Source')).toBe('everyayah.com')
 })
+
+test('opening proxy rejects missing addresses, embedded openings and translations',async()=>{
+ globalThis.fetch=(async()=>{throw new Error('must not fetch')}) as unknown as typeof fetch
+ for(const query of ['r=parhizgar&s=2&a=0','r=tanzil-ajamy&s=2&a=0','r=translation-fa-fooladvand&s=2&a=0','r=tanzil-husary&s=1&a=0','r=tanzil-husary&s=9&a=0','r=tanzil-husary&s=2']){
+  expect((await GET(request(query))).status).toBe(400)
+ }
+})
+
+test('openings use only the selected reciter and chapter, including a bounded clip for Tunaiji',async()=>{
+ const urls:string[]=[]
+ let ignoreRange=false
+ globalThis.fetch=(async(input,init)=>{
+  urls.push(String(input))
+  const range=new Headers(init?.headers).get('Range')
+  if(!range||ignoreRange)return new Response(new Uint8Array([73,68,51]),{headers:{'Content-Type':'audio/mpeg'}})
+  const [start,end]=range.substring(6).split('-').map(Number)
+  const data=new Uint8Array(end-start+1)
+  data[0]=255
+  return new Response(data,{status:206,headers:{'Content-Type':'audio/mpeg','Content-Range':`bytes ${start}-${end}/9000000`}})
+ }) as typeof fetch
+ expect((await GET(request('r=tanzil-sudais&s=2&a=0'))).status).toBe(200)
+ expect((await GET(request('r=everyayah-tunaiji&s=20&a=0'))).status).toBe(200)
+ expect(urls).toEqual(['https://tanzil.net/res/audio/sudais/002000.mp3','https://cdn.mp3quran.net/audio/khalifa-tunaiji/r1/020.mp3'])
+ ignoreRange=true
+ expect((await GET(request('r=everyayah-tunaiji&s=20&a=0'))).status).toBe(502)
+})

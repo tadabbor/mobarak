@@ -87,7 +87,7 @@ export default function RecitationBar({
 }: BarProps) {
   const mode = status === 'idle' ? 'idle' : !expanded && !error ? 'folded' : 'bar'
   const {panel, transition, handles, edge} = useRecitationMotion(mode)
-  const entry = <AudioToolbarButton status={status} expanded={expanded}
+  const entry = <AudioToolbarButton edge={edge} status={status} expanded={expanded}
     onOpen={transition(onOpen)} onFold={transition(onCollapse)} />
   if (mode === 'idle') return <div ref={panel} className="recitation-launch" data-edge={edge} {...handles}>{entry}</div>
   const voice = translated && translation ? translation.name : reciter.name

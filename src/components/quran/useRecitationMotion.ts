@@ -109,5 +109,6 @@ export function useRecitationMotion(mode: Mode) {
       snap(event.currentTarget, event.key === 'ArrowRight')
     },
   }
-  return {panel, transition, handles, edge:right ? 'right' : 'left'}
+  const edge: 'left' | 'right' = right ? 'right' : 'left'
+  return {panel, transition, handles, edge} as const
 }

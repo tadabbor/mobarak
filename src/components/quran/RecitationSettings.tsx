@@ -5,7 +5,7 @@ import { Check, Download, Trash2 } from 'lucide-react'
 import { DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { toFa, type SurahMeta } from '@/lib/quran'
-import { AUDIO_TRANSLATIONS, PLAYBACK_SPEEDS, RECITERS, REPEAT_OPTIONS, type PracticeRange, type Reciter } from '@/lib/recitation'
+import { hasOpening, AUDIO_TRANSLATIONS, PLAYBACK_SPEEDS, RECITERS, REPEAT_OPTIONS, type PracticeRange, type Reciter } from '@/lib/recitation'
 import { cacheNativeVerse, nativeCommand, nativeRecitationAvailable } from '@/lib/native-recitation'
 import { audioDownloadStatus, deleteRecitation, downloadRecitation, getVerseAudio } from '@/lib/recitation-storage'
 import CarStudyControls from './CarStudyControls'
@@ -57,7 +57,7 @@ function useOfflineTrack(surah:SurahMeta, track:Reciter, enabled=true, translati
     try {
       await downloadRecitation(surah.n,surah.vc,signal,setProgress,track)
       if (nativeRecitationAvailable()) {
-        for (let a=1; a<=surah.vc && !signal.aborted; a++) {
+        for (let a=hasOpening(surah.n,track)?0:1; a<=surah.vc && !signal.aborted; a++) {
           const result = await getVerseAudio(surah.n,a,signal,false,track)
           if (!signal.aborted) await cacheNativeVerse(result.blob,{r:track.id,s:surah.n,a},true)
         }

@@ -183,8 +183,9 @@ public class QuranCarNavigationTest {
     requested.clear();new QuranVerseMediaSourceFactory(base,item->null).createMediaSource(verse);assertEquals(1,requested.size());
     requested.clear();MediaItem first=children("s/minshawi-murattal/20").get(0);
     androidx.media3.exoplayer.source.MediaSource opening=new QuranVerseMediaSourceFactory(base,item->null).createMediaSource(first);
-    assertEquals(Arrays.asList("https://verses.quran.com/Minshawi/Murattal/mp3/001001.mp3","https://verses.quran.com/Minshawi/Murattal/mp3/020001.mp3"),requested);
+    assertEquals(Arrays.asList("https://verses.quran.com/Minshawi/Murattal/mp3/020000.mp3","https://verses.quran.com/Minshawi/Murattal/mp3/020001.mp3"),requested);
     assertEquals(first.mediaId,opening.getMediaItem().mediaId);
+    for(String id:new String[]{"parhizgar","tanzil-ajamy"}){requested.clear();new QuranVerseMediaSourceFactory(base,item->null).createMediaSource(children("s/"+id+"/20").get(0));assertEquals(1,requested.size());}
     for(int s:new int[]{1,9}){requested.clear();new QuranVerseMediaSourceFactory(base,item->null).createMediaSource(children("s/minshawi-murattal/"+s).get(0));assertEquals(1,requested.size());}
     option("translation","translation-fa-fooladvand");assertEquals("translation-fa-fooladvand",field("translationAudioId"));
     try{option("translation","https://example.com/audio.mp3");fail();}catch(InvocationTargetException expected){}assertEquals("translation-fa-fooladvand",field("translationAudioId"));

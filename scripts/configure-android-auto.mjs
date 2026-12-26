@@ -6,6 +6,13 @@ const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 export async function configureAndroidAuto(root=repo,android=path.join(root,'src-tauri/gen/android')){
   const app=path.join(android,'app'),main=path.join(app,'src/main')
   const reciters=JSON.parse(await readFile(path.join(root,'public/data/recitation-sources.json'),'utf8'))
+  const openings=JSON.parse(await readFile(path.join(root,'src/lib/opening-recordings.json'),'utf8'))
+  for (const reciter of reciters) {
+    const opening=openings[reciter.id]
+    if (!opening) continue
+    if (!/^https:\/\/cdn\.mp3quran\.net\/audio\/[a-z-]+\/r[13]\/$/.test(opening.base) || opening.ranges.length!==115) throw Error('Invalid opening source')
+    reciter.opening=opening
+  }
   const translationAudio=JSON.parse(await readFile(path.join(root,'public/data/translation-audio-sources.json'),'utf8'))
   if(translationAudio.some(item=>!/^translation-[a-z0-9-]+$/.test(item.id)||!/^fa\.[a-z]+$/.test(item.tanzilDirectory)))throw Error('Invalid translation audio source')
   const {surahs}=JSON.parse(await readFile(path.join(root,'public/data/meta.json'),'utf8'))

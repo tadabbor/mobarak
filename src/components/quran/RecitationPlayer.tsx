@@ -9,7 +9,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { toFa, type SurahMeta } from '@/lib/quran'
 import {
   RECITER, RECITERS, AUDIO_TRANSLATIONS, PLAYBACK_SPEEDS, REPEAT_OPTIONS,
-  nextRecitation, needsOpeningBasmalah, type PlaybackPosition, type PracticeRange,
+  nextRecitation, needsOpeningBasmalah, hasOpening, type PlaybackPosition, type PracticeRange,
 } from '@/lib/recitation'
 import { cleanAudioCache, getVerseAudio } from '@/lib/recitation-storage'
 
@@ -86,7 +86,8 @@ export default function RecitationPlayer({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loadPaused,setLoadPaused]=useState(false)
-  const [openingBasmalah,setOpeningBasmalah]=useState(false)
+  const [atOpening,setAtOpening]=useState(false)
+  const openingBasmalah = atOpening && hasOpening(surah.n,reciter)
   const pendingAudio=useRef<AbortController|null>(null)
   const transportStatus: RecitationTransportStatus = !open ? 'idle' : error ? 'error'
     : loadPaused || (countdown && gapPaused) ? 'paused' : !ready ? 'loading' : playing || countdown ? 'playing' : 'paused'
@@ -134,7 +135,7 @@ export default function RecitationPlayer({
     setPosition(initial(continuing?pendingAyah.current:Math.max(1, Math.min(surah.vc, start.current))))
     setPositionSurah(surah.n);setTranslationPhase(false)
     setLoadPaused(false)
-    setOpeningBasmalah(needsOpeningBasmalah(surah.n,continuing?pendingAyah.current:start.current))
+    setAtOpening(needsOpeningBasmalah(surah.n,continuing?pendingAyah.current:start.current))
     setPractice(null)
     setCountdown(0)
   }, [open, surah.n, surah.vc])
@@ -158,7 +159,7 @@ export default function RecitationPlayer({
     }
     setReady(false); setError(''); element.pause(); setPlaying(false)
     let objectUrl = ''
-    getVerseAudio(openingBasmalah?1:surah.n,openingBasmalah?1:position.ayah,controller.signal,false,recording).then(result => {
+    getVerseAudio(surah.n,openingBasmalah ? 0 : position.ayah,controller.signal,false,openingBasmalah ? reciter : recording).then(result => {
       if (controller.signal.aborted) return
       objectUrl = URL.createObjectURL(result.blob); source.current = objectUrl
       element.src = objectUrl; element.playbackRate = currentSpeed.current; setReady(true)
@@ -174,9 +175,9 @@ export default function RecitationPlayer({
   const advance = (next: PlaybackPosition) => {
     const opening = next.surahRound !== position.surahRound && needsOpeningBasmalah(surah.n, next.ayah)
     setTranslationPhase(false)
-    setOpeningBasmalah(opening)
+    setAtOpening(opening)
     setPosition(next)
-    if (!translationPhase && !opening && next.ayah === position.ayah && audio.current) {
+    if (!translationPhase && !(opening && hasOpening(surah.n,reciter)) && next.ayah === position.ayah && audio.current) {
       audio.current.currentTime = 0
       if (intent.current) void audio.current.play().catch(() => { intent.current = false; setError(t("ui.4a08c7828a")) })
     }
@@ -197,7 +198,8 @@ export default function RecitationPlayer({
   }, [countdown, gapPaused])
   const ended = () => {
     if (nativeAudio.current) return
-    if (openingBasmalah) { setOpeningBasmalah(false); return }
+    if (atOpening) setAtOpening(false)
+    if (openingBasmalah) return
     if (!background && document.hidden) { intent.current = false; setPlaying(false); return }
     if (translation && !translationPhase) { setTranslationPhase(true); return }
     const next = nextPosition()
@@ -237,7 +239,7 @@ export default function RecitationPlayer({
     if (a < 1 || a > surah.vc) return
     setCountdown(0)
     if (practice && (a < practice.from || a > practice.to)) setPractice(null)
-    setOpeningBasmalah(needsOpeningBasmalah(surah.n,a))
+    setAtOpening(needsOpeningBasmalah(surah.n,a))
     setTranslationPhase(false);setPosition(initial(a));onPlaying(surah.n,a)
     if (follow) onFollow(surah.n,a)
     if (a === position.ayah && audio.current) audio.current.currentTime = 0
@@ -282,6 +284,7 @@ export default function RecitationPlayer({
       if (id === reciter.id) return
       setCountdown(0)
       setTranslationPhase(false)
+      setAtOpening(needsOpeningBasmalah(surah.n,position.ayah))
       setReciterId(id)
       saveSetting('reciter', id)
     },

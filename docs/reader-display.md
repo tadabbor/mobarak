@@ -30,7 +30,9 @@ the page reference. Ordinary lines share both margins. When needed, the
 renderer adjusts the font size proportionally to keep spaces close to
 0.11–0.34 em. It does not distort letterforms. The opening spread and
 short endings stay centered. Equal-height rows distribute spare vertical
-space within the ruled frame. The fit runs again on width
+space within the frame. The localized page number sits on the single
+muted bottom border above any translation. The section provides the full
+accessible page name, so the visual number is hidden from screen readers. The fit runs again on width
 and font changes before calculating comparison and analysis rectangles.
 Height can grow. With translation enabled, translations follow each page
 so the Arabic line map stays intact. The virtual reader records the visible

@@ -51,21 +51,21 @@ function PageContent({ meta, page, showTrans, translator, pageHeight, onReady, o
     observer.observe(ref.current)
     return () => observer.disconnect()
   }, [page, onMeasure])
-  return <div ref={ref} className="mushaf-frame continuous-mushaf-page" style={{ minHeight: pageHeight + 44 }}>
+  return <div ref={ref} className="mushaf-frame continuous-mushaf-page" style={{ minHeight: pageHeight }}>
     {!bundle ? <div className="flex items-center justify-center" style={{ minHeight: pageHeight }}>
       {error ? <button className="chip" onClick={() => setRetry(n => n + 1)}>{t("ui.34bee90de8")}</button>
         : <p className="text-xs" role="status" style={{ color: 'var(--ink-faint)' }}>{t("ui.d588c14502")}{' '}{toFa(page)}…</p>}
-    </div> : <div className="mushaf-page-pan" dir="rtl" style={{ minHeight: pageHeight }}>
-      <MushafPage meta={meta} page={page} pageData={bundle.data} {...reading} />
+    </div> : <>
+      <div className="mushaf-page-pan" dir="rtl" style={{ minHeight: pageHeight }}>
+        <MushafPage meta={meta} page={page} pageData={bundle.data} {...reading} />
+        <span className="mushaf-folio" aria-hidden="true">{toFa(page)}</span>
+      </div>
       {showTrans && <div className="px-4 py-3 leading-8" dir={translationDirection(translator)} lang={translationLanguage(translator)}>
         {meta.pages[page - 1].map(seg => bundle.data.get(seg.s)!.v.filter(v => v.n >= seg.f && v.n <= seg.t).map(v =>
           <span key={v.n} data-translation-surah={seg.s} data-translation-verse={v.n}>{toFa(v.n)} {bundle.translations.get(seg.s)?.[String(v.n)]?.[translator] || t('translation.unavailable')}{' '}</span>
         ))}
       </div>}
-    </div>}
-    <div className="mushaf-page-divider" aria-label={t("ui.562b3acae1",{p0:(toFa(page))})}>
-      <span>{t("ui.d2ef137028")}{' '}{toFa(page)}</span>
-    </div>
+    </>}
   </div>
 }
 
@@ -88,8 +88,8 @@ export default function ContinuousMushaf({ meta, page, navigationRevision, onPag
   const committedSize = useRef(size)
   const report = useRef(onPageChange)
   report.current = onPageChange
-  const pageHeight = Math.ceil(Math.max(size.h - 44, Math.min(size.w, 640) * 1.35))
-  const rowHeight = pageHeight + 44 + PAGE_GAP
+  const pageHeight = Math.ceil(Math.max(size.h, Math.min(size.w, 640) * 1.35))
+  const rowHeight = pageHeight + PAGE_GAP
   const findPage = useCallback((y: number) => {
     let low = 1, high = totalPages
     while (low < high) {

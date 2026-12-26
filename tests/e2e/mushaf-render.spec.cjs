@@ -85,3 +85,39 @@ test('rotating a scrolled page keeps the current source line visible',async({pag
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
  await expect(line).toBeInViewport()
 })
+
+for(const theme of ['paper','night']){
+ test('number alone sits on the bottom frame in '+theme,async({page})=>{
+  await page.addInitScript(theme=>{
+   localStorage.setItem('mubarak.ui-language.v1','fa')
+   localStorage.setItem('mushaf.theme',JSON.stringify(theme))
+   localStorage.setItem('mushaf.showTrans',JSON.stringify(theme==='night'))
+  },theme)
+  await page.goto('/p/320')
+  const section=page.locator('[data-mushaf-page="320"]')
+  await expect(section).toHaveAccessibleName('صفحهٔ ۳۲۰')
+  await expect(section.locator('.mushaf-folio')).toHaveText('۳۲۰')
+  await expect(section.locator('.mushaf-page-divider')).toHaveCount(0)
+  if(theme==='night') await expect(section.locator('[data-translation-verse]').first()).toBeAttached()
+  await page.evaluate(()=>document.fonts.ready)
+  const geometry=await section.evaluate(el=>{
+   const frame=el.querySelector('.mushaf-page-pan')
+   const rule=getComputedStyle(frame,'::before')
+   const rect=frame.getBoundingClientRect()
+   const number=frame.querySelector('.mushaf-folio').getBoundingClientRect()
+   const last=frame.querySelector('.mushaf-line:last-child').getBoundingClientRect()
+   const translation=el.querySelector('[data-translation-verse]')
+   return {
+    x:Math.abs(number.left+number.width/2-rect.left-rect.width/2),
+    y:Math.abs(number.top+number.height/2-(rect.bottom-parseFloat(rule.bottom))),
+    clear:last.bottom<=number.top && (!translation || number.bottom<translation.getBoundingClientRect().top),
+    outline:rule.outlineStyle,border:rule.borderBottomWidth,
+   }
+  })
+  expect(geometry.x).toBeLessThan(1)
+  expect(geometry.y).toBeLessThan(1)
+  expect(geometry.clear).toBe(true)
+  expect(geometry.outline).toBe('none')
+  expect(geometry.border).toBe('1px')
+ })
+}

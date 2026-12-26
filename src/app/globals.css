@@ -218,7 +218,12 @@ body {
 /* Measure intrinsic word widths before fitting a whole page. Flex shrinking
    wrappers hides overflowing glyphs from the page's width calculation. */
 .mushaf-line > * { flex-shrink: 0; }
-.mushaf-page-pan { max-width: 100%; }
+.mushaf-page-pan {
+  position: relative;
+  max-width: 100%;
+  --folio-inset: 16px;
+  --frame-rule: color-mix(in srgb, var(--ink) 20%, transparent);
+}
 
 .quran-word {
   cursor: pointer;
@@ -1206,15 +1211,36 @@ input[type='range'].page-slider::-moz-range-thumb {
 .startup-splash.startup-leaving { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .startup-splash { transition: none; } }
 
-.mushaf-page-divider { height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 18px; color: var(--ink-soft); font-size: 11px; }
-.mushaf-page-divider::before, .mushaf-page-divider::after { content: ''; flex: 1; height: 1px; background: rgba(128, 128, 128, .25); }
 
 .mushaf-frame.continuous-mushaf-page { border: 0; border-radius:0; background:var(--paper); outline: none; box-shadow: none; }
 .mushaf-typeset { display:grid; grid-template-columns:minmax(0,1fr); grid-auto-rows:1fr; align-items:center; padding: 14px clamp(14px, 3.3vw, 23px); }
-.mushaf-page-pan > .mushaf-typeset { min-height:inherit; }
-.mushaf-page-pan > .mushaf-typeset::before {
-  content:""; position:absolute; pointer-events:none; inset:5px 4px;
-  border:1px solid var(--gold-deep); outline:1px solid var(--ink-faint); outline-offset:-4px;
+.mushaf-page-pan > .mushaf-typeset {
+  min-height: inherit;
+  padding-bottom: calc(var(--folio-inset) + 14px);
+}
+.mushaf-page-pan::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 5px 4px var(--folio-inset);
+  border: 1px solid var(--frame-rule);
+}
+.mushaf-folio {
+  position: absolute;
+  bottom: var(--folio-inset);
+  left: 50%;
+  transform: translate(-50%, 50%);
+  min-width: 3em;
+  padding-inline: .75em;
+  border: 1px solid var(--frame-rule);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
 }
 .mushaf-typeset .mushaf-line { min-height:1.85em; }
 .mushaf-line .ayah-marker { border:0; background:none; color:var(--ink); width:2.55em; height:2.55em; vertical-align:-.85em; margin-inline:0; }
@@ -1223,8 +1249,6 @@ input[type='range'].page-slider::-moz-range-thumb {
 .mushaf-typeset .bismillah-line { padding:0; min-height:0; }
 .reading-preview .mushaf-typeset { padding:4px 0; }
 .mushaf-typeset[data-opening] { padding-block: 1.6em; }
-.mushaf-page-divider { justify-content:center; font-size:13px; color:var(--ink); }
-.mushaf-page-divider::before,.mushaf-page-divider::after { flex:0 1 4em; background:var(--gold-deep); }
 
 .analysis-navigation { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 4px; align-items: center; flex-shrink: 0; padding: 2px 8px; border-bottom: 1px solid var(--line); font-size: 11px; }
 .analysis-navigation-simple { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }

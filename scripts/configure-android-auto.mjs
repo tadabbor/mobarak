@@ -7,6 +7,10 @@ export async function configureAndroidAuto(root=repo,android=path.join(root,'src
   const app=path.join(android,'app'),main=path.join(app,'src/main')
   const reciters=JSON.parse(await readFile(path.join(root,'public/data/recitation-sources.json'),'utf8'))
   const openings=JSON.parse(await readFile(path.join(root,'src/lib/opening-recordings.json'),'utf8'))
+  const corrections=JSON.parse(await readFile(path.join(root,'src/lib/opening-corrections.json'),'utf8'))
+  for (const [id,entry] of Object.entries(corrections)) {
+    openings[id]={...entry,ranges:Array.from({length:115},(_,s)=>entry.ranges[s]??null)}
+  }
   for (const reciter of reciters) {
     const opening=openings[reciter.id]
     if (!opening) continue

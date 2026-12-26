@@ -58,3 +58,20 @@ test('openings use only the selected reciter and chapter, including a bounded cl
  ignoreRange=true
  expect((await GET(request('r=everyayah-tunaiji&s=20&a=0'))).status).toBe(502)
 })
+
+test('only the incomplete Minshawi openings come from his full corresponding surah',async()=>{
+ const urls:string[]=[]
+ globalThis.fetch=(async(input,init)=>{
+   urls.push(String(input))
+   const range=new Headers(init?.headers).get('Range')!
+   const [start,end]=range.substring(6).split('-').map(Number)
+   const data=new Uint8Array(end-start+1)
+   data[0]=255
+   return new Response(data,{status:206,headers:{'Content-Type':'audio/mpeg','Content-Range':`bytes ${start}-${end}/9000000`}})
+ }) as typeof fetch
+ for(let s=52;s<=57;s++){
+   expect((await GET(request(`r=minshawi-murattal&s=${s}&a=0`))).status).toBe(200)
+   expect(urls.at(-1)).toBe(`https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/0${s}.mp3`)
+ }
+ expect((await GET(request('r=minshawi-murattal&s=5&a=0'))).status).toBe(400)
+})

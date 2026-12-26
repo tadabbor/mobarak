@@ -1,8 +1,11 @@
-import { recitationUrl, openingUrl, hasOpening, RECITER, type Reciter } from './recitation'
-interface AudioEntry { id: string; surah: number; audio: Blob; pinned: boolean; used: number }
+import { recitationUrl, openingUrl, openingCorrection, hasOpening, RECITER, type Reciter } from './recitation'
+interface AudioEntry { id: string; surah: number; audio: Blob; pinned: boolean; used: number; revision?:string }
 const MAX_BYTES = 40 * 1024 * 1024
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000
 const key = (s: number, a: number,reciter:Reciter) => `${reciter.id}:${s}:${a}`
+function revision(s:number,a:number,track:Reciter) {
+  return a===0 ? openingCorrection(track.id,s)?.range.join('-') : undefined
+}
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('quran-audio-verses', 1)
@@ -32,9 +35,9 @@ async function put(entry: AudioEntry) {
 export async function audioDownloadStatus(s: number, total: number,reciter:Reciter=RECITER) {
   const all = await transact<AudioEntry[]>('readonly', store => store.getAll())
   const saved=all.filter(item=>item.surah===s && item.pinned && item.id.startsWith(`${reciter.id}:`))
-  const opening=saved.some(item=>item.id===key(s,0,reciter))
-  const count=saved.length-Number(opening)
-  return { complete:count===total && (opening || !hasOpening(s,reciter)), count, bytes:saved.reduce((sum,item)=>sum+item.audio.size,0) }
+  const opening=saved.find(item=>item.id===key(s,0,reciter))
+  const count=saved.length-Number(!!opening)
+  return { complete:count===total && (!hasOpening(s,reciter) || !!opening && opening.revision===revision(s,0,reciter)), count, bytes:saved.reduce((sum,item)=>sum+item.audio.size,0) }
 }
 export async function deleteRecitation(s: number,reciter:Reciter=RECITER) {
   const all = await transact<AudioEntry[]>('readonly', store => store.getAll())
@@ -56,7 +59,8 @@ export async function cleanAudioCache() {
 export async function getVerseAudio(s: number, a: number, signal: AbortSignal, pin = false,reciter:Reciter=RECITER): Promise<{ blob: Blob; saved: boolean }> {
   const existing = await read(s,a,reciter).catch(() => undefined)
   signal.throwIfAborted()
-  if (existing && (existing.pinned || Date.now()-existing.used < MAX_AGE)) {
+  const version=revision(s,a,reciter)
+  if (existing && existing.revision===version && (existing.pinned || Date.now()-existing.used < MAX_AGE)) {
     await put({ ...existing, used: Date.now(), pinned: existing.pinned || pin }).catch(error => { if (pin) throw error })
     return { blob: existing.audio, saved: true }
   }
@@ -66,7 +70,7 @@ export async function getVerseAudio(s: number, a: number, signal: AbortSignal, p
   signal.throwIfAborted()
   if (!blob.size) throw new Error('empty-audio')
   let saved = false
-  try { await put({ id:key(s,a,reciter), surah:s, audio:blob, used:Date.now(), pinned:pin }); saved = true }
+  try { await put({ id:key(s,a,reciter), surah:s, audio:blob, used:Date.now(), pinned:pin, revision:version }); saved = true }
   catch (error) { if (pin) throw error }
   if(saved && !pin) await cleanAudioCache().catch(()=>{})
   return { blob, saved }

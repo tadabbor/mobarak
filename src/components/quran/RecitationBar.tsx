@@ -64,7 +64,6 @@ interface BarProps extends Pick<VoiceControls, 'reciter' | 'translation'> {
   status: RecitationTransportStatus
   surah: SurahMeta
   ayah: number
-  opening: boolean
   translated: boolean
   canSkipBack: boolean
   canSkipForward: boolean
@@ -81,7 +80,7 @@ interface BarProps extends Pick<VoiceControls, 'reciter' | 'translation'> {
 }
 
 export default function RecitationBar({
-  expanded, status, surah, ayah, opening, translated, repeat, countdown, error,
+  expanded, status, surah, ayah, translated, repeat, countdown, error,
   canSkipBack, canSkipForward, onFollow, onPrevious, onNext, onToggle, onOpen, onCollapse, onClose,
   reciter, translation,
 }: BarProps) {
@@ -107,7 +106,7 @@ export default function RecitationBar({
         </span>}{surah.fa} {toFa(ayah)}</b>
       <small>
         {translated && <Languages size={13} />}
-        {countdown ? t('auto.secondsCount',{count:countdown}) : opening ? t('copy.token.basmala') : voice}
+        {countdown ? t('auto.secondsCount',{count:countdown}) : voice}
       </small>
     </button>
     <div className="recitation-controls" dir="ltr">

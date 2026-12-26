@@ -1,0 +1,7 @@
+{
+  "minshawi-murattal": {"read": 112, "base": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/", "ranges": {"52": [8957, 71231], "53": [9602, 121196], "54": [8961, 72490], "55": [8963, 75418], "56": [8965, 69568], "57": [8961, 69564]}},
+  "tanzil-sudais": {"read": 54, "base": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/", "ranges": {"58": [6844, 83329]}},
+  "tanzil-matrood": {"read": 59, "base": "https://cdn.mp3quran.net/audio/abdullah-matrood/r1/", "ranges": {"36": [6439, 87627], "37": [6444, 92020]}},
+  "tanzil-juhany": {"read": 62, "base": "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/", "ranges": {"24": [9309, 53180], "25": [9315, 51746], "26": [9321, 52808], "28": [9313, 52032], "29": [9319, 51270], "30": [9311, 53950], "31": [9309, 52796], "33": [9313, 51552], "34": [9307, 46650], "35": [9307, 51258], "36": [9309, 52412], "37": [9315, 47714]}},
+  "tanzil-bukhatir": {"read": 46, "base": "https://cdn.mp3quran.net/audio/salah-bukhatir/r1/", "ranges": {"100": [6828, 66347], "101": [6828, 65963], "102": [6829, 65580]}}
+}

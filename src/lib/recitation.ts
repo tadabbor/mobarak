@@ -1,4 +1,5 @@
 import translationAudio from '../../public/data/translation-audio-sources.json'
+import corrections from './opening-corrections.json'
 import sources from '../../public/data/recitation-sources.json'
 /** Verified ayah sources; each recording keeps its own cache identity. */
 export const RECITERS=sources as {id:string;name:string;source:string;sourcePage:string;tanzilDirectory?:string;everyAyahDirectory?:string}[]
@@ -31,14 +32,27 @@ function trackSourceUrl(surah:number,ayah:number,reciter:Reciter) {
 export function recitationUrl(surah:number,ayah:number,reciter:Reciter=RECITER) {
   return trackUrl(surah,ayah,reciter,recitationSourceUrl(surah,ayah,reciter))
 }
+// A few providers have truncated or reused splits. Only these recordings need
+// a replacement from the matching full chapter and a fresh offline copy.
+export function openingCorrection(id:string, surah:number) {
+  const entry = corrections[id as keyof typeof corrections]
+  const range = (entry?.ranges as Record<number,number[]> | undefined)?.[surah]
+  return range ? {base:entry.base,range} : undefined
+}
+
 export function openingUrl(surah:number,reciter:Reciter) {
-  return trackUrl(surah,0,reciter,openingSourceUrl(surah,reciter))
+  const source=openingSourceUrl(surah,reciter)
+  if (openingCorrection(reciter.id,surah)) return proxyUrl(surah,0,reciter)+'&opening=2'
+  return trackUrl(surah,0,reciter,source)
 }
 function trackUrl(surah:number,ayah:number,reciter:Reciter,source:string) {
   // Tanzil serves playable audio without fetch CORS. Our fixed-source endpoint
   // makes explicit downloads and IndexedDB caching work in browsers and native clients.
-  if(reciter.tanzilDirectory||reciter.everyAyahDirectory)return `${process.env.NEXT_PUBLIC_DESKTOP==='1'?'https://quran-vajeh.vercel.app':''}/api/recitation?r=${encodeURIComponent(reciter.id)}&s=${surah}&a=${ayah}`
+  if(reciter.tanzilDirectory||reciter.everyAyahDirectory)return proxyUrl(surah,ayah,reciter)
   return source
+}
+function proxyUrl(surah:number,ayah:number,reciter:Reciter) {
+  return `${process.env.NEXT_PUBLIC_DESKTOP==='1'?'https://quran-vajeh.vercel.app':''}/api/recitation?r=${encodeURIComponent(reciter.id)}&s=${surah}&a=${ayah}`
 }
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 2]
 export const REPEAT_OPTIONS = [1, 2, 3, 5, 10, 0]

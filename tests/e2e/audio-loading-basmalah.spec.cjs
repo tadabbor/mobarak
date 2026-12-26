@@ -84,7 +84,7 @@ test('a pinned chapter includes its opening and plays it offline without adding 
  await page.context().setOffline(true)
  await page.locator('.recitation-toggle').click()
  await expect(page.locator('.recitation-activity')).toBeVisible()
- await expect(page.locator('.recitation-location')).toContainText('بسم')
+ await expect(page.locator('.recitation-location')).toContainText('محمد صدیق منشاوی')
  await page.locator('audio').evaluate(el=>el.dispatchEvent(new Event('ended')))
  await expect(page.locator('.recitation-location')).toContainText('منشاوی')
  expect(files.length).toBe(5)

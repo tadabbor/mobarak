@@ -54,13 +54,14 @@ test('practice repeats the selected verses after each complete recitation and tr
 })
 
 test('opening ranges are scoped to a recording and never applied to a translation or regular verse',async()=>{
- const {hasOpening,openingUrl,AUDIO_TRANSLATIONS}=await import('./recitation')
+ const {hasOpening,openingUrl,openingCorrection,AUDIO_TRANSLATIONS}=await import('./recitation')
  const {default:clips}=await import('./opening-recordings.json')
  for(const source of [...RECITERS,...AUDIO_TRANSLATIONS]){
    const embedded=['parhizgar','tanzil-ajamy'].includes(source.id)||source.id.startsWith('translation-')
    for(let s=1;s<=114;s++){
      expect(hasOpening(s,source)).toBe(s!==1&&s!==9&&!embedded)
      if(!hasOpening(s,source))expect(()=>openingUrl(s,source)).toThrow()
+     else if(openingCorrection(source.id,s))expect(openingUrl(s,source)).toEndWith(`r=${source.id}&s=${s}&a=0&opening=2`)
      else expect(openingUrl(s,source)).toEndWith(source===RECITERS[0]?`/${String(s).padStart(3,'0')}000.mp3`:`&s=${s}&a=0`)
    }
  }
@@ -75,5 +76,22 @@ test('opening ranges are scoped to a recording and never applied to a translatio
        expect(range[1]-range[0]).toBeLessThan(400000)
      } else expect(id).toBe('tanzil-basfar')
    })
+ }
+})
+
+test('Minshawi opening and verse one share exactly one frame, never a second TAG',async()=>{
+ const {joinOpening}=await import('./recitation-opening')
+ for(const size of [417,418]){
+   const frame=new Uint8Array(size)
+   frame.set([255,251,size===418?146:144,96])
+   const tag=new Uint8Array(128)
+   tag.set([84,65,71])
+   const first=frame.slice()
+   first[10]=123
+   const verse=new Blob([frame,first])
+   const result=await joinOpening(new Blob([first,frame,tag]),verse)
+   expect(await result?.arrayBuffer()).toEqual(await new Blob([first,verse]).arrayBuffer())
+   expect((await joinOpening(new Blob([first,tag]),verse))?.size).toBe(size*3)
+   expect(await joinOpening(new Blob(['RIFF']),verse)).toBeNull()
  }
 })

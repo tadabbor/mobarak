@@ -1,6 +1,6 @@
 import meta from '../../../../public/data/meta.json'
 import openings from '@/lib/opening-recordings.json'
-import { AUDIO_SOURCES, hasOpening, openingSourceUrl, recitationSourceUrl } from '@/lib/recitation'
+import { AUDIO_SOURCES, hasOpening, openingCorrection, openingSourceUrl, recitationSourceUrl } from '@/lib/recitation'
 
 const cors = { 'Access-Control-Allow-Origin':'*', 'X-Content-Type-Options':'nosniff' }
 const fail=(status:number)=>Response.json({error:'audio-unavailable'},{status,headers:cors})
@@ -8,12 +8,15 @@ const fail=(status:number)=>Response.json({error:'audio-unavailable'},{status,he
 export async function GET(request:Request) {
   const params=new URL(request.url).searchParams
   const s=Number(params.get('s')), a=Number(params.get('a'))
-  const reciter=AUDIO_SOURCES.find(item=>item.id===params.get('r')&&(item.tanzilDirectory||item.everyAyahDirectory))
+  const id=params.get('r') ?? ''
+  const correction=a===0 ? openingCorrection(id,s) : undefined
+  const reciter=AUDIO_SOURCES.find(item=>item.id===id&&(item.tanzilDirectory||item.everyAyahDirectory||correction))
   if(!reciter||!Number.isInteger(s)||s<1||s>114||!Number.isInteger(a)||a<0||a>meta.surahs[s-1].vc)return fail(400)
   if(a===0 && (params.get('a')!=='0'||!hasOpening(s,reciter)))return fail(400)
   const chapter=a===0 ? openings[reciter.id as keyof typeof openings] : undefined
-  const range=chapter?.ranges[s]
-  const url=chapter && range ? chapter.base+String(s).padStart(3,'0')+'.mp3'
+  const range=correction?.range ?? chapter?.ranges[s]
+  const base=correction?.base ?? chapter?.base
+  const url=base && range ? base+String(s).padStart(3,'0')+'.mp3'
     : a===0 ? openingSourceUrl(s,reciter) : recitationSourceUrl(s,a,reciter)
   try {
     const upstream=await fetch(url,{

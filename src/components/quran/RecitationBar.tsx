@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { Languages, LoaderCircle, Pause, Play, Repeat, RotateCw, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-react'
 import { DialogTrigger } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
@@ -43,7 +43,8 @@ export function Timeline({audio, ready, onSeek}: {audio: AudioRef; ready: boolea
   const end = toFa(playbackClock(duration))
   return <div dir="ltr" className="recitation-time">
     <span>{at}</span>
-    <input type="range" min={0} max={duration || 1} step="any" value={elapsed} disabled={!duration}
+    <input className="page-slider" style={{'--fill':(duration ? elapsed/duration*100 : 0)+'%'} as CSSProperties}
+      type="range" min={0} max={duration || 1} step="any" value={elapsed} disabled={!duration}
       aria-label={t('ui.9699c34220')} aria-valuetext={`${at} / ${end}`}
       onKeyDown={event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return

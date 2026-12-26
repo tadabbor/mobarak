@@ -1774,7 +1774,7 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .recitation-tabs button[aria-pressed=true] { color:var(--ink); background:var(--word-root); font-weight:700; border-bottom:2px solid var(--sage); }
 .recitation-group:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; font-size:13px; }
 .recitation-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.recitation-group label:not(.choice-row) { display:grid; gap:5px; }
+.recitation-group .car-study-controls label:not(.choice-row) { display:grid; gap:5px; }
 .recitation-group .choice-row { min-height:36px; }
 .recitation-group small { color:var(--ink-soft); line-height:1.75; }
 .practice-range,.practice-options > div:first-child {
@@ -1814,7 +1814,37 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
   .recitation-tabs button { font-size:12px; }
 }
 .recitation-time { display:flex; align-items:center; gap:10px; font-size:12px; }
-.recitation-time input { min-width:0; flex:1; accent-color:var(--sage); height:32px; }
+.recitation-time input.page-slider {
+  min-width:0; flex:1; height:32px; direction:ltr;
+  background:linear-gradient(to right,var(--sage) var(--fill),var(--line) var(--fill)) center / 100% 4px no-repeat;
+}
+.recitation-time input.page-slider:focus-visible { outline:2px solid var(--sage); outline-offset:2px; }
+.recitation-settings .resource-select { gap:12px; padding:8px 10px; border-radius:14px; }
+.recitation-settings .reciter-name { flex:1; white-space:normal; line-height:1.75; font-size:14px; }
+.reciter-name small { display:block; font-size:12px; }
+.recitation-settings .resource-portrait { width:42px; height:42px; }
+.recitation-settings .resource-info-button { width:44px; height:44px; border:0; }
+@media (max-width:380px) {
+  .recitation-settings .resource-select { padding:7px; gap:6px; }
+  .recitation-settings .resource-select .resource-portrait { width:34px; height:34px; }
+  .recitation-settings .reciter-name { font-size:12px; }
+}
+[data-slot="popover-content"][data-reciter] { width:min(19rem,100vw - 32px); border-radius:16px; }
+[data-reciter] .resource-profile-picture { margin:0; width:60px; height:60px; border-radius:50%; flex:none; }
+[data-reciter] dl { margin-top:14px; border-top:1px solid var(--line); font-size:13px; }
+[data-reciter] dd { text-align:end; font-weight:600; }
+.voice-choices { min-width:0; }
+.voice-choices legend { margin-bottom:6px; font-size:13px; }
+.voice-choices .phase3-relation-options,.voice-speeds { background:var(--paper); border:1px solid var(--line); border-radius:12px; }
+.voice-choices .phase3-relation-option { min-height:42px; font-size:13px; }
+.voice-speeds { display:flex; padding:3px; gap:2px; }
+.voice-speeds label { position:relative; flex:1; display:grid; place-items:center; min-height:38px; border-radius:9px; cursor:pointer; }
+.voice-speeds label:has(:checked) { background:var(--word-active); font-weight:700; }
+.voice-speeds label:has(:focus-visible) { outline:2px solid var(--sage); }
+.voice-options > * { width:100%; min-height:46px; }
+.voice-options > * + * { border-top:1px solid var(--line); }
+.voice-options .practice-number { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:6px; }
+.voice-options .practice-number > div { width:140px; margin:0; flex:none; padding:1px; }
 .recitation-settings select { min-width:92px; border:1px solid var(--line); padding:6px; border-radius:8px; background:var(--paper); color:var(--ink); }
 .recitation-settings .recitation-follow { justify-content:flex-start; }
 .recitation-download { display:grid; gap:14px; padding:14px; background:var(--paper); border:1px solid var(--line); border-radius:16px; }

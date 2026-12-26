@@ -18,12 +18,13 @@ interface Props {
   onRepeat: (kind:'verseRepeats'|'surahRepeats', value:number) => void
 }
 
-function VerseNumber({label,value,max,onChange}:{
+export function VerseNumber({label,value,max,onChange}:{
   label:string; value:number; max:number; onChange:(value:number)=>void
 }) {
   const [draft,setDraft] = useState<string|null>(null)
   function change(n:number) {
-    onChange(Math.min(max,Math.max(1,n)))
+    const next=Math.min(max,Math.max(1,n))
+    if(next!==value) onChange(next)
     setDraft(null)
   }
   return <div className="practice-number">

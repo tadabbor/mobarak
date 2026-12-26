@@ -72,7 +72,7 @@ test('web plays Persian translation after Arabic before advancing the ayah',asyn
  await page.route('https://verses.quran.com/**',r=>{requests.push(r.request().url());return r.fulfill({contentType:'audio/mpeg',body:Buffer.from('ID3.....')})});
  await page.route('**/api/recitation?**',r=>{requests.push(r.request().url());return r.fulfill({contentType:'audio/mpeg',body:Buffer.from('ID3.....')})});
  await page.goto('/s/1',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'پخش تلاوت از آیهٔ فعلی',exact:true}).click();await page.getByRole('button',{name:'تنظیمات تلاوت و دانلود',exact:true}).click();
- await page.getByLabel('ترجمهٔ صوتی بعد از هر آیه',{exact:true}).selectOption('translation-fa-fooladvand');
+ await page.getByText('ترجمهٔ فولادوند — هدایت‌فر',{exact:true}).click();
  await expect.poll(()=>requests.some(url=>url.endsWith('/001001.mp3'))).toBe(true);
  await page.locator('audio').evaluate(el=>el.dispatchEvent(new Event('ended')));
  await expect.poll(()=>requests.some(url=>url.includes('r=translation-fa-fooladvand')&&url.includes('a=1'))).toBe(true);

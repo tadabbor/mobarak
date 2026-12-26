@@ -3,7 +3,6 @@ import {t,languageName,currentLanguage,uiDirection} from '@/lib/i18n'
 
 import { useId, useState } from 'react'
 import { BookOpen, ExternalLink, X, Info } from 'lucide-react'
-import { RECITERS } from '@/lib/recitation'
 import ResourcePortrait from './ResourcePortrait'
 import { getResource,resourceCountryName,resourceCountryFlag,RESOURCE_KINDS,RECITATION_STYLES } from '@/lib/resources'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -43,38 +42,40 @@ export default function SourceReference({ text = '', source, label = t("ui.8a52f
   const [open, setOpen] = useState(false)
   const titleId = useId()
   const resource=getResource(sourceId??source?.resourceId??'')
-  const recording = resource?.kind === 'recitation' ? RECITERS.find(item => 'reciter:'+item.id === resource.id) : undefined
+  const reciter = resource?.kind === 'recitation'
   const provided=source??fromText(text)
   const base:SourceInfo|undefined=resource?{title:resource.title,description:resource.description,image:resource.image,
     fields:[{label:t("ui.23625d3dd4"),value:t(RESOURCE_KINDS[resource.kind])},...(resource.creator?[{label:resource.kind==='recitation'?t("ui.48288575ed"):resource.kind==='translation'?t("ui.52baa2cbee"):resource.kind==='lexicon'?t("ui.f72a3d8543"):t("ui.5544db5ccf"),value:resource.creator}]:[]),...(resource.country?[{label:t("ui.0ca5a0d367"),value:[resourceCountryFlag(resource),resourceCountryName(resource)].filter(Boolean).join(' ')}]:[]),{label:t("ui.edd0aba98b"),value:languageName(resource.language,currentLanguage())},...(resource.style?[{label:t("ui.861afdb3c3"),value:t(RECITATION_STYLES[resource.style])}]:[]),...(resource.date?[{label:resource.dateLabel??t("ui.9699c34220"),value:resource.date}]:[])],notes:resource.features,links:resource.links}:undefined
   const info:SourceInfo=base?{...provided,title:base.title,description:provided.description??base.description,image:provided.image??base.image,fields:[...(base.fields??[]).filter(field=>!provided.fields?.some(p=>p.label===field.label)),...(provided.fields??[])],notes:[...(base.notes??[]),...(provided.notes??[])],links:[...(base.links??[]),...(provided.links??[])]}:provided
-  const fields=(info.fields??[]).filter((field,i,all)=>!/(مجوز|license|copyright)/i.test(field.label)&&all.findIndex(other=>other.label===field.label&&other.value===field.value)===i)
-  const links = info.links?.filter((link,i,all) => link.href !== recording?.sourcePage && (/^https?:\/\//.test(link.href) || /^\/(?!\/)/.test(link.href)) && all.findIndex(other=>other.href===link.href)===i)
+  const fields=(info.fields??[])
+    .filter(field=>!reciter || (field.label!==t('ui.23625d3dd4') && field.label!==t('ui.48288575ed')))
+    .filter((field,i,all)=>!/(مجوز|license|copyright)/i.test(field.label)&&all.findIndex(other=>other.label===field.label&&other.value===field.value)===i)
+  const links = info.links?.filter((link,i,all) => (/^https?:\/\//.test(link.href) || /^\/(?!\/)/.test(link.href)) && all.findIndex(other=>other.href===link.href)===i)
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
       <button type="button" className={iconOnly?'icon-btn sm resource-info-button':chipClass} aria-label={`${iconOnly?t("ui.5b74392d72"):label}، ${info.title}`} style={chipStyle} data-source-chip>
         {iconOnly?<Info size={17} aria-hidden="true"/>:<><BookOpen size={13} aria-hidden="true"/><span>{label}</span></>}
       </button>
     </PopoverTrigger>
-    <PopoverContent dir={uiDirection()} side="top" aria-labelledby={titleId} className="w-[min(24rem,calc(100vw-2rem))] rounded-xl p-4 text-xs leading-7 break-words [overflow-wrap:anywhere]" style={{ background: 'var(--paper)', color: 'var(--ink)', borderColor: 'var(--line)', zIndex: 220, maxHeight: 'min(70dvh, var(--radix-popover-content-available-height, 70dvh))', overflowY: 'auto', overscrollBehavior: 'contain' }}>
-      <header className="flex items-start gap-3 mb-2">
-        <h3 id={titleId} className="font-bold text-sm leading-7 flex-1">{info.title}</h3>
-        <button type="button" aria-label={t("ui.7f0f10c904")} className="shrink-0 rounded-full p-1 cursor-pointer" onClick={() => setOpen(false)}><X size={16} aria-hidden="true" /></button>
+    <PopoverContent data-reciter={reciter || undefined} dir={uiDirection()} side="top" aria-labelledby={titleId} className="w-[min(24rem,calc(100vw-2rem))] rounded-xl p-4 text-xs leading-7 break-words [overflow-wrap:anywhere]" style={{ background: 'var(--paper)', color: 'var(--ink)', borderColor: 'var(--line)', zIndex: 220, maxHeight: 'min(70dvh, var(--radix-popover-content-available-height, 70dvh))', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+      <header className="flex items-center gap-3 mb-2">
+        {reciter && <ResourcePortrait image={info.image} large/>}
+        <h3 id={titleId} className="font-bold text-sm leading-7 flex-1">
+          {reciter && <small className="block font-normal" style={{color:'var(--ink-soft)'}}>{t('ui.48288575ed')}</small>}
+          {reciter ? resource.creator ?? resource.name : info.title}
+        </h3>
+        <button type="button" aria-label={t(reciter?'ui.313cbecb4d':'ui.7f0f10c904')} className="shrink-0 rounded-full p-2 cursor-pointer" onClick={() => setOpen(false)}><X size={16} aria-hidden="true" /></button>
       </header>
-      {resource&&<ResourcePortrait image={info.image} large/>}
-      {info.description && <p className="mb-3" style={{ color: 'var(--ink-soft)' }}>{info.description}</p>}
-      {recording && <a className="mb-2 inline-flex items-center gap-1.5 min-h-9 underline underline-offset-4" href={recording.sourcePage} target="_blank" rel="noreferrer">
-        {t('ui.bb4cb4db3d')} <bdi>{recording.source}</bdi><ExternalLink size={13} aria-hidden="true"/>
-        <span className="sr-only">{t("ui.3aea18199a")}</span>
-      </a>}
+      {!reciter && resource && <ResourcePortrait image={info.image} large/>}
+      {!reciter && info.description && <p className="mb-3" style={{ color: 'var(--ink-soft)' }}>{info.description}</p>}
       {!!fields.length && <dl className="divide-y" style={{ borderColor: 'var(--line)' }}>
         {fields.map((field, i) => <div key={i} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 py-1.5" style={{ borderColor: 'var(--line)' }}>
           <dt style={{ color: 'var(--ink-soft)' }}>{t(field.label)}</dt><dd className="min-w-0">{field.value}</dd>
         </div>)}
       </dl>}
-      {!!info.notes?.length && <div className="mt-3 space-y-2" style={{ color: 'var(--ink-soft)' }}>{info.notes.map((note, i) => <p key={i}>{note}</p>)}</div>}
+      {!reciter && !!info.notes?.length && <div className="mt-3 space-y-2" style={{ color: 'var(--ink-soft)' }}>{info.notes.map((note, i) => <p key={i}>{note}</p>)}</div>}
       {info.details && <details className="mt-3"><summary className="cursor-pointer">{t("ui.8db4c42ee5")}</summary><p className="mt-2 whitespace-pre-wrap" style={{ color: 'var(--ink-soft)' }}>{info.details}</p></details>}
-      {!!links?.length && <nav aria-label={t("ui.3c62e36ece")} className="flex flex-wrap gap-2 mt-3 pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
+      {!reciter && !!links?.length && <nav aria-label={t("ui.3c62e36ece")} className="flex flex-wrap gap-2 mt-3 pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
         {links.map((link, i) => <a key={i} className={chipClass} style={chipStyle} href={link.href} target="_blank" rel="noreferrer"><ExternalLink size={12} aria-hidden="true" />{t(link.label)}<span className="sr-only">{' '}{t("ui.3aea18199a")}</span></a>)}
       </nav>}
     </PopoverContent>

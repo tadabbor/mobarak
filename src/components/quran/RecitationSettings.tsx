@@ -11,7 +11,7 @@ import { audioDownloadStatus, deleteRecitation, downloadRecitation, getVerseAudi
 import CarStudyControls from './CarStudyControls'
 import { getResource } from '@/lib/resources'
 import ResourcePortrait from './ResourcePortrait'
-import { PracticeControls } from './PracticeControls'
+import { PracticeControls, VerseNumber } from './PracticeControls'
 import ResourcePicker from './ResourcePicker'
 import { Timeline, type VoiceControls } from './RecitationBar'
 
@@ -113,7 +113,6 @@ export default function RecitationSettings(props:SettingsProps) {
   const native=nativeRecitationAvailable()
   const [tab,setTab]=useState(0)
   const [range,setRange]=useState<PracticeRange|null>(practice)
-  const verses=Array.from({length:surah.vc},(_,i)=><option key={i+1} value={i+1}>{toFa(i+1)}</option>)
   const sections=[t('ui.2ea8f68e72'),t('auto.setting_range'),t('downloads.manage')]
   // Keep the transfer components mounted while the settings dialog is closed.
   const arabicTrack = useOfflineTrack(surah,reciter)
@@ -137,25 +136,38 @@ export default function RecitationSettings(props:SettingsProps) {
     </div>
     {tab===0 && <div className="recitation-group">
       <Timeline onSeek={props.onSeek} audio={props.audio} ready={props.ready}/>
-      <div><span className="text-xs">{t('ui.48288575ed')}</span>
-        <ResourcePicker label={t('ui.48288575ed')} ids={RECITERS.map(item=>'reciter:'+item.id)}
-          value={'reciter:'+reciter.id} onChange={id=>onReciter(id.slice('reciter:'.length))}/>
-      </div>
-      <label>{t('auto.setting_translation')}
-        <select aria-label={t('auto.setting_translation')} value={translation?.id||''} onChange={e=>onTranslation(e.target.value)}>
-          <option value="">{t('auto.off')}</option>
-          {AUDIO_TRANSLATIONS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>
+      <ResourcePicker label={t('ui.48288575ed')} ids={RECITERS.map(item=>'reciter:'+item.id)}
+        value={'reciter:'+reciter.id} onChange={id=>onReciter(id.slice('reciter:'.length))}/>
+      <fieldset className="voice-choices">
+        <legend>{t('auto.setting_translation')}</legend>
+        <div className="phase3-relation-options">
+          {[{id:'',name:t('auto.off')},...AUDIO_TRANSLATIONS].map(item=>{
+            const checked=(translation?.id ?? '')===item.id
+            return <label key={item.id} className="phase3-relation-option">
+              <input type="radio" name="spoken-translation" className="sr-only" value={item.id}
+                checked={checked} onChange={()=>onTranslation(item.id)}/>
+              {item.name}
+              <span className="phase3-radio-indicator" aria-hidden="true">{checked && <Check size={17}/>}</span>
+            </label>
+          })}
+        </div>
+      </fieldset>
       {translation && !native && <small>{t('auto.translationHint')}</small>}
-      <div className="recitation-pair">
-        <label>{t('ui.1dde68b6a8')}<select value={ayah} onChange={e=>props.onMove(Number(e.target.value))}>{verses}</select></label>
-        <label>{t('ui.991d782fda')}<select value={speed} onChange={e=>onSpeed(Number(e.target.value))}>
-          {PLAYBACK_SPEEDS.map(n=><option key={n} value={n}>{n===1?t('auto.normalSpeed'):toFa(n)+'×'}</option>)}
-        </select></label>
+      <fieldset className="voice-choices">
+        <legend>{t('ui.991d782fda')}</legend>
+        <div className="voice-speeds" dir="ltr">
+          {PLAYBACK_SPEEDS.map(n=><label key={n}>
+            <input type="radio" name="playback-speed" value={n} className="sr-only" checked={speed===n}
+              aria-label={n===1?t('auto.normalSpeed'):toFa(n)+'×'} onChange={()=>onSpeed(n)}/>
+            {toFa(n)}×
+          </label>)}
+        </div>
+      </fieldset>
+      <div className="voice-options">
+        <VerseNumber label={t('ui.1dde68b6a8')} value={ayah} max={surah.vc} onChange={props.onMove}/>
+        <PlaybackSwitch label={t('ui.e3bdacb9c9')} checked={props.follow} onChange={props.onFollow}/>
+        <PlaybackSwitch label={t('ui.f357dd405c')} checked={props.background} onChange={props.onBackground}/>
       </div>
-      <label className="choice-row"><input type="checkbox" checked={props.follow} onChange={e=>props.onFollow(e.target.checked)}/>{t('ui.e3bdacb9c9')}</label>
-      <label className="choice-row"><input type="checkbox" checked={props.background} onChange={e=>props.onBackground(e.target.checked)}/>{t('ui.f357dd405c')}</label>
       <CarStudyControls s={surah.n} a={ayah} onNormal={()=>{onSpeed(1);onRepeat('verseRepeats',1);onRepeat('surahRepeats',1)}}/>
     </div>}
     {tab===1 && <div className="recitation-group practice-controls">
@@ -168,4 +180,10 @@ export default function RecitationSettings(props:SettingsProps) {
     {downloads}
     {props.notice && <small role="status">{props.notice}</small>}
   </DialogContent>
+}
+
+function PlaybackSwitch({label,checked,onChange}:{label:string;checked:boolean;onChange:(value:boolean)=>void}) {
+  return <button type="button" className="practice-range" role="switch" aria-checked={checked} onClick={()=>onChange(!checked)}>
+    {label}<span className="reader-display-switch" aria-hidden="true"><span/></span>
+  </button>
 }

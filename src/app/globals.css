@@ -2527,6 +2527,10 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 
 .phase3-options details > .phase3-popup { inset-block-start: var(--filter-popup-top, 37px); }
 .phase3-options [data-phase3-more] { margin-inline-start: auto; }
+.phase3-options :is(button[data-phase3-more], [data-phase3-more] button):disabled {
+  opacity: .5;
+  cursor: default;
+}
 .phase3-options [data-phase3-more][aria-expanded='true'] > svg:last-child { rotate: 180deg; }
 .phase3-relation-popup {
   inset-inline: auto;
@@ -2570,8 +2574,8 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 }
 :is(.phase3-options details, .phase3-sort, .phase3-settings, .phase3-scope-control)[open] > summary::before,
 :is(.phase3-options details, .phase3-sort, .phase3-settings, .phase3-scope-control)[open] > summary::after,
-.search-and-go-body [data-phase3-more][aria-expanded='true']::before,
-.search-and-go-body [data-phase3-more][aria-expanded='true']::after {
+.search-and-go-body .phase3-options:has(+ .phase3-research:not([hidden]) .search-facet-row) [data-phase3-more][aria-expanded='true']::before,
+.search-and-go-body .phase3-options:has(+ .phase3-research:not([hidden]) .search-facet-row) [data-phase3-more][aria-expanded='true']::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -2584,7 +2588,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   background: var(--line-strong);
 }
 :is(.phase3-options details, .phase3-sort, .phase3-settings, .phase3-scope-control)[open] > summary::after,
-.search-and-go-body [data-phase3-more][aria-expanded='true']::after {
+.search-and-go-body .phase3-options:has(+ .phase3-research:not([hidden]) .search-facet-row) [data-phase3-more][aria-expanded='true']::after {
   background: var(--search-notch-fill);
   clip-path: polygon(50% 16%, 100% 96%, 100% 100%, 0 100%, 0 96%);
 }
@@ -2861,7 +2865,7 @@ button.comparison-range-band:hover,
   }
   .filter-group > h3 svg { color:var(--sage); flex:none; }
   .filter-group > h3 small { font-weight:400; color:var(--ink-soft); }
-  .filter-group > h3 svg:last-child { margin-inline-start:auto; }
+  .filter-group > h3 svg:last-child:not(:only-of-type) { margin-inline-start:auto; }
   .filter-group > h3 [aria-expanded=true] svg:last-child { transform:rotate(180deg); }
   .filter-group > div { padding-bottom:14px; }
   .filter-group [data-phase3-roots] { white-space:normal; height:auto; min-height:32px; }

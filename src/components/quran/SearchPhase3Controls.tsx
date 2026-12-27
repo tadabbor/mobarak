@@ -174,17 +174,18 @@ export function SearchSettingsMenu({ children, actions, quick = false }: { child
   </details>
 }
 
-function FilterGroup({ title, icon: Icon, summary, children, research = false }: {
-  title: string; icon: typeof Tags; summary?: string; children: ReactNode; research?: boolean
+function FilterGroup({ title, icon: Icon, summary, children, research = false, disabled = false }: {
+  title: string; icon: typeof Tags; summary?: string; children: ReactNode; research?: boolean; disabled?: boolean
 }) {
-  const [expanded, setExpanded] = useState(true)
+  const [open, setOpen] = useState(true)
+  const expanded = !disabled && open
   const id = useId()
   return <section className="filter-group">
     <h3 data-phase3-more={research || undefined}>
-      <button type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
+      <button type="button" disabled={disabled} aria-expanded={expanded} aria-controls={id} onClick={() => setOpen(!open)}>
         <Icon size={17} aria-hidden="true" />{title}
         {!expanded && summary && <small>{summary}</small>}
-        <ChevronDown size={16} aria-hidden="true" />
+        {!disabled && <ChevronDown size={16} aria-hidden="true" />}
       </button>
     </h3>
     <div id={id} hidden={!expanded}>{children}</div>
@@ -272,7 +273,6 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
   }, [])
   const desktop = useReaderDesktop()
   const [mobileOpen, setMobileOpen] = useState(() => readStored<unknown>(researchOpenKey, false) === true)
-  const moreOpen = desktop || mobileOpen
   const values = useMemo(() => {
     const catalog: Map<string, number>[][] = []
     for (const result of results) {
@@ -323,6 +323,10 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
   const MatchIcon = relations[config.relation]
   const finding = t('searchP3.finding', { relation: t(`searchP3.relation.${config.relation}`) })
   const activeFilters = groups.reduce((sum, group) => sum + config[group].length, 0)
+  // Selected filters remain removable even when their intersection has no hits.
+  // Never open from the saved preference or cached counts alone.
+  const canResearch = activeFilters > 0 || values.some(columns => columns.some(counts => counts.size > 0))
+  const moreOpen = canResearch && (desktop || mobileOpen)
   const moreId = `${groupName}-more`
   const research = <section id={moreId} className="phase3-research" data-phase3-research
     aria-label={t('searchP3.research')} hidden={!moreOpen}>
@@ -356,7 +360,7 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
           {relationOptions}
         </FilterGroup>
       </div>}
-      {query.trim() && <FilterGroup title={t('searchP3.research')} icon={Tags} research
+      {query.trim() && <FilterGroup title={t('searchP3.research')} icon={Tags} research disabled={!canResearch}
         summary={activeFilters ? t('searchP3.activeFilters', { count: activeFilters }) : undefined}>{research}</FilterGroup>}
     </div>
   </div>
@@ -375,7 +379,7 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
         </div>
       </details>}
       <MatchUnitChip unit={config.cooccurrence} reset={resetUnit} />
-      <button className="chip" type="button" data-phase3-more aria-expanded={moreOpen} aria-controls={moreId}
+      <button className="chip" type="button" data-phase3-more disabled={!canResearch} aria-expanded={moreOpen} aria-controls={moreId}
         data-changed={activeFilters > 0} onClick={event => {
           const openPopup = event.currentTarget.closest('.phase3-options')?.querySelector('details[open]')
           openPopup?.removeAttribute('open')
@@ -385,7 +389,7 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
         }}>
         <Tags size={14} aria-hidden="true" />
         {t('searchP3.research')}{activeFilters > 0 && <> · {t('searchP3.activeFilters', { count: activeFilters })}</>}
-        <ChevronDown size={12} aria-hidden="true" />
+        {canResearch && <ChevronDown size={12} aria-hidden="true" />}
       </button>
     </div>
     {research}

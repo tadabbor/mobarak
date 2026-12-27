@@ -1173,3 +1173,31 @@ test('Hajj miss offers and applies the whole Quran with roots together', async (
   await expect(rootControl(page)).toHaveAttribute(rootAttribute(page),'true')
   await expect.poll(() => new URL(page.url()).searchParams.get('scope')).toBe('all')
 })
+
+test('word features disable without a panel and recover when options return', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('mushaf.search-research-open.v1','true'));
+  await page.goto('/q?q=رحمت&s=28&scope=single&rel=all&sp=1&h=0&p=0');
+  const workspace = page.locator('[data-search-workspace]');
+  const toggle = workspace.getByRole('button', {name:labels['searchP3.research'],exact:true});
+  const panel = workspace.locator('[data-phase3-research]');
+  const unavailable = async () => {
+    await expect(workspace.locator('.search-miss')).toBeVisible({timeout:20000});
+    await expect(toggle).toBeDisabled();
+    await expect(toggle).toHaveAttribute('aria-expanded','false');
+    await expect(panel).toBeHidden();
+    expect(await toggle.evaluate(el => ['::before','::after'].map(p => getComputedStyle(el,p).content))).toEqual(['none','none']);
+  };
+  await unavailable();
+  const field = workspace.getByRole('combobox');
+  await field.fill('رحمة');
+  await expect(toggle).toBeEnabled({timeout:20000});
+  await expect(panel.locator('.search-facet-row').first()).toBeVisible();
+  await field.fill('رحمت');
+  await unavailable();
+  await field.fill('رحمة');
+  await expect(toggle).toBeEnabled();
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await toggle.click();
+  await expect(panel).toBeVisible();
+});

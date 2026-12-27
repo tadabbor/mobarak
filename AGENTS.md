@@ -168,6 +168,10 @@ add a second instance without discussing it first.
   MushafPage fits source lines to usable width after font loading and resizing.
   Keep the original line grouping and do not widen the page or stretch glyphs.
   See `docs/reader-display.md` and `tests/e2e/reader-font-memory.spec.cjs`.
+- `mushaf-type.ts` owns safe joins and short closing lines. `mushaf-divisions.ts`
+  owns folio ranges and quarter marks, sharing hizb boundaries with practice.
+  Use `revelation.ts` for the reader's seven Madinan groups, including search
+  filters. Keep verse ornament colors on the shared `.ayah-marker` rule.
 - Download inventory and search belong to `src/lib/download-library.ts`.
   `DownloadsManager` uses `useDownloadQueue` for serialized jobs and
   `OfflineSettings.downloadOffline` for worker/native pack transfers.

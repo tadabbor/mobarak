@@ -3,9 +3,10 @@ import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from
 
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Meta, SurahData, SurahMeta, Verse } from '@/lib/quran'
-import { Bismillah, SujudMark, SurahBand } from './Ornaments'
+import { divisionStart } from '@/lib/mushaf-divisions'
+import { Bismillah, HizbMark, SujudMark, SurahBand } from './Ornaments'
 import { sujudKind } from '@/lib/sujud'
-import { kashidaSite, MIN_WORD_GAP, mushafType } from '@/lib/mushaf-type'
+import { kashidaSites, MIN_WORD_GAP, mushafType, naturalEnding } from '@/lib/mushaf-type'
 import { displayWordText } from '@/lib/word-parts'
 import QuranText, { AyahMarker } from './QuranText'
 import SelectableWord from './SelectableWord'
@@ -25,6 +26,7 @@ export interface Selection {
 type LineItem =
   | { kind: 'band'; sm: SurahMeta }
   | { kind: 'bism' }
+  | { kind: 'division'; hizb: number; quarter: number }
   | { kind: 'word'; s: number; a: number; pos: number; t: string; r: string | null; form?: string; wa?: boolean }
   | { kind: 'marker'; s: number; verse: Verse }
 
@@ -70,6 +72,8 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
           if (headerLine >= 0) push(headerLine, { kind: 'band', sm })
           if (sm.b && headerLine + 1 >= 1) push(headerLine + 1, { kind: 'bism' })
         }
+        const start = divisionStart(seg.s, v.n)
+        if (start) push(vLines[0], { kind: 'division', ...start })
         let lastLn = vLines[vLines.length - 1]
         v.w.forEach((w, i) => {
           const ln = w.l ?? lastLn
@@ -104,11 +108,9 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
     let live = true
     // Only the rendered text node gets a joining stroke. Keep the original
     // word, search coordinates and selection model untouched.
-    const strokes = new Map<Text, number>()
+    const strokes = new Map<Text, string>()
     function restore() {
-      for (const [node, at] of strokes) {
-        if (node.data[at] === 'ـ') node.deleteData(at, 1)
-      }
+      for (const [node, original] of strokes) node.data = original
       strokes.clear()
     }
     const ctx = document.createElement('canvas').getContext('2d')
@@ -136,33 +138,37 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
       const spanWidth = (line: HTMLElement) =>
         line.firstElementChild!.getBoundingClientRect().right - line.lastElementChild!.getBoundingClientRect().left
       const candidates = pageLines.map(line => {
-        if (!ctx || page <= 2 || !document.fonts.check('30px Hafs')) return []
+        if (!ctx || !document.fonts.check('30px Hafs')) return []
         return [...line.querySelectorAll('[data-word-part="stem"]')].flatMap(el => {
           const node = el.firstChild
           if (!(node instanceof Text)) return []
-          const site = kashidaSite(node.data)
-          if (!site) return []
-          const at = site.index
-          const extended = node.data.slice(0,at) + 'ـ' + node.data.slice(at)
-          const extra = (ctx.measureText(extended).width - ctx.measureText(node.data).width)/100
-          return extra > .12 && extra < .55 ? [{node,at,extra,score:site.score}] : []
-        }).sort((a,b)=>b.score-a.score)
+          const sites = kashidaSites(node.data)
+          if (!sites.length) return []
+          const width = ctx.measureText(node.data).width
+          return sites.flatMap(({index: at, score}, rank) => {
+            const extended = node.data.slice(0, at) + 'ـ' + node.data.slice(at)
+            const extra = (ctx.measureText(extended).width - width) / 100
+            return extra > .12 && extra < .55 ? [{node, at, extra, score, rank}] : []
+          })
+        }).sort((a,b) => a.rank - b.rank || b.score - a.score)
       })
       const runs = pageLines.map((line,i) => {
         const fixed = [...line.querySelectorAll('.ayah-marker')].reduce((sum,m)=>sum+m.getBoundingClientRect().width,0)
-        const last = line.lastElementChild!
-        const ending = !!last.querySelector('.ayah-marker') &&
-          (!line.nextElementSibling || !line.nextElementSibling.matches('.mushaf-line'))
+        const last = lines.get(Number(line.dataset.line))?.at(-1)
+        const ending = last?.kind === 'marker' &&
+          naturalEnding(last.s, last.verse.n, meta.surahs[last.s - 1].vc)
         return { fixed, ending, units: (spanWidth(line)-fixed)/probe, gaps: line.childElementCount-1,
           extensions: candidates[i] }
       })
-      const { base, sizes } = mushafType(available, runs, page <= 2)
+      const strokeWidth = ctx ? ctx.measureText('ـ').width / 100 : 0
+      const { base, sizes } = mushafType(available, runs, page <= 2, strokeWidth)
       frame.style.fontSize = base + 'px'
       pageLines.forEach((line, i) => {
-        for (const index of sizes[i].chosen) {
-          const {node,at} = candidates[i][index]
-          node.insertData(at,'ـ')
-          strokes.set(node,at)
+        // Insert from rightmost string offset first so earlier offsets stay valid.
+        const joins = sizes[i].chosen.map(index => candidates[i][index])
+        for (const {node, at} of joins.sort((a,b) => b.at - a.at)) {
+          if (!strokes.has(node)) strokes.set(node, node.data)
+          node.insertData(at, 'ـ')
         }
         line.style.fontSize = sizes[i].size + 'px'
         line.style.columnGap = (sizes[i].justify ? MIN_WORD_GAP : sizes[i].gap) + 'em'
@@ -223,7 +229,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
     document.fonts.ready.then(measure)
     document.fonts.addEventListener("loadingdone", measure)
     return () => { live = false; restore(); observer.disconnect(); document.fonts.removeEventListener("loadingdone", measure) }
-  }, [analysisSelection, comparisonRange, pageData, preview, page])
+  }, [analysisSelection, comparisonRange, lines, meta, page])
 
   const n = lineNums.length
 
@@ -251,6 +257,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
         return (
           <div key={ln} data-line={ln} className="mushaf-line">
             {items.map((it, i) => {
+              if (it.kind === 'division') return <HizbMark key={i} hizb={it.hizb} quarter={it.quarter} />
               if (it.kind === 'marker') {
                 const { s, verse } = it
                 const comparisonMark = comparisonRange?.s === s ? comparisonSide(verse.n, comparisonRange) : undefined

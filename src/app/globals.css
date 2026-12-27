@@ -285,7 +285,16 @@ body {
 .surah-band .band-side { position: relative; min-width: 0; }
 .surah-band .band-line { display: block; width: 100%; height: 1px; background: linear-gradient(to left, transparent, var(--gold-deep) 20%, var(--gold-deep) 80%, transparent); }
 .surah-band .band-meta { position: absolute; bottom: 5px; left: 0; right: 0; text-align: center; white-space: nowrap; font-family: 'Vazirmatn', system-ui, sans-serif; font-size: 11px; line-height: 1.7; color: var(--ink-soft); }
-.surah-band .band-revelation { display: inline-flex; align-items: center; flex-shrink: 0; }
+[data-revelation="makkah"] { --revelation-color: var(--gold-deep); }
+[data-revelation="madinah"] { --revelation-color: var(--sage); }
+.band-revelation, .nav-surah-symbol {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--revelation-color) 75%, var(--ink));
+}
+.nav-surah-symbol { width: 36px; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.15; font-weight: 600; }
+.nav-surah-symbol svg { width: 22px; height: 22px; }
 .surah-band .band-name {
   display: inline-flex;
   align-items: center;
@@ -329,12 +338,12 @@ body {
   text-align: center;
   vertical-align: baseline;
 }
-[data-theme='paper'] .flow-quran .ayah-marker { color: var(--teal); }
+[data-theme='paper'] .ayah-marker { color: var(--teal); }
 @media screen and (forced-colors: none) {
   @supports (background-clip: text) {
     /* Hafs joins the digits and frame in one glyph. Color the center like
        the surah title and clip the brown outer ring to the ornament. */
-    [data-theme='paper'] .flow-quran .ayah-marker {
+    [data-theme='paper'] .ayah-marker {
       background-image:
         radial-gradient(ellipse .31em .205em at 50% 56%, currentColor 99%, var(--gold-deep) 100%),
         radial-gradient(ellipse .35em .34em at 50% 56%, var(--gold-faint) 96%, transparent 100%);
@@ -345,7 +354,7 @@ body {
 }
 button.ayah-marker { cursor: pointer; touch-action: manipulation; }
 button.ayah-marker:focus-visible { outline: 2px solid var(--sage); outline-offset: 1px; }
-.mushaf-line .ayah-marker { margin-inline: 0; color: var(--ink); }
+.mushaf-line .ayah-marker { margin-inline: 0; }
 [data-theme='night'] .ayah-marker { color: var(--gold); }
 
 /* ============ Backdrop ============ */
@@ -717,8 +726,16 @@ button.ayah-marker:focus-visible { outline: 2px solid var(--sage); outline-offse
   transition: background-color 0.15s, border-color 0.15s;
   border: 1px solid transparent;
 }
-.nav-surah-row[data-active] {
-  border-color: var(--sage) !important;
+.nav-surah-row[data-revelation] {
+  background: color-mix(in srgb, var(--revelation-color) 7%, transparent);
+  border-bottom-color: var(--line);
+}
+.nav-surah-row[data-revelation]:hover {
+  background: color-mix(in srgb, var(--revelation-color) 14%, transparent);
+}
+.nav-surah-row[data-revelation][data-active] {
+  background: var(--word-root);
+  border-color: var(--sage);
   box-shadow: 0 0 0 3px var(--word-root);
 }
 
@@ -1243,10 +1260,16 @@ input[type='range'].page-slider::-moz-range-thumb {
   inset: 5px 4px var(--folio-inset);
   border: 1px solid var(--frame-rule);
 }
-.mushaf-folio {
+.hizb-mark { display: inline-flex; align-self: center; width: min(.86em, 26px); color: var(--gold-deep); user-select: none; }
+.hizb-mark[data-quarter="0"] { width: min(1em, 30px); color: var(--sage); }
+.hizb-mark svg { width: 100%; }
+.mushaf-folio { left: 50%; }
+.folio-juz { left: 80%; }
+.folio-hizb { left: 20%; }
+.mushaf-folio, .mushaf-division {
   position: absolute;
   bottom: var(--folio-inset);
-  left: 50%;
+  white-space: nowrap;
   transform: translate(-50%, 50%);
   min-width: 3em;
   padding-inline: .75em;
@@ -1368,7 +1391,6 @@ input[type='range'].page-slider::-moz-range-thumb {
 .occurrence-pan::-webkit-scrollbar { display: none; }
 .occurrence-pan-text { display: inline-block; width: max-content; padding-inline: 32% 68%; }
 .occurrence-pan:active { cursor: grabbing; }
-.occurrence-pan .ayah-marker { color: var(--gold-deep); }
 .occurrence-picker-arrow { fill: var(--sheet); stroke: var(--line-strong); stroke-width: 1px; }
 .analysis-navigation .analysis-position-button[data-state='open'] { background: var(--word-selected); border-color: var(--word-active); outline: none; box-shadow: none; }
 .quran-filtered-search { z-index: 160; }

@@ -1,5 +1,5 @@
 import meta from '../../public/data/meta.json'
-import hizb from './hizb-starts.json'
+import quarters from './hizb-quarters.json'
 import { nextRecitation, type PlaybackPosition, type PracticeRange } from './recitation'
 
 export const units=['verse','surah','juz','hizb','page'] as const
@@ -9,7 +9,7 @@ export const chapters=meta.surahs
 const starts={
   surah:chapters.map(s=>[s.n,1]),
   juz:Object.values(meta.juz),
-  hizb,
+  hizb:quarters.map(row=>row[0]),
   page:meta.pages.map(([first])=>[first.s,first.f])
 }
 export const unitCount=(unit:Exclude<Unit,'verse'>)=>starts[unit].length

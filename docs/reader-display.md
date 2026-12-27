@@ -27,20 +27,33 @@ the toolbar display the same automatic sizing notice in mushaf mode.
 `MushafPage` keeps source lines and measures unshrinkable runs in the DOM,
 subtracting the measured width of fixed verse ornaments before sizing
 the words. After the opening spread, the reference size is the usable
-width divided by 17.5, independent of page density. Measure one additional
-Hafs joining stroke per eligible word and try the preferred letter pairs
-first, skipping joins that exceed the remaining width. Protect ligatures
-and Quranic carriers. A stroke lengthens the connection. Hafs does not
-provide a selectable wide final bowl. Recompute from the original spelling
-on each resize. Fit spaces (target 0.18 em, bounds 0.12–0.34 em), reducing
-type only where necessary to fit dense rows. Center any remaining slack
-at the spacing limit without enlarging the type.
-The source words, search
-coordinates and clipboard formatting stay unchanged. The opening spread
-and short endings stay centered. Equal-height rows distribute spare vertical
-space within the frame. The localized page number sits on the single
-muted bottom border above any translation. The section provides the full
-accessible page name, so the visual number is hidden from screen readers. The fit runs again on width
+width divided by 17.5, independent of page density. Measure eligible Hafs
+joining strokes, preferring one per word before using additional sites
+on sparse rows. Protect ligatures and Quranic carriers. Redistribute
+strokes from the original spelling on resize. The target space is 0.18 em.
+After 0.34 em, try additional joins before distributing remaining space
+between words. Keep both margins aligned, including on the opening spread.
+Only short final lines from Quraysh onward and the penultimate line of
+An-Nas may stay centered. Source words, search coordinates and clipboard
+formatting stay unchanged. Equal-height rows distribute spare vertical
+space within the frame.
+
+The localized page number sits between the juz and hizb on the bottom
+border above any translation. Show ranges on pages that cross boundaries.
+The section provides the accessible page name. The eight-pointed mark
+precedes the first word of each quarter. Its center shows the fraction,
+with a full accent at a new hizb. `hizb-quarters.json` groups the Madani
+starts by hizb for both reading and practice. It follows the 199 inline
+۞ marks (including Al-Hijr 49) plus 41 surah openings, cross-checked
+against the Hafs list in quran-meta 7.1.0. The source takes precedence
+where the latter lists Al-Hijr 50.
+
+`AyahMarker` and the shared `.ayah-marker` theme styles control verse
+numbers across reading modes. The drawer and surah titles share
+`SurahRevelation`. Details and search scopes follow the same seven
+Madinan groups in `revelation.ts` as the icons.
+
+The fit runs again on width
 and font changes before calculating comparison and analysis rectangles.
 Height can grow. With translation enabled, translations follow each page
 so the Arabic line map stays intact. The virtual reader records the visible

@@ -3,6 +3,7 @@ import {t} from '@/lib/i18n'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { loadSurah, loadTrans, toFa, type Meta, type SurahData, type Translations, type Translator } from '@/lib/quran'
+import { pageDivisions } from '@/lib/mushaf-divisions'
 import MushafPage from './MushafPage'
 import { translationDirection, translationLanguage } from '@/lib/translations'
 
@@ -12,6 +13,17 @@ type Bundle = { data: Map<number, SurahData>; translations: Map<number, Translat
 const bundles = new Map<string, Bundle>()
 const totalPages = 604
 const PAGE_GAP = 12
+
+function PageFolio({ meta, page }: { meta: Meta; page: number }) {
+  const { juz, hizb } = pageDivisions(meta.pages[page - 1])
+  const range = ({from, to}: typeof juz) =>
+    <bdi dir="ltr">{toFa(from)}{from !== to && <>–{toFa(to)}</>}</bdi>
+  return <>
+    <span className="mushaf-division folio-juz" dir="auto">{t('ui.f74f9b04c7')} {range(juz)}</span>
+    <span className="mushaf-folio" aria-hidden="true">{toFa(page)}</span>
+    <span className="mushaf-division folio-hizb" dir="auto">{t('audio.hizb')} {range(hizb)}</span>
+  </>
+}
 
 function PageContent({ meta, page, showTrans, translator, pageHeight, onReady, onMeasure, ...reading }: ReadingProps & {
   meta: Meta; page: number; showTrans: boolean; translator: Translator; pageHeight: number
@@ -58,7 +70,7 @@ function PageContent({ meta, page, showTrans, translator, pageHeight, onReady, o
     </div> : <>
       <div className="mushaf-page-pan" dir="rtl" style={{ minHeight: pageHeight }}>
         <MushafPage meta={meta} page={page} pageData={bundle.data} {...reading} />
-        <span className="mushaf-folio" aria-hidden="true">{toFa(page)}</span>
+        <PageFolio meta={meta} page={page} />
       </div>
       {showTrans && <div className="px-4 py-3 leading-8" dir={translationDirection(translator)} lang={translationLanguage(translator)}>
         {meta.pages[page - 1].map(seg => bundle.data.get(seg.s)!.v.filter(v => v.n >= seg.f && v.n <= seg.t).map(v =>

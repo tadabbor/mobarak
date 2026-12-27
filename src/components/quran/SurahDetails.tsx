@@ -1,4 +1,5 @@
 'use client'
+import { revelation } from '@/lib/revelation'
 import {t} from '@/lib/i18n'
 import {toFa, type SurahData, type SurahMeta, type Translator} from '@/lib/quran'
 import VerseActions from './VerseActions'
@@ -8,7 +9,7 @@ export default function SurahDetails({surah, meta, translator}: {surah: SurahDat
   const roots = new Set(words.flatMap(word => word.r ? [word.r] : []))
   const facts = [
     ['surah.number', toFa(surah.n)],
-    ['surah.revelation', t(meta.rev === 'makkah' ? 'surah.makkah' : 'surah.madinah')],
+    ['surah.revelation', t(revelation(meta.n) === 'makkah' ? 'surah.makkah' : 'surah.madinah')],
     ['surah.verses', toFa(surah.v.length)],
     ['surah.words', toFa(words.length)],
     ['surah.roots', toFa(roots.size)],

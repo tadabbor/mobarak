@@ -1,7 +1,22 @@
+import { revelation } from '@/lib/revelation'
 import QuranText from './QuranText'
 import readerArabic from '../../../public/data/reader-arabic.json'
 import {t} from '@/lib/i18n'
 import { toFa, type SurahMeta } from '@/lib/quran'
+
+export function HizbMark({ hizb, quarter }: { hizb: number; quarter: number }) {
+  const fraction = ['', '¼', '½', '¾'][quarter]
+  const label = [fraction, t('audio.hizb'), toFa(hizb)].filter(Boolean).join(' ')
+  return <span className="hizb-mark" data-hizb={hizb} data-quarter={quarter}
+    role="img" aria-label={label} title={label}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M12 1.5 15 4.5H19.5V9L22.5 12 19.5 15V19.5H15L12 22.5 9 19.5H4.5V15L1.5 12 4.5 9V4.5H9Z" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="2.5" strokeWidth="5" pathLength="4"
+        strokeDasharray={`${quarter || 4} 4`} transform="rotate(-90 12 12)" />
+    </svg>
+  </span>
+}
 
 export function SujudMark({kind}:{kind:'obligatory'|'recommended'}) {
   return <span className={`sujud-mark sujud-${kind}`} title={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'} aria-label={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'}><SujudIcon /></span>
@@ -33,17 +48,29 @@ export function RevelationIcon({ makki }: { makki: boolean }) {
   )
 }
 
+function revelationName(surah: number) {
+  return t(revelation(surah) === 'makkah' ? 'ui.039e791597' : 'ui.40f14b2806')
+}
+
+export function SurahRevelation({ surah }: { surah: number }) {
+  const name = revelationName(surah)
+  return <span className="band-revelation" data-revelation={revelation(surah)} role="img"
+    title={t('ui.0eb0a3f03f', { p0: name })} aria-label={name}>
+    <RevelationIcon makki={revelation(surah) === 'makkah'} />
+  </span>
+}
+
 export function SurahBand({ sm, onNavigate }: { sm: SurahMeta; onNavigate?: () => void }) {
   const Tag = onNavigate ? 'button' : 'div'
-  const revelation = sm.rev === 'makkah' ? t("ui.039e791597") : sm.rev === 'madinah' ? t("ui.40f14b2806") : null
+  const name = revelationName(sm.n)
   return (
-    <Tag onClick={onNavigate} type={onNavigate ? 'button' : undefined} className="surah-band" dir="rtl" role={onNavigate ? undefined : 'group'} aria-label={t("ui.5953d591c3",{p0:(sm.ar),p1:(toFa(sm.n)),p2:(toFa(sm.vc)),p3:(revelation ? `، ${revelation}` : '')})}>
+    <Tag onClick={onNavigate} type={onNavigate ? 'button' : undefined} className="surah-band" dir="rtl" role={onNavigate ? undefined : 'group'} aria-label={t("ui.5953d591c3",{p0:(sm.ar),p1:(toFa(sm.n)),p2:(toFa(sm.vc)),p3:`، ${name}`})}>
       <span className="band-side">
         <span className="band-meta band-number">{t("ui.53376bea8f")}{' '}{toFa(sm.n)}</span>
         <span className="band-line" />
       </span>
       <span className="band-name">
-        {revelation && <span className="band-revelation" title={t("ui.0eb0a3f03f",{p0:(revelation)})} aria-label={revelation}><RevelationIcon makki={sm.rev === 'makkah'} /></span>}
+        <SurahRevelation surah={sm.n} />
         <span className="band-title" lang="ar" dir="rtl">{readerArabic.surahLabel}{' '}{sm.ar}</span>
       </span>
       <span className="band-side">

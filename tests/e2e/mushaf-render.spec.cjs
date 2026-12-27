@@ -41,12 +41,10 @@ async function assertFit(section,number){
     const a=line.firstElementChild.getBoundingClientRect(),b=line.lastElementChild.getBoundingClientRect();
     const box=line.getBoundingClientRect();
     const start=box.right-a.right,end=b.left-box.left;
-    // A sparse row may leave balanced margins only once it has exhausted
-    // the spacing budget at the shared reading size.
-    const size=parseFloat(getComputedStyle(line).fontSize);
-    const base=parseFloat(getComputedStyle(line.parentElement).fontSize);
-    const gap=a.left-line.children[1]?.getBoundingClientRect().right;
-    if(Math.abs(size-base)<.1 && Math.abs(gap-.34*size)<.1) return Math.abs(start-end);
+    const lastWord=[...line.querySelectorAll('[data-pos]')].at(-1)
+    if(+lastWord.dataset.surah>=106 && getComputedStyle(line).justifyContent==='center'){
+      return Math.abs(start-end)
+    }
     return Math.max(start,end);
   });
   const frame=el.querySelector('.mushaf-typeset').getBoundingClientRect();
@@ -56,10 +54,8 @@ async function assertFit(section,number){
   return {clipped,edges,bottomGap,markers,words:[...el.querySelectorAll('.mushaf-line [data-pos]')].map(w=>[+w.closest('.mushaf-line').dataset.line,+w.dataset.surah,+w.dataset.ayah,+w.dataset.pos])};
  });
  expect(result.clipped,'viewport on page '+number).toEqual([]);
- if([48,331,332].includes(number)){
-  expect(Math.max(...result.edges),'rows align to both margins or center at maximum spacing').toBeLessThan(2);
-  if(number===48) expect(result.bottomGap,'no large blank area below the last line').toBeLessThan(50);
- }
+ expect(Math.max(...result.edges),'page '+number+' aligns to both margins except short final surahs').toBeLessThan(2);
+ if(number===48) expect(result.bottomGap,'no large blank area below the last line').toBeLessThan(50);
  expect(result.markers).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).map(v=>[v.w.at(-1).l,v.n.toLocaleString('ar-EG')])));
  expect(result.words).toEqual(meta.pages[number-1].flatMap(seg=>surahs[seg.s-1].v.filter(v=>v.n>=seg.f&&v.n<=seg.t).flatMap(v=>v.w.map((w,i)=>[w.l,seg.s,v.n,i+1]))));
 }
@@ -97,7 +93,7 @@ test('rotating a scrolled page keeps the current source line visible',async({pag
 })
 
 for(const theme of ['paper','night']){
- test('number alone sits on the bottom frame in '+theme,async({page})=>{
+ test('page number sits on the bottom frame in '+theme,async({page})=>{
   await page.addInitScript(theme=>{
    localStorage.setItem('mubarak.ui-language.v1','fa')
    localStorage.setItem('mushaf.theme',JSON.stringify(theme))
@@ -158,7 +154,7 @@ test('the base size and sparse rows stay stable across a page transition', async
 })
 
 for (const theme of ['paper', 'night']) {
-  test('flow verse ornaments follow the surah palette in ' + theme, async ({page}) => {
+  test('flow and mushaf verse ornaments follow the surah palette in ' + theme, async ({page}) => {
     await page.addInitScript(value => localStorage.setItem('mushaf.theme', JSON.stringify(value)), theme);
     await page.goto('/s/24');
     const marker = page.locator('.flow-quran button.ayah-marker').first();
@@ -179,5 +175,41 @@ for (const theme of ['paper', 'night']) {
     } else {
       await expect(marker).toHaveCSS('background-image', 'none');
     }
+    const appearance = el => {
+      const css = getComputedStyle(el)
+      return [css.color, css.backgroundImage, css.backgroundClip, css.webkitTextFillColor]
+    }
+    const flow = await marker.evaluate(appearance)
+    await page.goto('/p/109')
+    const mushaf = page.locator('[data-mushaf-page="109"] button.ayah-marker').first()
+    await expect(mushaf).toBeVisible()
+    expect(await mushaf.evaluate(appearance)).toEqual(flow)
   });
 }
+
+test('page 108 fills both edges with joining strokes after resizing', async ({page})=>{
+  await page.goto('/p/108')
+  const section = page.locator('[data-mushaf-page="108"]')
+  await section.locator('.mushaf-line').first().waitFor()
+  for (const width of [807,320,807]) {
+    await page.setViewportSize({width,height:797})
+    await page.evaluate(async () => {await document.fonts.ready; await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
+    await assertFit(section,108)
+    for (const n of [11,12]) {
+      const stems = section.locator('[data-line="'+n+'"] [data-word-part="stem"]')
+      const strokes = await stems.evaluateAll(nodes => nodes.reduce((sum,node)=>sum+(node.textContent.match(/ـ/g)||[]).length,0))
+      expect(strokes).toBeGreaterThan(3)
+    }
+  }
+})
+
+test('quarter and full hizb marks precede the correct word and folios span changes', async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('mubarak.ui-language.v1','fa'))
+  for (const [p,a,h,q,juz,hizb] of [[109,12,11,3,'۶','۱۱'],[112,27,12,0,'۶','۱۱–۱۲'],[121,82,13,0,'۶–۷','۱۲–۱۳']]) {
+    await page.goto('/p/'+p)
+    const section = page.locator('[data-mushaf-page="'+p+'"]')
+    await expect(section.locator('.folio-juz')).toHaveText('جزء '+juz)
+    await expect(section.locator('.folio-hizb')).toHaveText('حزب '+hizb)
+    await expect(section.locator('.hizb-mark[data-hizb="'+h+'"][data-quarter="'+q+'"] + [data-ayah="'+a+'"][data-pos="1"]')).toHaveCount(1)
+  }
+})

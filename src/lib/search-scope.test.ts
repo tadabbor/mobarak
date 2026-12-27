@@ -17,3 +17,9 @@ test('surah lookup accepts equivalent spellings and localized numbers', () => {
     expect(filterScopeSurahs(meta, value, []).map(s => s.n)).toEqual([114])
   }
 })
+
+test('search follows all seven Madinan groups in the reader chart', () => {
+  const madinan = [2,3,4,5,8,9,24,33,47,48,49,57,58,59,60,61,62,63,64,65,66,110]
+  expect(scopeSurahs(meta, 1, 'medinan', [])).toEqual(madinan)
+  expect(scopeSurahs(meta, 1, 'meccan', [])).toEqual(meta.surahs.map(s=>s.n).filter(n=>!madinan.includes(n)))
+})

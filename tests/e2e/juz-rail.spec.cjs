@@ -106,3 +106,20 @@ test('floating preview stays opposite the first and last juz within the list bou
   expect(preview.y+preview.height).toBeLessThanOrEqual(list.y+list.height);
  }
 });
+
+test('the drawer uses the title icon, a subtle tint and only verse and juz metadata',async({page})=>{
+ const drawer=await open(page,'/s/13')
+ const active=drawer.locator('[data-surah-row="13"]')
+ const icon=active.locator('.band-revelation')
+ await expect(icon).toHaveAttribute('data-revelation','makkah')
+ await expect(icon).toHaveAccessibleName('مکی')
+ await expect(icon.locator('svg')).toHaveCount(1)
+ await expect(active).not.toContainText(/مکی|مدنی/)
+ await expect(active).toContainText('۴۳ آیه')
+ const makkah=drawer.locator('[data-surah-row="6"]')
+ const madinah=drawer.locator('[data-surah-row="5"]')
+ await expect(madinah.locator('.band-revelation')).toHaveAccessibleName('مدنی')
+ const color=row=>row.evaluate(el=>getComputedStyle(el).backgroundColor)
+ expect(await color(makkah)).not.toBe(await color(madinah))
+ expect(await color(makkah)).not.toBe(await color(active))
+})

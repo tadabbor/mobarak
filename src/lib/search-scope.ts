@@ -1,3 +1,4 @@
+import { revelation } from './revelation'
 import type { Meta } from './quran'
 import type { SearchScopeVariant } from './search-link'
 import { normalizeDigits } from './locale-numbers'
@@ -25,8 +26,8 @@ export function scopeSurahs(meta: Meta, origin: number, scope: SearchScopeVarian
     case 'selected': return surahs
     case 'before': return meta.surahs.filter(s => s.n < origin).map(s => s.n)
     case 'after': return meta.surahs.filter(s => s.n > origin).map(s => s.n)
-    case 'meccan': return meta.surahs.filter(s => s.rev === 'makkah').map(s => s.n)
-    case 'medinan': return meta.surahs.filter(s => s.rev === 'madinah').map(s => s.n)
+    case 'meccan': return meta.surahs.filter(s => revelation(s.n) === 'makkah').map(s => s.n)
+    case 'medinan': return meta.surahs.filter(s => revelation(s.n) === 'madinah').map(s => s.n)
   }
 }
 

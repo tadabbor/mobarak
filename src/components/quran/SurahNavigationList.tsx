@@ -5,6 +5,8 @@ import { t } from '@/lib/i18n'
 import { juzAtVerse, surahJuzRange } from '@/lib/juz-navigation'
 import { searchSurahs } from '@/lib/navigation'
 import { toFa, type Meta } from '@/lib/quran'
+import { revelation } from '@/lib/revelation'
+import { SurahRevelation } from './Ornaments'
 import JuzRail from './JuzRail'
 
 export default function SurahNavigationList({ badge, digits = toFa, meta, currentSurah, query: q, showEmpty, onGoSurah }: {
@@ -75,29 +77,17 @@ export default function SurahNavigationList({ badge, digits = toFa, meta, curren
                       className="nav-surah-row"
                       data-surah-row={s.n}
                       data-active={isActive || undefined}
-                      style={isActive ? {
-                        background: 'var(--word-root)',
-                        borderColor: 'var(--sage)',
-                      } : { borderBottom: '1px solid var(--line)' }}
-                      /* FIX: was onGoPage(s.pg) — broke flow mode. Use onGoSurah so
-                         the current mode is respected (page in mushaf, surah in flow). */
+                      data-revelation={revelation(s.n)}
                       onClick={() => onGoSurah(s.n)}
-                      onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'var(--word-hover)' }}
-                      onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = 'transparent' }}
                     >
-                      <span className="flex-none w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium"
-                        style={{
-                          border: '1px solid ' + (isActive ? 'var(--sage)' : 'var(--gold-deep)'),
-                          color: isActive ? 'var(--sage)' : 'var(--gold-deep)',
-                          background: isActive ? 'var(--word-root)' : 'var(--gold-faint)',
-                        }}>
+                      <span className="nav-surah-symbol">
+                        <SurahRevelation surah={s.n} />
                         {digits(s.n)}
                       </span>
                       <span className="flex-1">
                         <span className="block font-bold text-[15px] font-quran" style={{ color: 'var(--ink)' }}>{s.ar}</span>
-                        <span className="block text-xs mt-0.5" style={{ color: 'var(--ink-faint)' }}>
-                          <span>{digits(s.vc)} {t("ui.b1b168c791")}</span>{' . '}
-                          <span>{s.rev === 'makkah' ? t("ui.039e791597") : t("ui.40f14b2806")}</span>{' . '}
+                        <span className="block text-xs mt-0.5" style={{ color: 'var(--ink-soft)' }}>
+                          <span>{digits(s.vc)} {t("ui.b1b168c791")}</span>{' ۔ '}
                           <span className="nav-surah-juz-range">{t('ui.f74f9b04c7')}{' '}<bdi dir="ltr">{digits(juzRanges.get(s.n)!.from)}{juzRanges.get(s.n)!.to!==juzRanges.get(s.n)!.from&&<>–{digits(juzRanges.get(s.n)!.to)}</>}</bdi></span>
                         </span>
                       </span>

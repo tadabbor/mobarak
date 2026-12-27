@@ -1253,13 +1253,13 @@ test('quick corrections fit a single row and full search stacks neutral choices'
   ))).toBe(true);
 });
 
-test('a scoped correction names the Meccan scope next to the global alternative', async ({page}) => {
+test('corrections only label changes to the current scope', async ({page}) => {
   await page.goto('/q?q=' + encodeURIComponent('رحمتت') + '&at=24&scope=meccan&h=0&wg=1&rel=all&sort=mushaf')
   const offers = page.locator('.search-miss .search-recoveries button')
   const global = offers.filter({ hasText: labels['searchP3.scopeIn.all'] })
-  await expect(offers.first()).toContainText(labels['searchP3.scopeIn.meccan'], { timeout: 30000 })
-  await expect(offers.first()).toContainText('۸۷')
+  await expect(offers.first()).toContainText('۸۷', { timeout: 30000 })
   await expect(global.first()).toContainText('۱۱۴', { timeout: 30000 })
+  await expect(offers.filter({ hasText: labels['searchP3.scopeIn.meccan'] })).toHaveCount(0)
   await offers.first().click()
   await expect(page.locator('[data-search-address]').first()).toBeVisible({ timeout: 20000 })
   await expect.poll(() => new URL(page.url()).searchParams.get('scope')).toBe('meccan')

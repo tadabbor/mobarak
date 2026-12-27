@@ -4,8 +4,7 @@ import { t } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import type { SearchRecovery } from '@/lib/search-recovery'
 
-export default function SearchRecoveryChips({ offers, apply, scopeLabel, compact = false }: {
-  scopeLabel?: string
+export default function SearchRecoveryChips({ offers, apply, compact = false }: {
   compact?: boolean
   offers: SearchRecovery[]
   apply: (offer: SearchRecovery) => void
@@ -42,7 +41,7 @@ export default function SearchRecoveryChips({ offers, apply, scopeLabel, compact
       const { cooccurrence, ...matching } = offer.change
       const keys = Object.keys(matching) as (keyof typeof labels)[]
       const unit = cooccurrence === 'context' ? t('searchP3.inContext') : cooccurrence === 'surah' ? t('searchP3.inSurah') : null
-      const description = [offer.wholeQuran ? t('searchP3.scopeIn.all') : scopeLabel, unit, ...keys.map(key => labels[key][1])].filter(Boolean).join(' + ')
+      const description = [offer.wholeQuran && t('searchP3.scopeIn.all'), unit, ...keys.map(key => labels[key][1])].filter(Boolean).join(' + ')
       const Icon = offer.wholeQuran ? BookOpen : unit ? Layers3 : keys.length ? labels[keys[0]][0] : SpellCheck2
       return <button className="chip" type="button" key={description + (offer.query ?? '')} data-whole-quran={offer.wholeQuran} data-include-roots={offer.change.includeRoots} data-offer-unit={cooccurrence} data-allow-gaps={offer.change.allowWordGaps || undefined}
         onClick={() => apply(offer)}>

@@ -1270,26 +1270,45 @@ test('typing keeps the final Persian query and reports input and result latency 
   const panel = page.locator('[data-search-and-go]')
   await expect(panel.locator('[data-search-address]').first()).toBeVisible({timeout:30000})
   const field = panel.getByRole('combobox').first()
+  await measureTyping(page, field, '[data-search-address="58:22"]', testInfo.project.name + '/advanced')
+})
+
+test('quick search typing on a loaded surah', async ({page}, testInfo) => {
+  await page.goto('/s/58')
+  await page.locator('.reader-quick-search-trigger').click()
+  const field = page.locator('.quick-surah-search input[type=search]')
+  await measureTyping(page, field, '.quick-search-status button', testInfo.project.name + '/quick')
+})
+
+async function measureTyping(page, field, selector, name) {
+  const phrase = 'کتب فی قلوبهم الایمان'
   await field.fill('')
-  await field.evaluate(input => {
+  await field.evaluate((input, { phrase, selector }) => {
     window.samples = []
     input.addEventListener('input', event => {
-      const start = window.lastInput = event.timeStamp
+      const start = event.timeStamp
       requestAnimationFrame(() => window.samples.push(performance.now() - start))
+      if (input.value !== phrase) return
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector(selector)) return
+        observer.disconnect()
+        requestAnimationFrame(() => { window.resultMs = performance.now() - start })
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
     })
-  })
-  const phrase = 'کتب فی قلوبهم الایمان'
+  }, { phrase, selector })
   for (const char of phrase) {
     await page.keyboard.insertText(char)
     await page.waitForTimeout(45)
   }
   await expect(field).toHaveValue(phrase)
-  await expect(panel.locator('[data-search-address="58:22"]')).toBeVisible({timeout:20000})
+  await expect(page.locator(selector).first()).toBeVisible({timeout:20000})
+  await page.waitForFunction(() => window.resultMs > 0)
   const timing = await page.evaluate(() => {
     const sorted = window.samples.slice().sort((a,b) => a-b)
     return { letters: sorted.length, median: sorted[Math.floor(sorted.length / 2)],
-      p95: sorted[Math.ceil(sorted.length * 0.95) - 1], resultMs: performance.now() - window.lastInput }
+      p95: sorted[Math.ceil(sorted.length * 0.95) - 1], resultMs: window.resultMs }
   })
-  console.log('search-timing', testInfo.project.name, JSON.stringify(timing))
+  console.log('search-timing', name, JSON.stringify(timing))
   expect(timing.letters).toBe(phrase.length)
-})
+}

@@ -446,7 +446,7 @@ for (const root of ['امن', 'يمن', 'كتب', 'علم', 'رحم', 'غفر', 
 }
 
 test('faith and oaths have distinct root expansions even with relaxed spelling', () => {
-  for (const query of ['ایمان', 'إِيمَان', 'ايمان', 'أَيْمَان']) {
+  for (const query of ['ایمان', 'إيمان', 'ايمان', 'أيمان']) {
     const expected = tagged(0, query.startsWith('أ') ? 'يمن' : 'امن')
     for (const includePartial of [false, true]) {
       const hits = search(query, { includePartial, includeRoots: true, phase3, allowWordGaps: true })
@@ -454,6 +454,13 @@ test('faith and oaths have distinct root expansions even with relaxed spelling',
     }
   }
   expect(addressesOf(search('ایمان', { includeRoots: true, surahs: [58] }))).toEqual(tagged(0, 'امن', [58]))
+})
+
+test('explicit vowels constrain the surface even when expansion is enabled', () => {
+  const options = { phase3, includeRoots: true, surahs: [58], allowWordGaps: true }
+  expect(addressesOf(search('إِيمَان', { ...options, includePartial: true }))).toContain('58:22:26')
+  expect(addressesOf(search('أَيْمَان', { ...options, includePartial: true }))).not.toContain('58:22:26')
+  expect(addressesOf(search('إِيمَان', { ...options, includePartial: false }))).not.toContain('58:22:26')
 })
 
 test('faith as a verbal noun matches the attested lemma, including dagger alif', () => {

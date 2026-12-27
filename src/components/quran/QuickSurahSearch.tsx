@@ -157,8 +157,12 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
             // A missing offline corpus must not hide verified suggestions for this surah.
             let local: SearchRecovery[] = []
             let global: SearchRecovery | undefined
-            if (syntax === 'ordinary') void searchRecoveries(value, options, localEngine.search, localEngine.corrections, current)
-              .then(items => { local = items; if (current()) setOffers(withWholeQuran(local, global)) }).catch(() => {})
+            const show = (items: SearchRecovery[]) => {
+              local = items
+              if (current()) setOffers(withWholeQuran(local, global))
+            }
+            if (syntax === 'ordinary') void searchRecoveries(value, options, localEngine.search,
+              localEngine.corrections, current, correction => show([correction])).then(show).catch(() => {})
             try {
               worker.current ??= createQuranSearchWorker()
               worker.current.onmessage = (event: MessageEvent<{id:number; global?:SearchRecovery}>) => {

@@ -1049,6 +1049,11 @@ test('empty search corrects the actual field only after a click', async ({page})
 test('quick empty search offers an in-surah correction', async ({page}) => {
   await page.goto('/s/1');
   await page.locator('.reader-quick-search-trigger').click();
+  const menu = page.locator('.quick-surah-search .quick-search-settings');
+  await menu.locator('summary').click();
+  await expect(menu.getByRole('switch', {name: labels['ui.8a8b5ac72e']})).toHaveCount(0);
+  await expect(menu.getByRole('switch')).toHaveCount(5);
+  await menu.locator('summary').click();
   const field = page.locator('.quick-surah-search').getByRole('searchbox');
   await field.fill('الرحمنن');
   await page.locator('.search-recoveries button').filter({hasText:'الرحمن'}).click({timeout:20000});

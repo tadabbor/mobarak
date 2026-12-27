@@ -60,3 +60,17 @@ test('one word never triggers a broader unit probe', async () => {
   expect(units.length).toBeGreaterThan(0)
   expect(units.every(unit => !unit)).toBe(true)
 })
+
+test('a verified spelling correction survives the three-chip limit and duplicate verse matches', async () => {
+  const match = (a: number) => ({s:1,a,words:['الرحمن'],waw:[],positions:[1],occurrences:[[1]],morphology:[],parts:{1:2},kind:'exact' as const,score:0})
+  const offers = await searchRecoveries('الرحمنن الرحيم',options,(q,o) => {
+    if (q === 'الرحمن الرحيم' || o?.includeRoots) return [match(1)]
+    if (o?.allowWordGaps) return [match(2)]
+    if (!o?.phase3?.orderedWords) return [match(3)]
+    return []
+  },()=>['الرحمن الرحيم'],()=>true)
+  const ranked = withWholeQuran(offers,{wholeQuran:true,change:{},count:5})
+  expect(ranked).toHaveLength(3)
+  expect(ranked[0].wholeQuran).toBe(true)
+  expect(ranked[1].query).toBe('الرحمن الرحيم')
+})

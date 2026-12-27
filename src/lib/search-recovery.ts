@@ -54,7 +54,8 @@ export function createCorrections(corpus: SearchCorpus) {
 
 // Called only for an ordinary, empty search. Preserve the selected surahs and morphology filters.
 export async function searchRecoveries(query: string, options: SearchSessionOptions, search: Search,
-  corrections: (query: string) => string[], current: () => boolean): Promise<SearchRecovery[]> {
+  corrections: (query: string) => string[], current: () => boolean,
+  onCorrection?: (offer: SearchRecovery) => void): Promise<SearchRecovery[]> {
   const phase = options.phase3
   if (!phase || !current()) return []
   const text = !options.mode || options.mode === 'text'
@@ -86,6 +87,16 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
     }
     return true
   }
+  // Check spelling before other relaxations can take all the slots or claim the same verses.
+  if (text && !phase.roots.length && !phase.lemmas.length && !phase.forms.length) {
+    for (const replacement of corrections(query)) {
+      if (!current()) return offers
+      if (await check({}, replacement)) {
+        onCorrection?.(offers[0])
+        break
+      }
+    }
+  }
   // Prefer the narrowest productive unit. A single word has no co-occurrence constraint.
   const multiple = normalizeQuranSearch(query).includes(' ')
   const unit = phase.cooccurrence ?? 'verse'
@@ -99,11 +110,6 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
   for (const change of choices) {
     if (!current() || offers.length === 3) return offers
     if (!await check(change)) missed.push(change)
-  }
-  if (current() && text && offers.length < 3 && !phase.roots.length && !phase.lemmas.length && !phase.forms.length) {
-    for (const replacement of corrections(query)) {
-      if (!current() || await check({}, replacement)) break
-    }
   }
   // Never ask for two changes when either alone already worked.
   for (let i = 0; i < missed.length; i++) for (const second of missed.slice(i + 1)) {

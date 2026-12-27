@@ -42,7 +42,9 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
       const global = wholeQuranRecovery(query, options, search, filter, emptyScope)
       if (global) self.postMessage({ id, offers: [global] })
       if (!ordinary) return
-      const local = await searchRecoveries(query, options, search, corrections, () => latest === id).catch(() => [])
+      const local = await searchRecoveries(query, options, search, corrections, () => latest === id, correction => {
+        if (latest === id) self.postMessage({id, offers: withWholeQuran([correction], global)})
+      }).catch(() => [])
       const offers = withWholeQuran(local, global)
       if (latest === id && offers.length) self.postMessage({ id, offers })
     }

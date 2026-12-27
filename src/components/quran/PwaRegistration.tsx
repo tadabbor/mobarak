@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { downloadOffline } from './OfflineSettings'
 import { refreshApplication } from './UpdateSettings'
 import ReleaseNotesDialog from './ReleaseNotesDialog'
-import { checkAppUpdate,CURRENT_RELEASE,compareRelease,type AppUpdate } from '@/lib/app-releases'
+import { checkAppUpdate,shouldShowUpdateBanner,type AppUpdate } from '@/lib/app-releases'
 import { toFa } from '@/lib/quran'
 import { APP_NAME } from '@/lib/branding'
 import { Download,X } from 'lucide-react'
@@ -95,8 +95,8 @@ export default function PwaRegistration() {
       try {
         const info=await checkAppUpdate(AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
         if(!live)return
-        if(info.latest&&compareRelease(info.latest.version,CURRENT_RELEASE)<0){setAvailable(null);setNotesOpen(false);setUpdate(null);return}
-        if(live&&info.build!==process.env.NEXT_PUBLIC_APP_VERSION&&info.build!==dismissed.current){setUpdate(info);setAvailable(info.build)}
+        if(!shouldShowUpdateBanner(info,process.env.NEXT_PUBLIC_APP_VERSION)){setAvailable(null);setNotesOpen(false);setUpdate(null);return}
+        if(info.build!==dismissed.current){setUpdate(info);setAvailable(info.build)}
       } catch {
         // Offline reading should not be interrupted by update checks.
       } finally { pending = false }

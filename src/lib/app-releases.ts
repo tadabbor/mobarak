@@ -553,6 +553,11 @@ export function parseAppUpdate(value:unknown):AppUpdate {
 }
 export async function checkAppUpdate(signal?:AbortSignal){const response=await fetch('/api/version',{cache:'no-store',signal:signal??AbortSignal.timeout(10000)});if(!response.ok)throw new Error('version');return parseAppUpdate(await response.json())}
 
+export function shouldShowUpdateBanner(update: AppUpdate, installedBuild?: string) {
+  return appUpdateStatus(update, installedBuild) === 'available' &&
+    (!update.latest || compareRelease(update.latest.version, CURRENT_RELEASE) > 0)
+}
+
 export function appUpdateStatus(update: AppUpdate, installedBuild?: string) {
   if (update.latest && compareRelease(update.latest.version, CURRENT_RELEASE) < 0) return 'unknown'
   if (installedBuild && update.build === installedBuild) return 'latest'

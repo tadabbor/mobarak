@@ -1,5 +1,5 @@
 import {describe,expect,test} from 'bun:test'
-import {APP_RELEASES,CURRENT_RELEASE,appUpdateStatus,nativeReleaseStatus,compareRelease,missedReleases,parseAppUpdate} from './app-releases'
+import {APP_RELEASES,CURRENT_RELEASE,shouldShowUpdateBanner,appUpdateStatus,nativeReleaseStatus,compareRelease,missedReleases,parseAppUpdate} from './app-releases'
 describe('release history',()=>{
  test('every skipped release is retained, newest first, with numeric semver order',()=>{
   const releases=Array.from({length:6},(_,i)=>({version:`0.3.${i+1}`,date:'2026-10-25',title:`test ${i}`,changes:[`change ${i}`]}))
@@ -37,4 +37,12 @@ test('installer checks compare actual installer assets and handle an unknown rel
   expect(nativeReleaseStatus('0.2.76', assets)).toBe('unknown')
   expect(nativeReleaseStatus('', assets)).toBe('unknown')
   expect(nativeReleaseStatus('0.2.74', [])).toBe('unknown')
+})
+
+test('automatic banner skips same-release rebuilds but keeps beta and newer releases', () => {
+  const update = { build: 'new', releases: APP_RELEASES, latest: APP_RELEASES[0] }
+  expect(shouldShowUpdateBanner(update, 'old')).toBe(false)
+  expect(appUpdateStatus(update, 'old')).toBe('available')
+  expect(shouldShowUpdateBanner({...update, latest: {...update.latest, version: '99.0.0'}}, 'old')).toBe(true)
+  expect(shouldShowUpdateBanner({build: 'new', channel: 'beta', releases: []}, 'old')).toBe(true)
 })

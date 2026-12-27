@@ -82,7 +82,7 @@ test('reading prefetch verifies Quran files first and reuses them during the ful
 
 test('updating the reader refreshes the notebook on next online visit and vice versa', async () => {
   const origin='https://mobarak.app'
-  for(const [a,b] of [['/s/22','/study/taha?s=22'],['/study/taha?s=22','/s/22']]){
+  for(const [a,b,ready] of [['/s/22','/study/taha?s=22',false],['/s/22','/study/taha?s=22',true],['/study/taha?s=22','/s/22',true]] as const){
     const entries=new Map<string, Response>()
     let online=true, version='old'
     const cache={
@@ -104,7 +104,7 @@ test('updating the reader refreshes the notebook on next online visit and vice v
         return response
       }
     })
-    async function visit(path:string){
+    async function visit(path:string, ready=true){
       const tasks:Promise<void>[]=[]
       const url=origin+path
       const waitUntil=(task:Promise<void>)=>tasks.push(task)
@@ -113,13 +113,14 @@ test('updating the reader refreshes the notebook on next online visit and vice v
         respondWith:(value:Promise<Response>)=>{result=value}}))
       const page=await result
       await Promise.all(tasks)
-      handlers.message.forEach(fn=>fn({data:{type:'CACHE_READER',document:url,navigation:url,ready:true},waitUntil}))
+      handlers.message.forEach(fn=>fn({data:{type:'CACHE_READER',document:url,navigation:url,ready},waitUntil}))
       await Promise.all(tasks)
       return page.clone().text()
     }
     expect(await visit(b)).toBe('old')
+    expect(await visit(a)).toBe('old')
     version='new'
-    expect(await visit(a+(a.includes('?')?'&':'?')+'_refresh=1')).toBe('new')
+    expect(await visit(a+(a.includes('?')?'&':'?')+'_refresh=1',ready)).toBe('new')
     online=false
     expect(await visit(b)).toBe('old')
     online=true

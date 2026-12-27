@@ -18,8 +18,8 @@ Only “version X” is styled as a link; “arrived” is plain text. The left 
 is always available, with a close icon. Small screens ellipsize text, not the action.
 Updating directly does not require opening notes. The version link opens a dialog
 showing every recorded release newer than the bundled installed version, newest
-first, with Later and Update now actions. Technical builds without a new catalogue
-entry still offer an update but honestly say that no new details were recorded.
+first, with Later and Update now actions. Same-release technical builds remain
+available through manual checks without repeating the automatic release banner.
 A known older server release is not offered as an upgrade.
 
 The main menu footer contains update controls and opens offline-readable

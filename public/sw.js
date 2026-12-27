@@ -12,7 +12,11 @@ function shellFor(url) {
   return null
 }
 self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  // Repair notebooks left behind by a previous worker without losing offline access.
+  await caches.open(CACHE).then(cache => markStale(cache, STUDY)).catch(() => {})
+  await self.clients.claim()
+})()))
 
 const unavailable = () => new Response(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf4df"><title>قرآن مبارک</title><body style="margin:0;background:#faf4df;color:#0e2a22;font-family:system-ui;display:grid;place-content:center;min-height:100dvh;text-align:center;padding:0 24px;box-sizing:border-box"><h1>قرآن مبارک</h1><p>فایل‌های لازم برای باز کردن برنامه در دسترس نیستند. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.</p><button onclick="location.reload()" style="font:inherit;padding:12px;border:1px solid #0e2a22;border-radius:12px;background:transparent;color:inherit">تلاش دوباره</button></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 
@@ -50,13 +54,17 @@ async function stageShell(cache, response) {
 
 // Separate offline documents must advance together after a manual update.
 // Mark the other document for a network attempt, keeping its working fallback.
+async function markStale(cache, key) {
+  if (await cache.match(key)) await cache.put(key + '-stale', new Response('1'))
+}
+
 async function savedDocument(cache, url) {
   const key = shellFor(url)
   if (key !== STUDY && key !== SHELL) return
   await cache.delete(key + '-stale')
   if (url.searchParams.has('_refresh')) {
     const other = key === STUDY ? SHELL : STUDY
-    if (await cache.match(other)) await cache.put(other + '-stale', new Response('1'))
+    await markStale(cache, other)
   }
 }
 
@@ -125,6 +133,8 @@ self.addEventListener('fetch', event => {
           // The working shell stays active until the candidate has loaded its own fonts and data.
           await stageShell(cache, response)
           await cache.put(CANDIDATE, response.clone())
+          // Navigation to study can precede the reader-ready message.
+          if (url.searchParams.has('_refresh')) await markStale(cache, STUDY)
         } else {
           event.waitUntil(saveShell(cache, url, response.clone()).catch(() => {}))
         }
@@ -219,7 +229,7 @@ self.addEventListener('message', event => {
       const candidate = await cache.match(CANDIDATE)
       if (candidate?.url && candidate.url === event.data.navigation) {
         await cache.put(SHELL, candidate)
-        await savedDocument(cache, new URL(candidate.url))
+        await cache.delete(SHELL + '-stale')
         await cache.delete(CANDIDATE)
         return
       }

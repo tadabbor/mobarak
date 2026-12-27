@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadMeta, loadSurah, type Meta, type SurahData } from "@/lib/quran";
 import { useUiLanguage } from "@/lib/i18n";
 import {
@@ -93,16 +93,21 @@ export default function StudyDesk() {
       );
   }
   const [destination, setDestination] = useState<{ ayah?: number; heading?: number; position?:StudyPosition }>({});
+  const quickOrigin = useRef<StudyPosition | undefined>(undefined);
+  function openQuick() {
+    quickOrigin.current = visiblePosition(number, destination.position) ?? {s:number,a:1,pos:1,offset:0};
+    search.openQuick();
+  }
   function pin(n: number) {
     const next = togglePinnedSurah(pinned, n);
     setPinned(next);
     writeStored("mushaf.pinned-surahs", next);
   }
-  function go(n: number, ayah?: number, heading?: number) {
+  function go(n: number, ayah?: number, heading?: number, position?: StudyPosition) {
     search.setSearchAndGoOpen(false);
     if (n !== number) history.replaceState(history.state, "", "?s=" + n);
     select(n);
-    setDestination({ ayah, heading });
+    setDestination({ ayah, heading, position });
     fail(false);
   }
   const [number, select] = useState(0);
@@ -276,7 +281,7 @@ export default function StudyDesk() {
             (search.quickOpen || desktop ? (
               <QuickSurahSearch
                 active={search.quickOpen}
-                onActivate={search.openQuick}
+                onActivate={openQuick}
                 meta={meta}
                 optionsBar={options}
                 resultsBar={results}
@@ -287,6 +292,11 @@ export default function StudyDesk() {
                 onScopeChange={search.changeQuickScope}
                 onHighlights={search.setQuickHighlights}
                 onPick={(s, a) => go(s, a)}
+                onResetVisit={() => {
+                  const position = quickOrigin.current;
+                  if (!position) return;
+                  go(position.s, undefined, undefined, position);
+                }}
                 onAdvanced={search.advance}
               />
             ) : (
@@ -294,7 +304,7 @@ export default function StudyDesk() {
                 className="icon-btn reader-quick-search-trigger"
                 aria-label={t("ui.cd32ebbeba")}
                 title={t("quickSearch.tooltip")}
-                onClick={search.openQuick}
+                onClick={openQuick}
               >
                 <QuickSearchIcon />
               </button>

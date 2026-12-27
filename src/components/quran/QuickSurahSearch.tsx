@@ -28,7 +28,7 @@ import { useSearchMatching } from './useSearchMatching'
 import { MatchUnitChip, SearchWorkspaceSettings } from './SearchPhase3Controls'
 import { watchSearchPopupOutside } from './search-popup'
 
-export default function QuickSurahSearch({ origin, optionsBar, active, onActivate, surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onAdvanced, onHighlights, resultsBar }: {
+export default function QuickSurahSearch({ origin, optionsBar, active, onActivate, surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onResetVisit, onAdvanced, onHighlights, resultsBar }: {
   origin?: VerseAddress
   optionsBar: HTMLElement | null
   active: boolean
@@ -36,6 +36,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   resultsBar: HTMLDivElement | null
   scope: 'surah' | 'quran'; onScopeChange: (scope: 'surah' | 'quran') => void
   meta: Meta; onNavigate: (destination: Destination) => void; surah: SurahMeta; onClose: () => void; onPick: (s: number, a: number, pos: number) => void
+  onResetVisit: () => void
   onAdvanced: (start: Omit<SearchStart, 'revision'>) => void
   onHighlights:(value:{results:QuranSearchResult[];index:number})=>void
 }) {
@@ -82,6 +83,17 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const input = useRef<HTMLInputElement>(null)
   const [engine, setEngine] = useState<{search: ReturnType<typeof createSearchSession>; corrections: ReturnType<typeof createCorrections>} | null>(null)
   const request = useRef(0)
+  // A visit spans edits, even though each edit resets the result stepper.
+  const visited = useRef(false)
+
+  const miss = active && answered === criteria && !results.length
+  useEffect(() => {
+    if (!active) visited.current = false
+    else if (visited.current && (miss || !query.trim())) {
+      visited.current = false
+      onResetVisit()
+    }
+  }, [active, miss, query, onResetVisit])
   const pick = useRef(onPick)
   useEffect(() => { pick.current = onPick }, [onPick])
   const worker = useRef<Worker | null>(null)
@@ -110,7 +122,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   }, [surah.n, active])
   const jump = useCallback((items: QuranSearchResult[], i: number) => {
     const item = items[i]
-    if (item) { revealed.current = true; setIndex(i); pick.current(item.s, item.a, item.positions[0] ?? 1) }
+    if (item) { visited.current = true; revealed.current = true; setIndex(i); pick.current(item.s, item.a, item.positions[0] ?? 1) }
   }, [])
   const localEngine = scope === 'surah' ? engine : null
   useEffect(() => {
@@ -192,6 +204,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const neighborAddress = (result: QuranSearchResult | undefined) => result
     ? `${meta.surahs[result.s - 1].fa} ${toFa(result.a)}` : undefined
   const options = <>
+    {miss && <span className="quick-search-status quick-search-miss" role="status">{t('ui.292cf63931')}</span>}
     {active && answered === criteria && offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change,query:corrected,wholeQuran}) => {
       selection.reset()
       setPendingEnter('')
@@ -242,7 +255,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
       </button>
     </form>
     {optionsBar ? createPortal(options, optionsBar) : options}
-    {resultsBar && (activeResult || (query.trim() && (!navigationOnly || !destinations.length))) && createPortal(
+    {resultsBar && !miss && (activeResult || (query.trim() && (!navigationOnly || !destinations.length))) && createPortal(
       <div className="quick-search-status">
         {activeResult ? <OccurrenceStepper countLabel={t('ui.61cf4e03c8')}
           previous={{

@@ -731,6 +731,7 @@ export default function Home() {
         {search.quickOpen || wideReader ? <QuickSurahSearch origin={route.quickStart} active={search.quickOpen} onActivate={() => { route.captureQuickOrigin(); search.openQuick() }} meta={meta} optionsBar={quickOptions} resultsBar={quickResultsBar} onNavigate={destination => navigateDestination(destination)} surah={meta.surahs[curSurahN - 1]} onClose={() => search.setQuickOpen(false)}
           scope={search.quickScope} onScopeChange={search.changeQuickScope}
           onHighlights={search.setQuickHighlights}
+          onResetVisit={() => { setFlash(null); setSearchTarget(null); route.resetQuickVisit() }}
           onPick={(s, a, pos) => { if (!wideReader) setSel(null); goVerse(s, a, pos,undefined,false,true) }}
           onAdvanced={openAdvancedSearch} /> :
         <button className="icon-btn reader-quick-search-trigger" aria-label={t("ui.cd32ebbeba")} title={t("quickSearch.tooltip")} onClick={() => { route.captureQuickOrigin(); setSel(null); search.openQuick() }}><QuickSearchIcon /></button>}

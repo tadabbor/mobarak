@@ -217,3 +217,33 @@ test('quick search starts after the reading position and Enter wraps locally', a
  await field.press('Enter');
  await expect(page).toHaveURL(/\/s\/72\/a\/9\/w\//);
 });
+
+test('a miss restores the reading origin without closing quick search, then editing reveals the hit again',async({page})=>{
+ test.setTimeout(90000);
+ await setup(page);
+ const origin=page.url();
+ const quick=await open(page);
+ await page.locator('.quick-search-scope button').last().click();
+ const field=quick.getByRole('searchbox');
+ const chip=page.locator('[data-quick-search-return]');
+ await field.fill('فهدى');
+ await expect(page).toHaveURL(/\/s\/41\/a\/17/, {timeout:20000});
+ const length=await page.evaluate(()=>history.length);
+ await field.fill('فهدنا');
+ await expect(page).toHaveURL(origin);
+ await expect(field).toHaveValue('فهدنا');
+ await expect(field).toBeFocused();
+ await expect(page.locator('.quick-search-status')).toContainText('نتیجه‌ای');
+ await expect(page.locator('.quick-search-return')).toBeHidden();
+ await expect(chip).toHaveCount(0);
+ await expect(page.locator('[data-reading-scroll] .flash, [data-quick-search-match]')).toHaveCount(0);
+ await expect(page.locator('[data-surah="6"][data-ayah="37"][data-pos="1"]')).toBeInViewport();
+ await field.fill('فهدى');
+ await expect(page).toHaveURL(/\/s\/41\/a\/17/);
+ await expect(chip).toContainText('انعام');
+ expect(await page.evaluate(()=>history.length)).toBe(length);
+ await field.fill('');
+ await expect(page).toHaveURL(origin);
+ await expect(page.locator('.quick-search-return')).toBeHidden();
+ await expect(field).toBeFocused();
+});

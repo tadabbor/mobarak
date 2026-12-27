@@ -175,7 +175,17 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
 
   const capturedQuick = useRef<ReadingSnapshot | null>(null)
   const quickVisitRevision = useRef(0)
+  const returningForMiss = useRef(false)
+  const resetQuickVisit = useCallback(() => {
+    // Cancel a hit whose surah is still loading. Pop only our own result
+    // entry so that the next match can reuse the same reading origin.
+    quickVisitRevision.current++
+    if (!window.history.state?.quickJourney || returningForMiss.current) return
+    returningForMiss.current = true
+    window.history.back()
+  }, [])
   const prepareQuickVisit = useCallback(() => {
+    setRestoringReading(null)
     const revision = ++quickVisitRevision.current
     return () => revision === quickVisitRevision.current
   }, [])
@@ -355,6 +365,8 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
   // (a deep link or a refresh) and again for every back/forward navigation.
   useEffect(() => {
     const restore = (event?: PopStateEvent) => {
+      const keepQuickOpen = !!event && returningForMiss.current
+      if (event) returningForMiss.current = false
       if (event) setRenderedVersion(++historyVersion.current)
       quickVisitRevision.current++
       const revision = ++searchAndGoRevision.current
@@ -414,8 +426,8 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
       const journey = window.history.state?.quickJourney as ReadingSnapshot | undefined
       setQuickOrigin(journey ?? null)
       if (origin && !journey && origin.href === current) {
-        capturedQuick.current = null
-        latest.current.onQuickReturn()
+        capturedQuick.current = keepQuickOpen ? origin : null
+        if (!keepQuickOpen) latest.current.onQuickReturn()
         setMode(origin.mode); setSurah(origin.surah); requestMushafPage(origin.page)
         setRestoringReading(origin)
         return
@@ -491,5 +503,5 @@ export function useReadingRoute(handlers: ReadingRouteHandlers, reader: React.Re
   }, [page, mode, surah, renderedVersion])
   useEffect(() => { writeStored('mushaf.surah', surah) }, [surah])
 
-  return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, quickStart, captureQuickOrigin, dismissQuick, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }
+  return { page, setPage, mode, setMode, surah, setSurah, requestMushafPage, mushafNavigationRevision, writeSearchState, leaveSearch, writeRelation, leaveRelation, quickOrigin, quickStart, captureQuickOrigin, dismissQuick, resetQuickVisit, prepareQuickVisit, writeReadingVerse, writePageDestination, returnFromQuick, preserveReadingAnchor, rememberReadingPosition, lastSurahPosition, openSearchAndGo, openSearchAndGoWithState, updateSearchAndGoState, closeSearchAndGo, prepareSearchAndGoDestination, prepareSearchAndGoResult, returnToSearchAndGoResult, dismissSearchAndGoResult }
 }

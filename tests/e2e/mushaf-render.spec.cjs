@@ -156,3 +156,28 @@ test('the base size and sparse rows stay stable across a page transition', async
     await assertFit(page.locator('[data-mushaf-page="358"]'),358)
   }
 })
+
+for (const theme of ['paper', 'night']) {
+  test('flow verse ornaments follow the surah palette in ' + theme, async ({page}) => {
+    await page.addInitScript(value => localStorage.setItem('mushaf.theme', JSON.stringify(value)), theme);
+    await page.goto('/s/24');
+    const marker = page.locator('.flow-quran button.ayah-marker').first();
+    await expect(marker).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const band = page.locator('.surah-band .band-name:visible').first();
+    const palette = await band.evaluate(el => {
+      const style = getComputedStyle(el);
+      return {border:style.borderTopColor, fill:style.backgroundColor, text:style.color};
+    });
+    await expect(marker).toHaveCSS('color', palette.text);
+    if (theme === 'paper') {
+      const layers = await marker.evaluate(el => getComputedStyle(el).backgroundImage);
+      expect(layers).toContain(palette.text);
+      expect(layers).toContain(palette.border);
+      expect(layers).toContain(palette.fill);
+      await expect(marker).toHaveCSS('background-clip', 'text, border-box');
+    } else {
+      await expect(marker).toHaveCSS('background-image', 'none');
+    }
+  });
+}

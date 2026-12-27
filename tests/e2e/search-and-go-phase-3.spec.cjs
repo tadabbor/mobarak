@@ -1223,9 +1223,6 @@ test('Qasas spelling recovery ranks the correction, its roots and the whole Qura
 
 test('quick corrections fit a single row and full search stacks neutral choices', async ({page}) => {
   await page.goto('/s/24');
-  const marker = page.locator('.flow-quran .ayah-marker').first();
-  await expect(marker).toBeVisible();
-  await expect(marker).toHaveCSS('color', 'rgb(14, 42, 34)');
   await page.locator('.reader-quick-search-trigger').click();
   await page.locator('.quick-search-scope button').last().click();
   await page.locator('.quick-surah-search input[type=search]').fill('رحمتت');

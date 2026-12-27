@@ -329,7 +329,20 @@ body {
   text-align: center;
   vertical-align: baseline;
 }
-[data-theme='paper'] .flow-quran .ayah-marker { -webkit-text-stroke: .32px currentColor; }
+[data-theme='paper'] .flow-quran .ayah-marker { color: var(--teal); }
+@media screen and (forced-colors: none) {
+  @supports (background-clip: text) {
+    /* Hafs joins the digits and frame in one glyph. Color the center like
+       the surah title and clip the brown outer ring to the ornament. */
+    [data-theme='paper'] .flow-quran .ayah-marker {
+      background-image:
+        radial-gradient(ellipse .31em .205em at 50% 56%, currentColor 99%, var(--gold-deep) 100%),
+        radial-gradient(ellipse .35em .34em at 50% 56%, var(--gold-faint) 96%, transparent 100%);
+      background-clip: text, border-box;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+}
 button.ayah-marker { cursor: pointer; touch-action: manipulation; }
 button.ayah-marker:focus-visible { outline: 2px solid var(--sage); outline-offset: 1px; }
 .mushaf-line .ayah-marker { margin-inline: 0; color: var(--ink); }
@@ -1781,6 +1794,12 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .recitation-actions button { min-width:0; flex:1; max-width:48px; }
 .recitation-controls button:not(.recitation-play) { width:clamp(34px,11vw,48px); }
 .recitation-bar .recitation-play { position:relative; z-index:1; color:var(--paper); background:var(--ink); }
+[data-theme='paper'] .recitation-bar .recitation-play {
+  color:var(--teal);
+  background:var(--gold-faint);
+  border:1px solid var(--gold-deep);
+}
+[data-theme='paper'] .recitation-bar .recitation-play:focus-visible { outline-color:var(--gold-deep); outline-offset:1px; }
 .recitation-bar button:disabled { opacity:.35; }
 .recitation-error { position:absolute; bottom:calc(100% + 6px); inset-inline:0; padding:6px; background:var(--sheet); border-radius:12px; font-size:12px; text-align:center; box-shadow:0 0 0 1px var(--line); }
 @keyframes dock-unfold {

@@ -349,3 +349,22 @@ test('scrolling to verse 276 keeps the picker title and close button in view',as
   await modal.locator('.address-option').nth(275).click()
   await expect(settings.locator('.address-trigger')).toContainText('بقره ۲۷۶')
 })
+
+for (const theme of ['paper', 'night']) {
+  test('recitation play and pause use the ' + theme + ' palette', async ({page}) => {
+    await page.addInitScript(value => localStorage.setItem('mushaf.theme', JSON.stringify(value)), theme)
+    const {bar, audio} = await openPlayer(page, {path:'/s/24/a/2'})
+    const play = bar.locator('.recitation-play')
+    const palette = async () => {
+      await expect(play).toHaveCSS('background-color', theme === 'paper' ? 'rgba(168, 132, 47, 0.16)' : 'rgb(242, 236, 220)')
+      await expect(play).toHaveCSS('color', theme === 'paper' ? 'rgb(38, 70, 83)' : 'rgb(14, 42, 34)')
+      if (theme === 'paper') await expect(play).toHaveCSS('border-top-color', 'rgb(168, 132, 47)')
+    }
+    await expect(play.locator('.lucide-pause')).toBeVisible()
+    await palette()
+    await play.click()
+    await expect(audio).toHaveJSProperty('paused', true)
+    await expect(play.locator('.lucide-play')).toBeVisible()
+    await palette()
+  })
+}

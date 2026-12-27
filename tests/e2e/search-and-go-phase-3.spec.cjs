@@ -1252,3 +1252,44 @@ test('quick corrections fit a single row and full search stacks neutral choices'
     (!i || button.getBoundingClientRect().top > buttons[i-1].getBoundingClientRect().bottom)
   ))).toBe(true);
 });
+
+test('a scoped correction names the Meccan scope next to the global alternative', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('رحمتت') + '&at=24&scope=meccan&h=0&wg=1&rel=all&sort=mushaf')
+  const offers = page.locator('.search-miss .search-recoveries button')
+  const global = offers.filter({ hasText: labels['searchP3.scopeIn.all'] })
+  await expect(offers.first()).toContainText(labels['searchP3.scopeIn.meccan'], { timeout: 30000 })
+  await expect(offers.first()).toContainText('۸۷')
+  await expect(global.first()).toContainText('۱۱۴', { timeout: 30000 })
+  await offers.first().click()
+  await expect(page.locator('[data-search-address]').first()).toBeVisible({ timeout: 20000 })
+  await expect.poll(() => new URL(page.url()).searchParams.get('scope')).toBe('meccan')
+})
+
+test('typing keeps the final Persian query and reports input and result latency separately', async ({page}, testInfo) => {
+  await page.goto('/q?q=' + encodeURIComponent('رحمة') + '&scope=all&h=0&wg=1&rel=all')
+  const panel = page.locator('[data-search-and-go]')
+  await expect(panel.locator('[data-search-address]').first()).toBeVisible({timeout:30000})
+  const field = panel.getByRole('combobox').first()
+  await field.fill('')
+  await field.evaluate(input => {
+    window.samples = []
+    input.addEventListener('input', event => {
+      const start = window.lastInput = event.timeStamp
+      requestAnimationFrame(() => window.samples.push(performance.now() - start))
+    })
+  })
+  const phrase = 'کتب فی قلوبهم الایمان'
+  for (const char of phrase) {
+    await page.keyboard.insertText(char)
+    await page.waitForTimeout(45)
+  }
+  await expect(field).toHaveValue(phrase)
+  await expect(panel.locator('[data-search-address="58:22"]')).toBeVisible({timeout:20000})
+  const timing = await page.evaluate(() => {
+    const sorted = window.samples.slice().sort((a,b) => a-b)
+    return { letters: sorted.length, median: sorted[Math.floor(sorted.length / 2)],
+      p95: sorted[Math.ceil(sorted.length * 0.95) - 1], resultMs: performance.now() - window.lastInput }
+  })
+  console.log('search-timing', testInfo.project.name, JSON.stringify(timing))
+  expect(timing.letters).toBe(phrase.length)
+})

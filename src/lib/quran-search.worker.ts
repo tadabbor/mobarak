@@ -5,8 +5,8 @@ import { createSearchSession, type SearchSessionOptions } from './quran-search-s
 import { createSearchSuggestions } from './search-suggestions'
 import type { AnalysisSelection } from './analysis'
 let latest = 0
-let engine: Promise<{ corrections: ReturnType<typeof createCorrections>; search: ReturnType<typeof createSearchSession>; suggest: ReturnType<typeof createSearchSuggestions> }> | undefined
-self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | { id: number; query: string; options?: SearchSessionOptions; filter?: AnalysisSelection | null; phase2?: boolean; countsKey?: string; localOffers?: SearchRecovery[]; emptyScope?: boolean }>) => {
+let engine: Promise<{ corrections: ReturnType<typeof createCorrections>; search: ReturnType<typeof createSearchSession>; corpus: ReturnType<typeof decodeSearchCorpus>; suggest?: ReturnType<typeof createSearchSuggestions> }> | undefined
+self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | { id: number; query: string; options?: SearchSessionOptions; filter?: AnalysisSelection | null; phase2?: boolean; skipSuggestions?: boolean; countsKey?: string; localOffers?: SearchRecovery[]; emptyScope?: boolean }>) => {
   if ('warmup' in event.data) { self.postMessage({ ready: true }); return }
   const { id, query, options, filter, phase2, countsKey, emptyScope } = event.data
   latest = id
@@ -18,9 +18,11 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
       const source = response?.ok ? response : await caches.match('/data/quran-search.json')
       if (!source?.ok) throw new Error('corpus')
       const corpus = decodeSearchCorpus(await source.json())
-      return { corrections: createCorrections(corpus), search: createSearchSession(corpus), suggest: createSearchSuggestions(corpus) }
+      return { corrections: createCorrections(corpus), search: createSearchSession(corpus), corpus }
     })().catch(error => { engine = undefined; throw error })
-    const { search, suggest, corrections } = await engine
+    const session = await engine
+    if (latest !== id) return
+    const { search, corrections } = session
     const finish = async (local: SearchRecovery[], settings: SearchSessionOptions) => {
       if (latest !== id) return
       const global = wholeQuranRecovery(query, settings, search, filter, emptyScope)
@@ -42,7 +44,8 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
       return
     }
     const ordinary = !filter && !emptyScope && parseProfessionalQuery(query).status === 'ordinary'
-    const suggestions = ordinary ? suggest(query, options?.mode, options?.surahs, phase2) : []
+    const suggestions = ordinary && !event.data.skipSuggestions
+      ? (session.suggest ??= createSearchSuggestions(session.corpus))(query, options?.mode, options?.surahs, phase2) : []
     self.postMessage({ id, results, suggestions, ...(phase2 ? { timing: { initMs: ready - start, searchMs: performance.now() - ready } } : {}) })
     if (!results.length && options?.phase3 && latest === id) {
       await new Promise(resolve => setTimeout(resolve, 220))

@@ -55,6 +55,9 @@ export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned
   const historyPinPress = usePinPress()
   const [pinStatus, setPinStatus] = useState('')
   const [suggestions, setSuggestions] = useState<string[]>([])
+  const receiveSuggestions = useCallback((items: string[]) => {
+    setSuggestions(old => old.length || items.length ? items : old)
+  }, [])
   const [completedQuery, setCompletedQuery] = useState<string>()
   const [selected, setSelected] = useState(start?.selected)
   const [mode, setMode] = useState(start?.state?.mode ?? 'text')
@@ -355,7 +358,7 @@ export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned
           <QuranSearch inline={{
             query: SEARCH_AND_GO_PHASE_2 ? query : value,
             position,
-            unified: SEARCH_AND_GO_PHASE_2 ? { mode, onQueryChange: changeQuery, onTextMode: () => { if (occurrence) changeQuery(query || occurrence.text); else setMode('text') }, run: text, controls: false, input: field, settingsHost, shareHost, searchFooter, selected, onSuggestions: setSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
+            unified: SEARCH_AND_GO_PHASE_2 ? { mode, onQueryChange: changeQuery, onTextMode: () => { if (occurrence) changeQuery(query || occurrence.text); else setMode('text') }, run: text, controls: false, input: field, settingsHost, shareHost, searchFooter, selected, onSuggestions: receiveSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
           }} open={SEARCH_AND_GO_PHASE_2 || text} onOpenChange={onClose}
             initialSearch={start?.state ? { query: start.query, mode: start.state.mode, surahs: start.state.surahs, revision: 0, state: start.state } : null}
             occurrenceFilter={occurrence} onClearOccurrenceFilter={clearOccurrence} onStateChange={onRecordSearch ? syncSearchState : onSearchStateChange}

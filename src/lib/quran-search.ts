@@ -147,6 +147,8 @@ export function createQuranSearch(verses: SearchVerse[], waw: Record<string, num
     const results: QuranSearchResult[] = []
     for (const { verse: [s, a, words], tokens, compact } of indexed) {
       if (surah && s !== surah) continue
+      // Single literal terms only use the compact variants below.
+      if (!distances && terms.length === 1 && !compact.some(item => item.text.includes(compactQuery))) continue
       let score = Infinity; let positions: number[] = []; let parts: Record<number, number> = {}; let kind: QuranSearchResult['kind'] = 'near'
       let occurrences: Map<string, number[]> | undefined
       const hitKey = (token: SearchToken, offset: number, variant: number) => {

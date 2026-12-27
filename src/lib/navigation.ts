@@ -12,20 +12,33 @@ export function normalizeSearch(value: string): string {
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u200c\sـ]/g, '').toLowerCase()
 }
 function nameKey(value: string) { return normalizeSearch(value).replace(/^ال/, '') }
-function surahKeys(s: SurahMeta) { return [s.fa, s.ar, ...(SURAH_ALIASES[s.n] ?? [])].map(nameKey) }
-function surahScore(s: SurahMeta, query: string): number {
-  if (String(s.n) === normalizeSearch(query)) return 0
+const namesBySurah = new WeakMap<SurahMeta, string[]>()
+function surahKeys(s: SurahMeta) {
+  let names = namesBySurah.get(s)
+  if (!names) {
+    names = [s.fa, s.ar, ...(SURAH_ALIASES[s.n] ?? [])].map(nameKey)
+    namesBySurah.set(s, names)
+  }
+  return names
+}
+function surahScorer(query: string) {
+  const number = normalizeSearch(query)
   const key = nameKey(query)
-  if (!key) return 3
-  const names = surahKeys(s)
-  return names.includes(key) ? 0 : names.some(name => name.startsWith(key)) ? 1 : names.some(name => name.includes(key)) ? 2 : Infinity
+  return (s: SurahMeta) => {
+    if (String(s.n) === number) return 0
+    if (!key) return 3
+    const names = surahKeys(s)
+    return names.includes(key) ? 0 : names.some(name => name.startsWith(key)) ? 1 : names.some(name => name.includes(key)) ? 2 : Infinity
+  }
 }
 export function searchSurahs(meta: Meta, input: string): SurahMeta[] {
   if (!normalizeSearch(input)) return meta.surahs
-  return meta.surahs.map(s => ({ s, score: surahScore(s, input) })).filter(item => Number.isFinite(item.score)).sort((a, b) => a.score - b.score || a.s.n - b.s.n).map(item => item.s)
+  const score = surahScorer(input)
+  return meta.surahs.map(s => ({ s, score: score(s) })).filter(item => Number.isFinite(item.score)).sort((a, b) => a.score - b.score || a.s.n - b.s.n).map(item => item.s)
 }
 function findSurah(meta: Meta, query: string) {
-  const exact = meta.surahs.filter(s => surahScore(s, query) === 0)
+  const score = surahScorer(query)
+  const exact = meta.surahs.filter(s => score(s) === 0)
   if (exact.length === 1) return exact[0]
   const matches = searchSurahs(meta, query)
   return matches.length === 1 ? matches[0] : undefined
@@ -156,7 +169,7 @@ export function destinationSuggestions(meta: Meta, input: string, currentSurah: 
     const surahPart = destination.kind === 'surah' ? valueParts[0] : valueParts.length === 2 ? valueParts[0] : null
     const exact = surahPart === null || Number.isInteger(indexNumber(surahPart, 114))
       || ((destination.kind === 'surah' || destination.kind === 'verse' || destination.kind === 'context')
-        && surahScore(meta.surahs[destination.s - 1], surahPart) === 0)
+        && surahScorer(surahPart)(meta.surahs[destination.s - 1]) === 0)
     return [{ destination, label: juz ? t('ui.6668c797a2', { p0: juz }) : label(destination), exact: exact ? true : undefined }]
   }
   if (/^\d+$/.test(normalizeSearch(value))) {
@@ -172,7 +185,7 @@ export function destinationSuggestions(meta: Meta, input: string, currentSurah: 
   }
   return searchSurahs(meta, value).slice(0, 6).map(s => {
     const alias = SURAH_ALIASES[s.n]?.find(alias => nameKey(alias) === nameKey(value))
-    return { destination: { kind: 'surah' as const, s: s.n }, ...(exactSurahNames && surahScore(s, value) === 0 ? { exact: true as const } : {}), label: alias ? t('ui.3ebf05ab85',{p0:(s.fa),p1:(alias)}) : t('ui.0eb0a3f03f',{p0:(s.fa)}) }
+    return { destination: { kind: 'surah' as const, s: s.n }, ...(exactSurahNames && surahScorer(value)(s) === 0 ? { exact: true as const } : {}), label: alias ? t('ui.3ebf05ab85',{p0:(s.fa),p1:(alias)}) : t('ui.0eb0a3f03f',{p0:(s.fa)}) }
   })
 }
 

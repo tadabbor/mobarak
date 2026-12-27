@@ -127,7 +127,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const localEngine = scope === 'surah' ? engine : null
   useEffect(() => {
     const id = ++request.current
-    setError(false); setOffers([]); setResults([]); setIndex(0); setAnswered('')
+    setError(false); setOffers(old => old.length ? [] : old); setResults(old => old.length ? [] : old); setIndex(0); setAnswered('')
     revealed.current = false
     const value = query.trim()
     if (syntax === 'invalid' || navigationOnly) { setBusy(false); return }
@@ -138,7 +138,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
       const receive = (items: QuranSearchResult[]) => {
         if (id !== request.current) return
         items.sort((a, b) => a.s - b.s || a.a - b.a || a.positions[0] - b.positions[0])
-        setResults(items); setAnswered(criteria); setBusy(false)
+        setResults(old => items.length || old.length ? items : old); setAnswered(criteria); setBusy(false)
         const first = firstQuickResult(items, origin)
         if (namedSurah) setIndex(first)
         else jump(items, first)
@@ -159,7 +159,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
             else receive(event.data.results ?? [])
           }
           worker.current.onerror = () => { if (id === request.current) { setError(true); setBusy(false) } }
-          worker.current.postMessage({ id, query: value, options })
+          worker.current.postMessage({ id, query: value, options, skipSuggestions: true })
         } else if (localEngine) {
           const hits = localEngine.search(value, options)
           receive(hits)

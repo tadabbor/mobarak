@@ -423,3 +423,68 @@ test('lexical waw in الوسيلة survives partial matching across an interven
   }
   expect(search('بغي وسل', { phase3, includeRoots: true, allowWordGaps: true }).some(r => r.s === 5 && r.a === 35)).toBe(true)
 })
+
+function addressesOf(hits: ReturnType<typeof search>) {
+  return hits.flatMap(hit => hit.positions.map(pos => [hit.s, hit.a, pos].join(':'))).sort()
+}
+
+// Independent of search normalization, derivation and ranking. Check every
+// returned word, including repeated hits in one verse and attached waw.
+function tagged(column: 0 | 1, tag: string, scope?: number[]) {
+  return Object.entries(corpus.morphology).flatMap(([id, stems]) =>
+    scope && !scope.includes(Number(id.split(':')[0])) ? [] :
+      stems.flatMap((stem, i) => stem[column] === tag ? [id + ':' + (i + 1)] : [])).sort()
+}
+
+for (const root of ['امن', 'يمن', 'كتب', 'علم', 'رحم', 'غفر', 'صبر', 'نصر']) {
+  test('all root positions agree with the tagged Quran: ' + root, () => {
+    for (const surahs of [undefined, [2, 20, 58]]) {
+      const expected = tagged(0, root, surahs)
+      expect(addressesOf(search(root, { mode: 'root', phase3, surahs }))).toEqual(expected)
+    }
+  })
+}
+
+test('faith and oaths have distinct root expansions even with relaxed spelling', () => {
+  for (const query of ['ایمان', 'إِيمَان', 'ايمان', 'أَيْمَان']) {
+    const expected = tagged(0, query.startsWith('أ') ? 'يمن' : 'امن')
+    for (const includePartial of [false, true]) {
+      const hits = search(query, { includePartial, includeRoots: true, phase3, allowWordGaps: true })
+      expect(addressesOf(hits)).toEqual(expected)
+    }
+  }
+  expect(addressesOf(search('ایمان', { includeRoots: true, surahs: [58] }))).toEqual(tagged(0, 'امن', [58]))
+})
+
+test('faith as a verbal noun matches the attested lemma, including dagger alif', () => {
+  const expected = tagged(1, '<iyma`n')
+  expect(expected).toHaveLength(45)
+  for (const query of ['ایمان', 'إِيمَان', 'إِيمَٰن']) {
+    const hits = search(query, { mode: 'lemma', phase3 })
+    expect(hits).toHaveLength(41)
+    expect(addressesOf(hits)).toEqual(expected)
+  }
+})
+
+test('check the actual noun at 58:22, not just يؤمنون earlier in the verse', () => {
+  const target = '58:22:26'
+  const options = { phase3, includePartial: true, includeRoots: false }
+  expect(addressesOf(search('ایمان', options))).toContain(target)
+  expect(addressesOf(search('ایمان', { ...options, includePartial: false }))).not.toContain(target)
+  expect(addressesOf(search('الایمان', { ...options, includePartial: false }))).toContain(target)
+  expect(addressesOf(search('ایمان', { ...options, phase3: { ...phase3, spellingSensitive: true } }))).not.toContain(target)
+  for (const query of ['قلوبهم الایمان', 'کتب فی قلوبهم الایمان']) {
+    const phrase = { ...options, phase3: { ...phase3, relation: 'phrase' as const } }
+    expect(addressesOf(search(query, phrase))).toContain(target)
+    expect(search(query, { ...phrase, surahs: [20, 24] })).toEqual([])
+    expect(search(query.split(' ').reverse().join(' '), phrase)).toEqual([])
+  }
+})
+
+test('unattested input cannot silently produce results through corrections', () => {
+  for (const mode of ['text', 'lemma', 'root'] as const) {
+    for (const includeRoots of [true, false]) {
+      expect(search('ژژژپپپژژژ', { mode, includeRoots, includeNear: false, phase3 })).toEqual([])
+    }
+  }
+})

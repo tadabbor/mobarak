@@ -140,24 +140,32 @@ export function createSearchSession(corpus: SearchCorpus) {
     return corpus.waw?.[`${s}:${a}`]?.includes(pos) ? key.replace(/^و/, '') : key
   }
 
+  const morphologyKeys = { root: new Map<string, string[]>(), lemma: new Map<string, string[]>() }
   const searchMorphology = (terms: string[], mode: 'root' | 'lemma', within: (s: number) => boolean): QuranSearchResult[] => {
     const column = mode === 'root' ? 0 : 1
     const keys = terms.map(term => normalizeQuranSearch(term).replace(/\s/g, ''))
     if (!keys.length || keys.some(key => !key)) return []
-    const normalized = new Map<string, string>()
+    const normalized = morphologyKeys[mode]
     return corpus.verses.flatMap(([s, a, words]) => {
       if (!within(s)) return []
       const id = `${s}:${a}`
       const stems = corpus.morphology[id] ?? []
-      const occurrences = stems.flatMap((_, index) => {
+      const occurrences: number[][] = []
+      for (let index = 0; index <= stems.length - keys.length; index++) {
         const match = keys.every((key, offset) => {
           const value = stems[index + offset]?.[column]
           if (!value) return false
-          if (!normalized.has(value)) normalized.set(value, normalizeQuranSearch(mode === 'lemma' ? lemmaDisplay(value) : value).replace(/\s/g, ''))
-          return normalized.get(value) === key
+          let variants = normalized.get(value)
+          if (!variants) {
+            const display = mode === 'lemma' ? lemmaDisplay(value) : value
+            variants = [normalizeQuranSearch(display).replace(/\s/g, '')]
+            if (mode === 'lemma') variants.push(normalizeQuranSearch(display, true).replace(/\s/g, ''))
+            normalized.set(value, variants)
+          }
+          return variants.includes(key)
         })
-        return match ? [keys.map((_, offset) => index + offset + 1)] : []
-      })
+        if (match) occurrences.push(keys.map((_, offset) => index + offset + 1))
+      }
       if (!occurrences.length) return []
       const positions = [...new Set(occurrences.flat())]
       return [{ s, a, words, waw: corpus.waw?.[id] ?? [], positions, occurrences, parts: Object.fromEntries(positions.map(pos => [pos, 2])), kind: 'exact', score: 0 }]
@@ -188,6 +196,12 @@ export function createSearchSession(corpus: SearchCorpus) {
       })
     }
     const sensitive = options.phase3?.spellingSensitive
+    // Relaxed spelling collapses إيمان and أيمان. Only the latter occurs
+    // unprefixed, so whole-word seeds alone would always pick يمن.
+    if (options.includeRoots && !sensitive && normalizeQuranSearch(query) === 'ايمان') {
+      const root = query.normalize('NFKC').startsWith('أ') ? 'يمن' : 'امن'
+      return searchMorphology([root], 'root', within).map(hit => ({ ...hit, kind: 'root' as const, score: 2 }))
+    }
     const matcher = sensitive ? sensitiveSearch ??= createQuranSearch(corpus.verses, corpus.waw, true, index) : search
     const literal = matcher(query, !options.includeRoots && scope.size === 1 ? scope.values().next().value : 0, options)
     if (!options.includeRoots) return literal.filter(r => within(r.s))
@@ -258,7 +272,9 @@ export function createSearchSession(corpus: SearchCorpus) {
       const exactMatcher = phase.spellingSensitive ? sensitiveExactSearch : exactSearch
       const matchesExact = exact || isText && clauses.length > 1 && text.length === 1
       const usePrayerAlias = isText && !phase.spellingSensitive && spellingKey(text) === 'صلاه'
-      const primary = usePrayerAlias ? 'صلاه' : text
+      const oath = isText && options.includeRoots && !matchesExact && text === 'ايمان' &&
+        query.normalize('NFKC').split(/\s+/u).some(word => word.startsWith('أ') && normalizeQuranSearch(word) === text)
+      const primary = usePrayerAlias ? 'صلاه' : oath ? 'أيمان' : text
       let matches = exact && (mode === 'root' || mode === 'lemma')
         ? searchMorphology(text.split(' '), mode, within)
         : matchesExact ? exactMatcher(primary, within) : execute(primary, options, filter)

@@ -1005,3 +1005,16 @@ test('quick search finds ابتغوا وسیله after switching from root mode'
   await quick.getByRole('searchbox').fill('ابتغوا وسیله');
   await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible();
 });
+
+test('صبر نصر offers the two separated matches without silently changing adjacency', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('صبر نصر') + '&h=1&scope=all&rel=all&wg=0');
+  const panel = page.locator('[data-search-workspace]');
+  const offer = panel.locator('[data-allow-gaps]');
+  await expect(offer).toContainText('۲', {timeout: 30000});
+  await expect(panel.locator('[data-search-address]')).toHaveCount(0);
+  await offer.click();
+  await expect(panel.locator('[data-search-address="2:250"]')).toBeVisible();
+  await expect(panel.locator('[data-search-address="6:34"]')).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).searchParams.get('wg')).toBe('1');
+});

@@ -150,6 +150,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const [translations, setTranslations] = useState<Record<number, Translations>>({})
   const [translationErrors, setTranslationErrors] = useState<number[]>([])
   const [translationRetry, setTranslationRetry] = useState(0)
+  const [gapCount, setGapCount] = useState(0)
   const [rawResults, setResults] = useState<QuranSearchResult[]>([])
   const [working, setBusy] = useState(!!inline && open)
   const [answerKey, setAnswerKey] = useState('')
@@ -323,10 +324,11 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       try {
         if (!worker.current) {
           worker.current = createQuranSearchWorker()
-          worker.current.onmessage = (event: MessageEvent<{ id: number; results?: QuranSearchResult[]; suggestions?: string[]; error?: boolean }>) => {
+          worker.current.onmessage = (event: MessageEvent<{ id: number; results?: QuranSearchResult[]; gapCount?: number; suggestions?: string[]; error?: boolean }>) => {
             if (event.data.id !== request.current) return
             completed.current = event.data.error ? '' : pending.current
             setAnswerKey(pending.current)
+            setGapCount(event.data.gapCount ?? 0)
             setResults(event.data.results ?? []); setSuggestions(event.data.suggestions ?? []); setCompletionIndex(-1); setError(!!event.data.error); setBusy(false)
           }
           worker.current.onerror = () => { setAnswerKey(pending.current); setError(true); setBusy(false); worker.current?.terminate(); worker.current = null }
@@ -550,10 +552,16 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           <SearchWorkspaceSort config={config} onConfig={setConfig} />
         </div>}
       </div>
-      <div ref={list} className="search-page-results nice-scroll" hidden={phase3 && !busy && !error && valid && !results.length} tabIndex={-1} aria-label={t("ui.57f03a82b0")} aria-busy={busy} onScroll={event => { scroll.current = event.currentTarget.scrollTop }}>
+      <div ref={list} className="search-page-results nice-scroll" hidden={phase3 && !busy && !error && valid && !results.length && !gapCount} tabIndex={-1} aria-label={t("ui.57f03a82b0")} aria-busy={busy} onScroll={event => { scroll.current = event.currentTarget.scrollTop }}>
         {!dockFilters && !phase3 && (!inline || lemmas.length > 0 || forms.length > 0) && facetControls}
         {!inline && !valid && !invalidSyntax && <div className="search-empty"><BookOpen size={34} /><h2>{t("ui.2c2cdb504e")}</h2><p>{t("ui.9535464700")}</p><div>{[t("ui.cfd7c4bd1f"), t("ui.72dbd6c944"), t("ui.e7e17d45e9")].map(text => <button type="button" key={text} onClick={() => setQuery(text)}>{text}</button>)}</div></div>}
         {error && <button type="button" className="chip" onClick={() => setRetry(value => value + 1)}>{t("ui.be9b8b4f2b")}</button>}
+        {phase3 && !busy && !error && valid && !results.length && gapCount > 0 && <div className="search-empty">
+          <h2>{t('ui.b548ad6007')}</h2>
+          <button type="button" data-allow-gaps onClick={() => updateMatching({ allowWordGaps: true })}>
+            {t('quickSearch.allowWordGaps')} · {t('search.totalResults', { total: toFa(gapCount) })}
+          </button>
+        </div>}
         {!phase3 && !busy && !error && valid && !results.length && <div className="search-empty"><Search size={30} aria-hidden="true" /><h2>{t("ui.b548ad6007")}</h2><p>{t("ui.d0c738e420")}</p></div>}
         {!busy && !error && valid && results.slice(0, visible).map((result, index) => <div key={`${result.s}:${result.a}`}>
           {!phase3 && !occurrenceFilter && (index === 0 || results[index - 1].kind !== result.kind) && <h2 className="search-result-group">{t(labels[result.kind])}{' · '}{t('search.totalResults', { total: groupCounts[result.kind] })}</h2>}

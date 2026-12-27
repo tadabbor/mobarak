@@ -26,7 +26,12 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
       self.postMessage({ key: countsKey, counts })
       return
     }
-    const suggestions = filter || emptyScope || parseProfessionalQuery(query).status !== 'ordinary' ? [] : suggest(query, options?.mode, options?.surahs, phase2)
-    self.postMessage({ id, results, suggestions, ...(phase2 ? { timing: { initMs: ready - start, searchMs: performance.now() - ready } } : {}) })
+    const ordinary = !filter && !emptyScope && parseProfessionalQuery(query).status === 'ordinary'
+    const suggestions = ordinary ? suggest(query, options?.mode, options?.surahs, phase2) : []
+    // Keep an explicit adjacency constraint until the user accepts a broader search.
+    const gapCount = phase2 && ordinary && !results.length && options?.allowWordGaps === false &&
+      options.phase3?.relation === 'all' && /\S\s+\S/u.test(query)
+      ? search(query, { ...options, allowWordGaps: true }).length : 0
+    self.postMessage({ id, results, suggestions, gapCount, ...(phase2 ? { timing: { initMs: ready - start, searchMs: performance.now() - ready } } : {}) })
   } catch { self.postMessage({ id, key: countsKey, error: true }) }
 })

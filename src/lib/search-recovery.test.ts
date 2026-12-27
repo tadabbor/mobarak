@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createCorrections, searchRecoveries } from './search-recovery'
+import { createCorrections, searchRecoveries, wholeQuranRecovery, withWholeQuran } from './search-recovery'
 import { createSearchSession, type SearchCorpus } from './quran-search-session'
 import { defaultPhase3SearchOptions } from './search-query'
 
@@ -30,4 +30,15 @@ test('root expansion is offered when it recovers a different form', async () => 
   const strict = {...options, includePartial:false}
   expect(await searchRecoveries('ذهب', strict, local, () => [], () => true))
     .toEqual([{change:{includeRoots:true}, count:1}])
+})
+
+test('whole Quran preserves order and adjacency and leads local alternatives', async () => {
+  const local = await recover('نصر صبر')
+  const global = wholeQuranRecovery('نصر صبر', options, search)
+  expect(global).toEqual({wholeQuran:true, change:{}, count:1})
+  expect(withWholeQuran(local, global)).toEqual([global!, ...local])
+  expect(withWholeQuran([...local,...local,...local], global)).toHaveLength(3)
+  expect(wholeQuranRecovery('صبر نصر', options, search)).toBeUndefined()
+  expect(wholeQuranRecovery('نصر صبر', {...options,surahs:[]}, search)).toBeUndefined()
+  expect(options.surahs).toEqual([1])
 })

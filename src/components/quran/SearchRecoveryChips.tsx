@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ScanText, Space, SpellCheck2, Sprout } from 'lucide-react'
+import { ArrowLeftRight, BookOpen, ScanText, Space, SpellCheck2, Sprout } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import type { SearchRecovery } from '@/lib/search-recovery'
@@ -17,11 +17,11 @@ export default function SearchRecoveryChips({ offers, apply }: {
   return <div className="search-recoveries" role="group" aria-label={t('ui.7bf42d2a96')}>
     {offers.map(offer => {
       const keys = Object.keys(offer.change) as (keyof typeof labels)[]
-      const Icon = keys.length ? labels[keys[0]][0] : SpellCheck2
+      const Icon = offer.wholeQuran ? BookOpen : keys.length ? labels[keys[0]][0] : SpellCheck2
       return <button type="button" key={offer.query ?? keys.join('+')} data-allow-gaps={offer.change.allowWordGaps || undefined}
         onClick={() => apply(offer)}>
         <Icon size={16} aria-hidden="true" />
-        {offer.query ? <bdi dir="rtl">«{offer.query}»</bdi> : <span>{keys.map(key => labels[key][1]).join(' + ')}</span>}
+        {offer.wholeQuran ? <span>{t('searchP3.scopeIn.all')}</span> : offer.query ? <bdi dir="rtl">«{offer.query}»</bdi> : <span>{keys.map(key => labels[key][1]).join(' + ')}</span>}
         <small>{t('search.totalResults', { total: toFa(offer.count) })}</small>
       </button>
     })}

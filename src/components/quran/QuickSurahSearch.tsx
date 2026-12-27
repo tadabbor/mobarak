@@ -12,7 +12,7 @@ import type { SurahMeta, Meta } from '@/lib/quran'
 import { loadSurah, toFa } from '@/lib/quran'
 import { createSearchSession, type SearchCorpus, type SearchSessionOptions } from '@/lib/quran-search-session'
 import SearchRecoveryChips from './SearchRecoveryChips'
-import { createCorrections, searchRecoveries, type SearchRecovery } from '@/lib/search-recovery'
+import { createCorrections, searchRecoveries, withWholeQuran, type SearchRecovery } from '@/lib/search-recovery'
 import { createQuranSearchWorker } from '@/lib/quran-search-client'
 import { defaultPhase3SearchOptions } from '@/lib/search-query'
 import type { QuranSearchResult } from '@/lib/quran-search'
@@ -86,11 +86,8 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   useEffect(() => { pick.current = onPick }, [onPick])
   const worker = useRef<Worker | null>(null)
   useEffect(() => {
-    if (!active || scope !== 'quran') return
-    const instance = createQuranSearchWorker()
-    worker.current = instance
-    return () => { worker.current = null; instance.terminate() }
-  }, [scope, active])
+    return () => { worker.current?.terminate(); worker.current = null }
+  }, [active])
   useEffect(() => {
     if (active) input.current?.focus({ preventScroll: true })
     else input.current?.blur()
@@ -141,7 +138,8 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
           // Quick search uses the shared query rules even when the advanced UI is off.
           phase3: { ...defaultPhase3SearchOptions(), cooccurrence: matching.cooccurrence, orderedWords: matching.orderedWords, spellingSensitive: matching.spellingSensitive },
         }
-        if (scope === 'quran' && worker.current) {
+        if (scope === 'quran') {
+          worker.current ??= createQuranSearchWorker()
           worker.current.onmessage = (event: MessageEvent<{id:number;offers?:SearchRecovery[];results?:QuranSearchResult[];error?:boolean}>) => {
             if (event.data.id !== request.current) return
             if (event.data.offers) { setOffers(event.data.offers); return }
@@ -153,10 +151,24 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
         } else if (localEngine) {
           const hits = localEngine.search(value, options)
           receive(hits)
-          if (!hits.length && syntax === 'ordinary') window.setTimeout(() => {
+          if (!hits.length) window.setTimeout(() => {
             const current = () => id === request.current
-            if (current()) void searchRecoveries(value, options, localEngine.search, localEngine.corrections, current)
-              .then(items => { if (current()) setOffers(items) }).catch(() => {})
+            if (!current()) return
+            // A missing offline corpus must not hide verified suggestions for this surah.
+            let local: SearchRecovery[] = []
+            let global: SearchRecovery | undefined
+            if (syntax === 'ordinary') void searchRecoveries(value, options, localEngine.search, localEngine.corrections, current)
+              .then(items => { local = items; if (current()) setOffers(withWholeQuran(local, global)) }).catch(() => {})
+            try {
+              worker.current ??= createQuranSearchWorker()
+              worker.current.onmessage = (event: MessageEvent<{id:number; global?:SearchRecovery}>) => {
+                if (!current() || event.data.id !== id || !event.data.global) return
+                global = event.data.global
+                setOffers(withWholeQuran(local, global))
+              }
+              worker.current.onerror = () => { worker.current?.terminate(); worker.current = null }
+              worker.current.postMessage({id, query:value, options, scopeOnly:true})
+            } catch { /* Local search remains available without the whole-Quran worker. */ }
           }, 220)
         }
       } catch { setError(true); setBusy(false) }
@@ -174,10 +186,11 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const neighborAddress = (result: QuranSearchResult | undefined) => result
     ? `${meta.surahs[result.s - 1].fa} ${toFa(result.a)}` : undefined
   const options = <>
-    {active && answered === criteria && offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change,query:corrected}) => {
+    {active && answered === criteria && offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change,query:corrected,wholeQuran}) => {
       selection.reset()
       setPendingEnter('')
-      if (corrected) setQuery(corrected)
+      if (wholeQuran) onScopeChange('quran')
+      else if (corrected) setQuery(corrected)
       else updateMatching(change)
     }} />}
     {destinations.length > 0 && <div className="quick-jump-options">

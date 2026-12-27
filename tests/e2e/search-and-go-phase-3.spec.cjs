@@ -1055,3 +1055,30 @@ test('quick empty search offers an in-surah correction', async ({page}) => {
   await expect(field).toHaveValue('الرحمن');
   await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible();
 });
+
+test('whole Quran recovery leads a restricted multi-surah search and keeps the query', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('صبر نصر') + '&h=1&scope=selected&s=1,103&rel=all&wg=1&wo=1');
+  const first = page.locator('.search-recoveries button').first();
+  await expect(first).toContainText(labels['searchP3.scopeIn.all'], {timeout:30000});
+  await expect(first).toContainText('۲');
+  await first.click();
+  await expect(page.locator('[data-search-address]')).toHaveCount(2);
+  await expect.poll(() => {
+    const params = new URL(page.url()).searchParams;
+    return ['scope','s','q','wo','wg'].map(key => params.get(key));
+  }).toEqual(['all',null,'صبر نصر','1','1']);
+});
+
+test('quick whole Quran recovery moves from one surah to all', async ({page}) => {
+  await page.goto('/s/1');
+  await page.locator('.reader-quick-search-trigger').click();
+  const field = page.locator('.quick-surah-search').getByRole('searchbox');
+  await field.fill('تواصوا');
+  const first = page.locator('.search-recoveries button').first();
+  await expect(first).toContainText(labels['searchP3.scopeIn.all'], {timeout:30000});
+  await expect(first).toContainText("۳");
+  await first.click();
+  await expect(page.locator('.quick-search-scope button').last()).toHaveAttribute('aria-pressed','true');
+  await expect(field).toHaveValue('تواصوا');
+  await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible({timeout:20000});
+});

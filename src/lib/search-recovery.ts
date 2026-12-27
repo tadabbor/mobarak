@@ -4,8 +4,20 @@ import { indexVerses } from './search-corpus'
 import type { SearchMatching } from './search-matching'
 
 type Change = Partial<Pick<SearchMatching, 'includePartial' | 'includeRoots' | 'allowWordGaps' | 'orderedWords' | 'spellingSensitive'>>
-export type SearchRecovery = { change: Change; query?: string; count: number }
+export type SearchRecovery = { change: Change; query?: string; wholeQuran?: true; count: number }
 type Search = ReturnType<typeof createSearchSession>
+
+// Only the worker has the full corpus. Preserve every constraint except the surah list.
+export function wholeQuranRecovery(query: string, options: SearchSessionOptions, search: Search,
+  filter?: Parameters<Search>[2], emptySelection = false): SearchRecovery | undefined {
+  if (!emptySelection && !options.surahs?.length) return
+  const count = search(query, { ...options, surahs: [] }, filter).length
+  if (count) return { wholeQuran: true, change: {}, count }
+}
+
+export function withWholeQuran(local: SearchRecovery[], global?: SearchRecovery) {
+  return global ? [global, ...local].slice(0, 3) : local
+}
 
 // Build only after a miss. Keep the corpus spelling for display, including ة.
 export function createCorrections(corpus: SearchCorpus) {

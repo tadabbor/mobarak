@@ -560,8 +560,9 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         {!busy && !error && valid && !results.length && <div className="search-empty search-miss">
           <Search size={28} aria-hidden="true" />
           <h2>{t('ui.b548ad6007')}</h2>
-          {offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change, query: corrected}) => {
-            if (corrected) (unified?.onQueryChange ?? setQuery)(corrected)
+          {offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change, query: corrected, wholeQuran}) => {
+            if (wholeQuran) changeWorkspaceScope({variant:'all', surahs:[]})
+            else if (corrected) (unified?.onQueryChange ?? setQuery)(corrected)
             else updateMatching(change)
           }} />}
         </div>}

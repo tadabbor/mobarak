@@ -1,4 +1,4 @@
-import { createCorrections, searchRecoveries } from './search-recovery'
+import { createCorrections, searchRecoveries, wholeQuranRecovery, withWholeQuran } from './search-recovery'
 import { decodeSearchCorpus } from './search-corpus'
 import { parseProfessionalQuery } from './professional-query'
 import { createSearchSession, type SearchSessionOptions } from './quran-search-session'
@@ -6,7 +6,7 @@ import { createSearchSuggestions } from './search-suggestions'
 import type { AnalysisSelection } from './analysis'
 let latest = 0
 let engine: Promise<{ corrections: ReturnType<typeof createCorrections>; search: ReturnType<typeof createSearchSession>; suggest: ReturnType<typeof createSearchSuggestions> }> | undefined
-self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | { id: number; query: string; options?: SearchSessionOptions; filter?: AnalysisSelection | null; phase2?: boolean; countsKey?: string; emptyScope?: boolean }>) => {
+self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | { id: number; query: string; options?: SearchSessionOptions; filter?: AnalysisSelection | null; phase2?: boolean; countsKey?: string; scopeOnly?: boolean; emptyScope?: boolean }>) => {
   if ('warmup' in event.data) { self.postMessage({ ready: true }); return }
   const { id, query, options, filter, phase2, countsKey, emptyScope } = event.data
   latest = id
@@ -21,6 +21,10 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
       return { corrections: createCorrections(corpus), search: createSearchSession(corpus), suggest: createSearchSuggestions(corpus) }
     })().catch(error => { engine = undefined; throw error })
     const { search, suggest, corrections } = await engine
+    if (event.data.scopeOnly && options) {
+      if (latest === id) self.postMessage({id, global: wholeQuranRecovery(query, options, search)})
+      return
+    }
     const ready = performance.now()
     const results = emptyScope ? [] : search(query, options, filter)
     if (countsKey) {
@@ -32,9 +36,14 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
     const ordinary = !filter && !emptyScope && parseProfessionalQuery(query).status === 'ordinary'
     const suggestions = ordinary ? suggest(query, options?.mode, options?.surahs, phase2) : []
     self.postMessage({ id, results, suggestions, ...(phase2 ? { timing: { initMs: ready - start, searchMs: performance.now() - ready } } : {}) })
-    if (ordinary && !results.length && options?.phase3 && latest === id) {
+    if (!results.length && options?.phase3 && latest === id) {
       await new Promise(resolve => setTimeout(resolve, 220))
-      const offers = await searchRecoveries(query, options, search, corrections, () => latest === id).catch(() => [])
+      if (latest !== id) return
+      const global = wholeQuranRecovery(query, options, search, filter, emptyScope)
+      if (global) self.postMessage({ id, offers: [global] })
+      if (!ordinary) return
+      const local = await searchRecoveries(query, options, search, corrections, () => latest === id).catch(() => [])
+      const offers = withWholeQuran(local, global)
       if (latest === id && offers.length) self.postMessage({ id, offers })
     }
   } catch { self.postMessage({ id, key: countsKey, error: true }) }

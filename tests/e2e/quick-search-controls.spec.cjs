@@ -14,15 +14,16 @@ test('quick-search modes and scope share a row while advanced sits beside the fi
  const settings=form.locator('.dictation-input-shell .quick-search-settings summary');
  await expect(mode.getByRole('button')).toHaveCount(3);
  await expect(form.locator('.dictation-leading-icon svg')).toHaveCount(1);
- for(const width of [320,623,1280]){
+ for(const width of [320,623,1024,1126,1280]){
   await page.setViewportSize({width,height:800});
   await expect.poll(()=>row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   const bounds=await row.locator(':scope > *').evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,right:r.right,top:r.top,height:r.height}}));
   expect(Math.max(...bounds.map(r=>r.top))-Math.min(...bounds.map(r=>r.top))).toBeLessThan(1);
   expect(Math.max(...bounds.map(r=>r.height))-Math.min(...bounds.map(r=>r.height))).toBeLessThan(1);
   expect(bounds[1].right).toBeLessThanOrEqual(bounds[0].x);
-  const [field, action]=await Promise.all([input.boundingBox(),width<1024?advanced.boundingBox():null]);
-  if(width<1024){expect(action.x+action.width).toBeLessThanOrEqual(field.x);expect(action.height).toBe(field.height)}else expect(action).toBeNull();
+  const [field, action]=await Promise.all([input.boundingBox(),advanced.boundingBox()]);
+  expect(action.x+action.width).toBeLessThanOrEqual(field.x);
+  expect(action.height).toBe(field.height);
   const gear=await settings.boundingBox();
   expect(gear.x).toBeGreaterThan(field.x);
   expect(gear.x+gear.width).toBeLessThan(field.x+field.width);

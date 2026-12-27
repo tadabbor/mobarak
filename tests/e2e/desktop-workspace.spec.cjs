@@ -73,7 +73,7 @@ test('quick search leaves the toolbar available', async ({page}) => {
 })
 
 test('advanced search filters remain beside results and return inline on mobile', async ({page}) => {
-  await expect(page.locator('.quick-search-advanced')).toBeHidden()
+  await expect(page.locator('.quick-search-advanced')).toBeVisible()
   await page.goto('/q?q=رحمة')
   const search = page.locator('.quran-search-page, [data-search-and-go]').first()
   await search.getByRole('combobox').first().fill('رحمة')
@@ -92,11 +92,13 @@ test('quick search follows both text edges with the menu open and closed', async
   await page.setViewportSize({width:1431,height:917})
   await page.goto('/s/88/a/21')
   const field = page.locator('.quick-surah-search input')
+  const advanced = page.locator('.quick-search-advanced')
   const text = page.locator('.surah-pull-content [data-quran-copy-surface]').first()
   await expect(text).toBeVisible()
   const aligned = () => expect.poll(async () => {
-    const [a,b] = await Promise.all([field.boundingBox(),text.boundingBox()])
-    return Math.max(Math.abs(a.x-b.x),Math.abs(a.x+a.width-b.x-b.width))
+    const [a,b,button] = await Promise.all([field.boundingBox(),text.boundingBox(),advanced.boundingBox()])
+    if (!a || !b || !button) return Infinity
+    return Math.max(Math.abs(button.x-b.x),Math.abs(a.x+a.width-b.x-b.width))
   }).toBeLessThan(2)
   await aligned()
   await page.getByRole('button',{name:'منوی برنامه',exact:true}).click()

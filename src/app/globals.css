@@ -2860,7 +2860,7 @@ button.comparison-range-band:hover,
 @media (min-width:1024px) {
   .reader-app[data-search-docked] .reader-body { margin-inline-start:var(--desktop-side-panel-width); }
   .search-and-go[data-search-dock] { top:var(--dock-top); height:calc(100dvh - var(--dock-top)); }
-  .reader-quick-options:empty, .reader-toolbar .quick-surah-search .quick-search-advanced,
+  .reader-quick-options:empty,
   .quick-search-back ~ .dictation-field .dictation-leading-icon { display:none; }
   .reader-quick-options { width:min(100%,var(--reader-text-width,720px)); margin-inline:auto; padding:9px 16px; border-bottom:1px solid var(--line); }
   .reader-quick-options:has(+ .quick-search-return > button, + .quick-search-return .quick-search-status) { border-bottom:none; padding-bottom:4px; }
@@ -2870,7 +2870,14 @@ button.comparison-range-band:hover,
   .quick-surah-search form input { padding-inline-start:44px !important; }
   .quick-surah-search form input:focus { outline:2px solid var(--sage); outline-offset:1px; }
   .reader-toolbar .quick-surah-search { max-width:none; padding:0; }
-  .quick-surah-search form { position:relative; container-type:inline-size; margin-left:var(--field-left,0); margin-right:var(--field-right,0); }
+  .quick-surah-search form {
+    position:relative;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    container-type:inline-size;
+    margin-left:var(--field-left,0);
+    margin-right:var(--field-right,0);
+  }
   .root-panel .analysis-unit-title { white-space:normal; overflow-wrap:anywhere; }
   .search-and-go[data-search-dock] .search-and-go-shell { --search-workspace-inset:12px; }
   .search-and-go[data-search-dock] .search-and-go-header { grid-template-columns:minmax(0,1fr); }
@@ -2919,7 +2926,8 @@ button.comparison-range-band:hover,
 .quick-examples { display:none; }
 @media (min-width:1024px) {
   .quick-examples {
-    position:absolute; inset-inline:44px 124px; pointer-events:none; display:flex;
+    /* Keep examples inside the field as the advanced label changes width. */
+    position:absolute; grid-column:1 / 2; inset-inline:44px 84px; pointer-events:none; display:flex;
     align-items:center; gap:9px; white-space:nowrap; color:var(--ink-soft); font-size:14px;
     flex-wrap:wrap; height:28px; line-height:28px; overflow:hidden;
   }

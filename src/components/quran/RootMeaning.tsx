@@ -1,4 +1,5 @@
 'use client'
+import QuranText from './QuranText'
 import {t} from '@/lib/i18n'
 
 import { useEffect, useState } from 'react'
@@ -121,7 +122,7 @@ function MeaningEntry({ entry, ambiguous }: { entry: Entry; ambiguous: boolean }
       <TahqiqText text={entry.fa} />
       {entry.examples && <div className="mt-3 text-xs leading-7">
         <p className="font-bold">{t("ui.5be0ee3544")}</p>
-        {entry.examples.map(example => <p key={`${example.s}:${example.a}`}><span className="font-quran tahqiq-example" lang="ar">«{example.text}»</span>{' '}<SourceReference label={t("ui.217283c5b6")} text={t("ui.744dccc20d",{p0:(example.surahName),p1:(toFa(example.a))})} /></p>)}
+        {entry.examples.map(example => <p key={`${example.s}:${example.a}`}><span className="font-quran tahqiq-example" lang="ar">«<QuranText text={example.text} />»</span>{' '}<SourceReference label={t("ui.217283c5b6")} text={t("ui.744dccc20d",{p0:(example.surahName),p1:(toFa(example.a))})} /></p>)}
       </div>}
       <button type="button" className="inline-flex items-center gap-1 text-xs cursor-pointer py-2 mt-2" aria-expanded={arabic} onClick={() => setArabic(value => !value)}>
         {arabic ? t("ui.14610c10b7") : t("ui.799cadfb8d")}

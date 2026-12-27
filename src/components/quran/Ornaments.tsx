@@ -1,17 +1,7 @@
-import { ayahMarker } from '@/lib/ayah-marker'
+import QuranText from './QuranText'
 import readerArabic from '../../../public/data/reader-arabic.json'
 import {t} from '@/lib/i18n'
 import { toFa, type SurahMeta } from '@/lib/quran'
-
-export function AyahMarker({ n, onActivate }: { n: number; onActivate?: () => void }) {
-  const { text, ...attrs } = ayahMarker(n)
-  if (!onActivate) return <span {...attrs} aria-hidden>{text}</span>
-  return <button type="button" {...attrs} aria-label={t('ui.91e40f6b9f', { p0: toFa(n) })}
-    onClick={event => {
-      if (event.detail && window.getSelection()?.toString().trim()) return
-      onActivate()
-    }}>{text}</button>
-}
 
 export function SujudMark({kind}:{kind:'obligatory'|'recommended'}) {
   return <span className={`sujud-mark sujud-${kind}`} title={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'} aria-label={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'}><SujudIcon /></span>
@@ -66,7 +56,7 @@ export function SurahBand({ sm, onNavigate }: { sm: SurahMeta; onNavigate?: () =
 
 export function Bismillah({ size = '1em' }: { size?: string }) {
   return (
-    <div className="bismillah-line" lang="ar" dir="rtl" style={{ fontSize: size }}>{readerArabic.bismillah}</div>
+    <div className="bismillah-line" lang="ar" dir="rtl" style={{ fontSize: size }}><QuranText text={readerArabic.bismillah} /></div>
   )
 }
 

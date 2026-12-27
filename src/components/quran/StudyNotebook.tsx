@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { AyahMarker } from "./Ornaments";
+import { QuranVerse } from "./QuranText";
 import { DictationInput, DictationTextarea } from "./DictationInput";
 import { useUiLanguage } from "@/lib/i18n";
 import { studyT as st, studyDirection } from "@/lib/study-messages";
@@ -410,8 +410,7 @@ export default function StudyNotebook({initialTab,close,target}: {initialTab:"re
                   .filter((v) => v.n >= c.from && v.n <= c.to)
                   .map((v) => (
                     <span key={v.n}>
-                      {v.w.map((w) => w.t).join(" ")}{" "}
-                      <AyahMarker n={v.n} onActivate={() => {
+                      <QuranVerse verse={v} onActivate={() => {
                         if (editing) {
                           setAction(next ? "move" : "split");
                           setBoundary(v.n);

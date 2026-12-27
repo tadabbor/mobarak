@@ -190,20 +190,6 @@ body {
   touch-action: pan-y;
 }
 
-/* ============ Quranic mark rendering ============ */
-/*
- * We previously wrapped U+06D6..U+06ED marks in spans with smaller
- * font-size to make them look like small recitation aids. That broke
- * Arabic letter-joining (see QuranText.tsx for the full story). The
- * Hafs font's mark glyphs are already ~35 % the size of regular
- * letters, so we let the font render them naturally and no longer
- * use any spans. The .quran-mark class is kept here only as a no-op
- * placeholder in case any markup still references it.
- */
-.quran-mark {
-  /* no-op — kept for backward compatibility with any leftover markup */
-}
-
 /* ============ Mushaf page ============ */
 .mushaf-frame {
   position: relative;
@@ -1411,19 +1397,6 @@ input[type='range'].page-slider::-moz-range-thumb {
 .search-result-card { border: 1px solid var(--line); border-radius: 16px; background: var(--sheet); margin-bottom: 12px; overflow: hidden; }
 .search-verse-run { padding: 14px; text-align: right; }
 .search-result-open { color: inherit; text-decoration: none; }
-.search-verse-number {
-  display: inline-block;
-  vertical-align: middle;
-  margin-inline-start: .4em;
-  min-width: 1.95em;
-  padding-inline: .3em;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.8;
-  text-align: center;
-}
 .search-result-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; margin-bottom: 10px; }
 .search-result-meta > span { color: var(--ink-soft); font-size: 10px; }
 .search-result-text { font-size: 23px; line-height: 2.15; }

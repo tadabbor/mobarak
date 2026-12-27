@@ -1,7 +1,8 @@
 'use client'
 
-import { quranDisplayText } from '@/lib/quran-display'
-import { AyahMarker, IconTranslate } from './Ornaments'
+import { displayWordText } from '@/lib/word-parts'
+import QuranText, { AyahMarker } from './QuranText'
+import { IconTranslate } from './Ornaments'
 
 import {useEffect,useState} from 'react'
 import {Check,ChevronDown,Search} from 'lucide-react'
@@ -52,7 +53,7 @@ export function AddressPicker({s,ayah,label,onChange}:{s:number;ayah?:number;lab
     if(!open || !ayah)return
     let active=true
     void loadSurah(s).then(data=>{
-      if(active)setVerses(data.v.map(v=>v.w.map(w=>quranDisplayText(w.t)).join(' ')))
+      if(active)setVerses(data.v.map(v=>v.w.map(displayWordText).join(' ')))
     }).catch(()=>{})
     return ()=>{active=false}
   },[s,open,ayah])
@@ -74,7 +75,7 @@ export function AddressPicker({s,ayah,label,onChange}:{s:number;ayah?:number;lab
           ref={n===current&&!query?node=>{node?.scrollIntoView({block:'center'})}:undefined}
           aria-pressed={n===current} onClick={()=>{onChange(n);setOpen(false)}}>
           {ayah ? <><AyahMarker n={n}/><span className="sr-only">{toFa(n)} </span></> : <b>{toFa(n)}</b>}
-          <span className={ayah?'address-text font-quran':'address-text'} dir="rtl" lang={ayah?'ar':undefined}>{text}</span>{n===current && <Check size={16}/>}
+          <span className={ayah?'address-text font-quran':'address-text'} dir="rtl" lang={ayah?'ar':undefined}>{ayah ? <QuranText text={text} /> : text}</span>{n===current && <Check size={16}/>}
         </button>)}
       </div>
     </DialogContent>

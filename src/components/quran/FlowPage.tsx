@@ -4,7 +4,8 @@ import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Translator, Verse, SurahData, SurahMeta, Translations } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
-import { AyahMarker, Bismillah, SujudMark, SurahBand } from './Ornaments'
+import { QuranVerse } from './QuranText'
+import { Bismillah, SujudMark, SurahBand } from './Ornaments'
 import { sujudKind } from '@/lib/sujud'
 import SelectableWord from './SelectableWord'
 import { rootColorStyle } from '@/lib/comparison-colors'
@@ -62,27 +63,23 @@ export default function FlowPage({ sm, surah, trans, showTrans, translator, font
           <span key={v.n} data-verse={v.n}>
           <span className={isRange ? 'analysis-range' : undefined} data-comparison-side={comparisonMark}
             data-comparison-range={comparisonMark === 'source' ? 'true' : undefined}>
-            {v.w.map((w, i) => {
-              const hue = comparisonRange?.s === surah.n && inComparison(v.n, comparisonRange) && w.r ? comparisonRoots?.[w.r] : undefined
-              const isFlash = flash && flash.s === surah.n && flash.a === v.n && flash.pos === i + 1
-              const activeSelection = isAnalysisRange(analysisSelection) ? null : analysisSelection?.tab === 'word' ? analysisSelection : selection
-              const isSelected = activeSelection?.s === surah.n && activeSelection.a === v.n && activeSelection.pos === i + 1
-              const isSameRoot = highlightRoot && w.r === highlightRoot
-              const isAnalysis = analysisSelection?.tab !== 'root' && matchesAnalysis(analysisSelection, surah.n, v.n, i + 1, w)
-              return (
-                <span key={i} className={i === v.w.length - 1 ? 'whitespace-nowrap' : undefined}>
+            <QuranVerse verse={v} beforeMarker={kind && <SujudMark kind={kind} />}
+              onActivate={onVerseTap && (() => onVerseTap(surah.n, v))}
+              renderWord={(w, i) => {
+                const hue = comparisonRange?.s === surah.n && inComparison(v.n, comparisonRange) && w.r ? comparisonRoots?.[w.r] : undefined
+                const isFlash = flash && flash.s === surah.n && flash.a === v.n && flash.pos === i + 1
+                const activeSelection = isAnalysisRange(analysisSelection) ? null : analysisSelection?.tab === 'word' ? analysisSelection : selection
+                const isSelected = activeSelection?.s === surah.n && activeSelection.a === v.n && activeSelection.pos === i + 1
+                const isSameRoot = highlightRoot && w.r === highlightRoot
+                const isAnalysis = analysisSelection?.tab !== 'root' && matchesAnalysis(analysisSelection, surah.n, v.n, i + 1, w)
+                return (
                   <SelectableWord word={w} location={{ s: surah.n, a: v.n, pos: i + 1 }} selection={activeSelection} onWordTap={onWordTap}
                     style={hue !== undefined ? rootColorStyle(hue) : undefined}
                     data-comparison-root={hue !== undefined ? w.r : undefined}
                     className={`quran-word${hue !== undefined ? ` comparison-shared${mutedComparisonRoots?.has(w.r!) ? ' comparison-muted' : ''}${inVerseRange(v.n, comparisonRange!) ? ' comparison-inside' : ' comparison-outside'}` : ''}${isFlash ? ' flash' : ''}${isSameRoot ? ' same-root' : ''}${isSameRoot && comparisonRange?.s === surah.n ? (inVerseRange(v.n, comparisonRange) ? ' range-inside' : ' range-outside') : ''}${isAnalysis ? ' analysis-selected' : ''}${isSelected && (!analysisSelection || analysisSelection.tab === 'root' || analysisSelection.tab === 'word') ? ' selected-word' : ''}`}
-                  />{' '}
-                  {i === v.w.length - 1 && <>
-                    {kind && <SujudMark kind={kind} />}
-                    <AyahMarker n={v.n} onActivate={onVerseTap && (() => onVerseTap(surah.n, v))} />
-                  </>}
-                </span>
-              )
-            })}
+                  />
+                )
+              }} />
             {continues ? ' ' : null}
           </span>{!continues ? ' ' : null}
           </span>

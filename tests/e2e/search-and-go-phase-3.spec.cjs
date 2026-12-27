@@ -1147,9 +1147,14 @@ for (const [q,s,unit] of [['صبر نصر',3,'context'],['آدم رمضان',2,'
 test('consecutive hits flow together with separate verse targets', async ({page}) => {
   await page.goto('/q?q=' + encodeURIComponent('صبر نصر') + '&co=context&s=3&scope=single&h=1&rel=all&wg=1')
   const run = page.locator('.search-verse-run').filter({has:page.locator('[data-search-address="3:125"]')})
-  await expect(run.locator('.search-verse-number')).toHaveText(['۱۲۵','۱۲۶'], {timeout:30000})
+  await expect(run.locator('.ayah-marker')).toHaveText(['١٢٥','١٢٦'], {timeout:30000})
   await expect(run.locator('.search-result-meta')).toHaveCount(1)
-  await run.locator('[data-search-address="3:126"] .search-verse-number').click()
+  await expect(run.locator('.ayah-marker').first()).toHaveCSS('font-family', /Hafs/)
+  const verse = await run.locator('.search-result-text').first().textContent()
+  expect(verse).not.toMatch(/[\u06D6-\u06DC\u06DF\u06E2\u06E3\u06EB\u06ED]/u)
+  expect(verse).toContain('بَلَىٰٓ')
+  expect(verse).toContain('ءَالَـٰفٍ')
+  await run.locator('[data-search-address="3:126"] .ayah-marker').click()
   await expect.poll(() => page.url()).toContain('/s/3/a/126')
 })
 

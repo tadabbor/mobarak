@@ -1,4 +1,5 @@
 'use client'
+import QuranText from './QuranText'
 import {t} from '@/lib/i18n'
 
 import { useEffect, useState } from 'react'
@@ -34,7 +35,7 @@ function citation(ref: Reference) {
 function ArabicText({ text }: { text: string }) {
   return <div lang="ar" dir="rtl" className="mt-2 whitespace-pre-wrap break-words text-justify leading-8" data-ishtiqaqi-ar>
     {text.split(/(\{[^}]+\})/g).map((part, i) => part.startsWith('{') && part.endsWith('}')
-      ? <span key={i} className="font-quran text-xl">{part}</span> : part)}
+      ? <span key={i} className="font-quran text-xl"><QuranText text={part} /></span> : part)}
   </div>
 }
 

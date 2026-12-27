@@ -11,10 +11,9 @@ import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCh
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
 import { verseClipboard, quranCopyText, verseLinks, verseRanges } from '@/lib/verse-copy'
 import { deliverVerseImage, verseImage } from '@/lib/verse-image'
-import { AyahMarker } from './Ornaments'
+import QuranText, { QuranVerse } from './QuranText'
 import ShareTemplateEditor from './ShareTemplateEditor'
 import { needsTranslation, DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySettings, type CopySettings } from '@/lib/copy-settings'
-import { quranDisplayText } from '@/lib/quran-display'
 import ComparisonGestureHint from './ComparisonGestureHint'
 import { toFa, loadTrans, loadMeta, loadSurah } from '@/lib/quran'
 
@@ -351,7 +350,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
           onTouchCancel={() => {cancelHold(); pinch.current = null}}>
           <div>
           {separateOpening && <div className="text-center"><button type="button" lang="ar" className="verse-share-verse font-quran"
-            aria-pressed={bismillah} onClick={() => {setBismillah(!bismillah); setStatus('')}}>{quranDisplayText(BISMILLAH)}</button></div>}
+            aria-pressed={bismillah} onClick={() => {setBismillah(!bismillah); setStatus('')}}><QuranText text={BISMILLAH} /></button></div>}
           {surah.v.map(v => <span key={surah.n + ":" + v.n} ref={v.n === verse.n ? initialVerse : undefined}
             role="button" tabIndex={0} aria-pressed={selection.has(v.n)} data-verse-number={v.n}
             className="verse-share-verse font-quran" {...verseEvents(v.n)}
@@ -361,8 +360,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
                 if (!e.repeat) toggle(v.n, e.shiftKey)
               }
             }}>
-            <span className="font-quran" lang="ar">{v.w.map(w => quranDisplayText(w.t)).join(' ')}</span>
-            <AyahMarker n={v.n} /><span className="sr-only"> {surah.fa} {toFa(v.n)}</span>
+            <QuranVerse verse={v} /><span className="sr-only"> {surah.fa} {toFa(v.n)}</span>
           </span>)}
           </div>
         </div>

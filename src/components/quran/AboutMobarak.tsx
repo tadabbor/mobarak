@@ -1,5 +1,6 @@
 'use client'
 
+import QuranText from './QuranText'
 import { canShareOnMobile } from '@/lib/mobile-share'
 import { useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, Braces, Heart, Network, Lightbulb, Share2 } from 'lucide-react'
@@ -55,8 +56,8 @@ export default function AboutMobarak() {
         <p className="about-insight">{t('about.insight')}</p>
         <div className="about-meaning">
           <p className="about-verse font-quran" lang="ar" dir="rtl">
-            {emphasize(STARTUP_VERSE.slice(0, verseEnd), ['مُبَارَكٌ', 'لِيَدَّبَّرُوا', 'وَلِيَتَذَكَّرَ'])}{' '}
-            <span className="about-verse-ending">{STARTUP_VERSE.slice(verseEnd + 1)}{' '}
+            <QuranText text={STARTUP_VERSE.slice(0, verseEnd)} emphasis={['مُبَارَكٌ', 'لِيَدَّبَّرُوا', 'وَلِيَتَذَكَّرَ']} />{' '}
+            <span className="about-verse-ending"><QuranText text={STARTUP_VERSE.slice(verseEnd + 1)} />{' '}
               <span className="about-reference">({t('about.reference')})</span>
             </span>
           </p>

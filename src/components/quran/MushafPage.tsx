@@ -3,11 +3,11 @@ import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from
 
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Meta, SurahData, SurahMeta, Verse } from '@/lib/quran'
-import { AyahMarker, Bismillah, SujudMark, SurahBand } from './Ornaments'
+import { Bismillah, SujudMark, SurahBand } from './Ornaments'
 import { sujudKind } from '@/lib/sujud'
 import { kashidaSite, MIN_WORD_GAP, mushafType } from '@/lib/mushaf-type'
 import { displayWordText } from '@/lib/word-parts'
-import QuranText from './QuranText'
+import QuranText, { AyahMarker } from './QuranText'
 import SelectableWord from './SelectableWord'
 import { rootColorStyle } from '@/lib/comparison-colors'
 import { analysisRangeContains, isAnalysisRange, matchesAnalysis, type AnalysisSelection } from '@/lib/analysis'

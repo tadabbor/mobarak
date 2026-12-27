@@ -100,3 +100,7 @@ test('optional meem annotations stay hidden throughout all surahs, preserving re
  expect(affected).toBeGreaterThan(0)
  for (const [source, expected] of [['غَوْلٌۭ','غَوْلٌ'],['عِينٌۭ','عِينٌ'],['مَّكْنُونٌۭ','مَّكْنُونٌ']]) expect(quranDisplayText(source)).toBe(expected)
 })
+
+test('quoted verses omit literal placeholder circles while retaining madd and vowels', () => {
+  expect(quranDisplayText('\u25ccبَلَىٰٓ \u0600ءَالَـٰفٍۢ')).toBe('بَلَىٰٓ ءَالَـٰفٍ')
+})

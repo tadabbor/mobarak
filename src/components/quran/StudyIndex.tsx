@@ -8,6 +8,7 @@ import {studyEntries, type StudyEntry, type AdditionalEntry} from "@/lib/study-i
 import {studyDigits, studyDirection, studyT as st} from "@/lib/study-messages";
 import type {studyDocument} from "@/lib/study-document";
 import {displayWordText} from "@/lib/word-parts";
+import QuranText, { QuranRange } from './QuranText'
 import {StudyGrip} from "./StudyBrowse";
 
 type Words = ReturnType<typeof studyDocument>["words"];
@@ -102,11 +103,9 @@ export default function StudyIndex({editor, words, name, additional, close, edit
                 <Icon size={16} aria-hidden="true"/>
                 {st(label)}
                 {ref && <span>{st("verse")} {studyDigits(ref.ayah)}</span>}
-                {entry.kind==="note" && entry.index!==undefined && <bdi className="font-quran" lang="ar">
-                  {words.slice(entry.index,(entry.last??entry.index)+1).map(w=>w.word?displayWordText(w.word):"﴿"+studyDigits(w.ayah)+"﴾").join(" ")}
-                </bdi>}
+                {entry.kind==="note" && entry.index!==undefined && <QuranRange tokens={words.slice(entry.index,(entry.last??entry.index)+1)} />}
               </small>
-              {text && <span dir="auto" className={ref && !entry.text?"font-quran":undefined}>{text}</span>}
+              {text && <span dir="auto" className={ref && !entry.text?"font-quran":undefined}>{ref && !entry.text ? <QuranText text={text} /> : text}</span>}
             </span>
             <ChevronLeft size={17} aria-hidden="true"/>
           </button>;

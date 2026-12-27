@@ -5,7 +5,7 @@ import { toFa } from '@/lib/quran'
 import type { QuranSearchResult } from '@/lib/quran-search'
 import { fullExcerpts, searchExcerpts } from '@/lib/search-excerpts'
 import { splitWord } from '@/lib/word-parts'
-import QuranText from './QuranText'
+import QuranText, { QuranVerse } from './QuranText'
 import QuranHighlight from './QuranHighlight'
 
 function snippet(result: QuranSearchResult, from: number, to: number) {
@@ -78,13 +78,12 @@ export default function SearchResultCard({ rows, name, current, total, selected,
                   <span>{t('ui.1abf27acd0')}</span>
                 </span>
               )}
-              <span className="search-result-text font-quran" lang="ar">
+              <QuranVerse className="search-result-text" number={run.length > 1 ? a : undefined}>
                 {ranges.map(([from,to], i) => <Fragment key={from}>
                   {from > 0 && '… '}{snippet(result,from,to)}
                   {i < ranges.length - 1 ? ' ' : to < result.words.length && ' …'}
                 </Fragment>)}
-              </span>
-              {run.length > 1 && <span className="search-verse-number">{toFa(a)}</span>}
+              </QuranVerse>
             </a>
           </span>
         })}

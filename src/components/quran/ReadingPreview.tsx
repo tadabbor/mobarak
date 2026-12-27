@@ -6,9 +6,7 @@ import { toFa, loadSurah, loadTrans, type Meta, type SurahData, type Translator 
 import { readerFontSize } from '@/lib/reader-settings'
 import { translationDirection, translationLanguage } from '@/lib/translations'
 import MushafPage from './MushafPage'
-import { displayWordText } from '@/lib/word-parts'
-import QuranText from './QuranText'
-import { AyahMarker } from './Ornaments'
+import { QuranVerse } from './QuranText'
 import type { ReadingMode } from '@/lib/reading-route'
 
 export default function ReadingPreview({ meta, translator, mode, scale, visible }: {
@@ -41,7 +39,7 @@ export default function ReadingPreview({ meta, translator, mode, scale, visible 
       : t('ui.f9119fddb7', { p0:toFa(surah.pg) })}</small>
     {failed ? t('ui.d5455de594') : !data || !verse ? t('ui.069a6fab08') : mode === 'flow'
       ? <div className="font-quran leading-loose" lang="ar" dir="rtl" style={{ fontSize: readerFontSize(scale) }}>
-        <QuranText text={verse.w.map(displayWordText).join(' ')} /> <AyahMarker n={verse.n} />
+        <QuranVerse verse={verse} />
       </div>
       : <MushafPage preview meta={meta} page={surah.pg} pageData={data} selection={null} highlightRoot={null} flash={null} onWordTap={() => {}} />}
     {visible && translation?.id === translator && <p className="text-sm leading-7" dir={translationDirection(translator)} lang={translationLanguage(translator)}>{translation.text}</p>}

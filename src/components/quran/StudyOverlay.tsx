@@ -14,7 +14,7 @@ import type {SurahData} from "@/lib/quran"
 import type {AnalysisLocation} from "@/lib/analysis"
 import {studyDocument} from "@/lib/study-document"
 import OccurrenceStepper from "./OccurrenceStepper"
-import QuranText from "./QuranText"
+import QuranText, { QuranRange } from "./QuranText"
 import OccurrencePicker from "./OccurrencePicker"
 import {quranDisplayText} from "@/lib/quran-display"
 import {studyPhrases,type WordSlice} from "./study-phrases"
@@ -396,7 +396,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
               value={note.text} onChange={e=>save(e.target.value)}/> :
             <button type="button" className="study-note-read" onClick={()=>startEditing(row)}
               onFocus={()=>setPreview(note)} onBlur={()=>setPreview(null)}>
-              {draft.notes.length>1 && <bdi className="font-quran" lang="ar">{originalText(note.index,note.last)}</bdi>}
+              {draft.notes.length>1 && <QuranRange tokens={words.slice(note.index,note.last+1)} />}
               <span dir="auto">{note.text}</span>
             </button>}
           <div className="draft-controls">

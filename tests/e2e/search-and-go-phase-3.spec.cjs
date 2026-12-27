@@ -972,3 +972,36 @@ test('toolbar chips keep the same geometry with or without the translation label
     expect(metrics[2]).toEqual(metrics[0])
   }
 })
+
+test('inherited root mode releases text switches and finds ابتغوا وسیله', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('بغي وسل') + '&m=r&scope=all&rel=all&wg=1');
+  const surface = page.locator('[data-search-workspace]');
+  const settings = surface.locator('[data-phase3-settings]');
+  const mobile = page.viewportSize().width < 1024;
+  if (mobile) await settings.locator('summary').click();
+  for (const index of [0, 1, 2]) {
+    const toggle = settings.getByRole('switch').nth(index);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  }
+  if (mobile) await settings.locator('summary').click();
+  await surface.getByRole('combobox').fill('ابتغوا وسیله');
+  await expect(surface.locator('[data-search-address="5:35"]')).toBeVisible({timeout:20000});
+});
+
+test('quick search finds ابتغوا وسیله after switching from root mode', async ({page}) => {
+  await page.goto('/s/5');
+  await page.locator('.reader-quick-search-trigger').click();
+  const quick = page.locator('.quick-surah-search');
+  await page.locator('.quick-search-mode button').nth(1).click();
+  const menu = quick.locator('.quick-search-settings');
+  await menu.locator('summary').click();
+  await menu.getByRole('switch', {name: labels['quickSearch.allowWordGaps']}).click();
+  await menu.getByRole('switch', {name: labels['search.acceptRoots']}).click();
+  await menu.locator('summary').click();
+  await expect(page.locator('.quick-search-mode button').first()).toHaveAttribute('aria-pressed', 'true');
+  await quick.getByRole('searchbox').fill('ابتغوا وسیله');
+  await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible();
+});

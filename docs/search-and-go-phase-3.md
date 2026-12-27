@@ -5,6 +5,7 @@ This preview builds on PR #21 at `04b4251`. The flag `NEXT_PUBLIC_SEARCH_AND_GO_
 ## Contracts
 
 - The single field still supports destination suggestions. The Worker handles all words, any word, an exact adjacent phrase, and quoted clauses. Unquoted words use the existing normalized matching rules and partial-match preference. Exact phrases respect canonical boundaries and independently tagged wāw.
+- Editing a restored root or lemma query in the unified field returns to text matching. Changing a text matching switch also enters text mode, including from quick search. A lexical wāw can match inside a stem such as الوسيلة. Only a tagged conjunction can match separately.
 - Fresh entry shows surah browsing. Focusing the empty field opens examples or real operation history, with replay and persistent pins. Clearing the field returns to that search space. The Browse surahs action returns to the initial view.
 - Destination and text completion listboxes share a horizontal row. At 1024 CSS pixels and wider, the filter controls occupy an independently scrolling left pane with research filters expanded by default. On narrower screens More filters expands inline above the result count and cards. It offers attested roots, lemmas and forms. Values within one group combine by OR. Different groups must intersect on a matched stem.
 - The reader surah at opening is captured for the current, before and after scopes. Resolved surah IDs and the named scope travel in links and in the return snapshot. Same-root expansion changed by the user is saved for fresh searches.

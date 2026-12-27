@@ -191,29 +191,33 @@ function FilterGroup({ title, icon: Icon, summary, children, research = false }:
   </section>
 }
 
-export function SearchWorkspaceSettings({ matching, onMatching, quick = false, textMode, disableOrder, actions }: {
+export function SearchWorkspaceSettings({ matching, onMatching, quick = false, onTextMode, disableOrder, actions }: {
   matching: SearchMatching
   onMatching: (change: Partial<SearchMatching>) => void
   quick?: boolean
-  textMode: boolean
+  onTextMode: () => void
   disableOrder?: boolean
   actions?: ReactNode
 }) {
   const desktop = useReaderDesktop()
   const cooccurrence = matching.cooccurrence ?? 'verse'
+  function changeTextMatching(change: Partial<SearchMatching>) {
+    onTextMode()
+    onMatching(change)
+  }
   const switches = [
-    { icon: ScanText, label: t('ui.5105840a21'), checked: matching.includePartial, disabled: !textMode,
-      onChange: (includePartial: boolean) => onMatching({ includePartial }) },
-    { icon: Sprout, label: t('search.acceptRoots'), checked: matching.includeRoots, disabled: !textMode,
-      onChange: (includeRoots: boolean) => onMatching({ includeRoots }) },
+    { icon: ScanText, label: t('ui.5105840a21'), checked: matching.includePartial,
+      onChange: (includePartial: boolean) => changeTextMatching({ includePartial }) },
+    { icon: Sprout, label: t('search.acceptRoots'), checked: matching.includeRoots,
+      onChange: (includeRoots: boolean) => changeTextMatching({ includeRoots }) },
     { icon: SpellCheck2, setting: 'spelling' as const, label: t('searchP3.spellingSensitive'), help: t('search.spellingHelp'),
-      checked: !matching.spellingSensitive, disabled: !textMode, onChange: (accept: boolean) => onMatching({ spellingSensitive: !accept }) },
+      checked: !matching.spellingSensitive, onChange: (accept: boolean) => changeTextMatching({ spellingSensitive: !accept }) },
     { icon: ListOrdered, setting: 'order' as const, label: t('searchP3.orderedWords'), checked: matching.orderedWords, disabled: disableOrder,
       onChange: (orderedWords: boolean) => onMatching({ orderedWords }) },
     { icon: Space, label: t('quickSearch.allowWordGaps'), checked: matching.allowWordGaps ?? true, disabled: disableOrder,
       onChange: (allowWordGaps: boolean) => onMatching({ allowWordGaps }) },
     { icon: SpellCheck, label: t('ui.8a8b5ac72e'), help: t('search.typoHelp'), checked: matching.includeNear && !matching.spellingSensitive,
-      disabled: !textMode || matching.spellingSensitive, onChange: (includeNear: boolean) => onMatching({ includeNear }) },
+      disabled: matching.spellingSensitive, onChange: (includeNear: boolean) => changeTextMatching({ includeNear }) },
   ]
   const fields = <>
     <section data-phase3-cooccurrence>

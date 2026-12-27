@@ -413,3 +413,13 @@ test('a tagged waw is an intervening word in both orders and in explicit gaps', 
     expect(local('قال ...{0} كتب', strict)).toHaveLength(0)
   }
 })
+
+test('lexical waw in الوسيلة survives partial matching across an intervening word', () => {
+  for (const orderedWords of [true, false]) for (const includeRoots of [true, false]) {
+    const options = { phase3: { ...phase3, orderedWords }, includeRoots, includePartial: true, allowWordGaps: true }
+    const hit = search('ابتغوا وسیله', options).find(r => r.s === 5 && r.a === 35)
+    expect(hit?.positions).toEqual([6, 8])
+    expect(search('ابتغوا وسیله', { ...options, allowWordGaps: false }).some(r => r.s === 5 && r.a === 35)).toBe(false)
+  }
+  expect(search('بغي وسل', { phase3, includeRoots: true, allowWordGaps: true }).some(r => r.s === 5 && r.a === 35)).toBe(true)
+})

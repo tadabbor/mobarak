@@ -51,6 +51,8 @@ interface Props {
     query: string
     position?: SearchResultPosition
     unified?: {
+      mode: SearchMode
+      onTextMode: () => void
       run: boolean
       controls: boolean
       input: RefObject<HTMLInputElement | null>
@@ -114,7 +116,8 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   }, [copyStatus, phase3])
   const [ownQuery, setQuery] = useState(restored?.query ?? initialSearch?.query ?? '')
   const query = inline?.query ?? ownQuery
-  const [mode, setMode] = useState<SearchMode>(restored?.mode ?? initialSearch?.mode ?? 'text')
+  const [localMode, setMode] = useState<SearchMode>(restored?.mode ?? initialSearch?.mode ?? 'text')
+  const mode = unified?.mode ?? localMode
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [completionOpen, setCompletionOpen] = useState(false)
   const [completionIndex, setCompletionIndex] = useState(-1)
@@ -123,7 +126,10 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const config = { ...workspace, cooccurrence: matching.cooccurrence, orderedWords, spellingSensitive }
   const toggleRoots = () => {
     if (occurrenceFilter) setMatching({ ...matching, includeRoots: !includeRoots })
-    else updateMatching({ includeRoots: !includeRoots })
+    else {
+      if (phase3) unified?.onTextMode()
+      updateMatching({ includeRoots: !includeRoots })
+    }
   }
   const [surahs, setSurahs] = useState<number[]>(() => {
     const initialSurahs = restored?.surahs ?? initialSearch?.surahs ?? []
@@ -568,7 +574,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   </>
   const settings = phase3 && unified?.settingsHost
     ? createPortal(<>{sideFilters && controls}{sideFilters && !unified.run && <div className="empty-search-scope">{workspaceScope}</div>}<SearchWorkspaceSettings
-        matching={matching} onMatching={updateMatching} textMode={mode === 'text' && !occurrenceFilter}
+        matching={matching} onMatching={updateMatching} onTextMode={unified.onTextMode}
         disableOrder={explicitLogic || config.relation !== 'all'} actions={!desktop && unified.searchFooter} />
       {unified.shareHost && createPortal(shareAction, unified.shareHost)}
     </>, unified.settingsHost)

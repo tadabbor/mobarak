@@ -193,7 +193,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
         onClear={() => { selection.reset(); setPendingEnter(''); setQuery('') }}
         onChange={event => { if (!active) onActivate(); selection.reset(); setPendingEnter(''); setQuery(event.target.value) }} aria-label={t('ui.26fa3c1923')}
         placeholder={t('ui.a2897ec32a')} fitPlaceholder autoComplete="off" spellCheck={false} onKeyDown={event => { if (event.key === 'Escape') onClose(); else if (!event.nativeEvent.isComposing) selection.move(event) }}
-        trailingControl={<SearchWorkspaceSettings quick matching={matching} textMode={mode === 'text'}
+        trailingControl={<SearchWorkspaceSettings quick matching={matching} onTextMode={() => setMode('text')}
           onMatching={change => { setPendingEnter(''); updateMatching(change) }} />} />
       {!query && examples && <span className="quick-examples" aria-hidden="true">
         <span>{hint}</span>

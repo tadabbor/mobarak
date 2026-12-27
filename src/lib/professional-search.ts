@@ -164,15 +164,19 @@ export function createProfessionalSearch(corpus: SearchCorpus, index = corpus.in
       const textMode = !options.mode || options.mode === 'text'
       const leadingWaw = textMode && word.startsWith('و')
       const lexical = createProfessionalWordMatcher(word, {
-        ...options, exact, spellingSensitive: phase.spellingSensitive, requireInitial: conjunction || leadingWaw,
+        ...options, exact, spellingSensitive: phase.spellingSensitive, requireInitial: conjunction,
+        // A lexical waw can follow the article (الوسيلة). Never fuzzy-match it to a detached prefix.
+        includeNear: !leadingWaw && options.includeNear,
         ...(conjunction ? { mode: 'text' as const } : {}),
       }, spellings)
+      const wawRoot = leadingWaw && !conjunction && !exact && !explicit && options.includeRoots
+        ? createProfessionalWordMatcher(word, { exact: true, mode: 'root' }, spellings) : null
       const roots = !exact && !explicit && options.includeRoots && word.length > 1 && !word.startsWith('و') && (!options.mode || options.mode === 'text')
         ? new Map(lookup(word).map(hit => [`${hit.s}:${hit.a}`, hit.parts]))
         : null
       const match: WordMatch = token => roots
         ? !!((roots.get(`${token.row[0]}:${token.row[1]}`)?.[token.pos] ?? 0) & token.part)
-        : (!conjunction || token.part === 1 || textMode) && lexical(token.text, token.morphology)
+        : (!conjunction || token.part === 1 || textMode) && (lexical(token.text, token.morphology) || !!wawRoot?.(token.text, token.morphology))
       compiled.set(key, match)
       return match
     }

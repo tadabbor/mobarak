@@ -160,6 +160,8 @@ export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned
   const changeQuery = (next: string) => {
     if (onRecordSearch && !next.trim()) saveDisplayedSearch()
     if (occurrence) clearOccurrence()
+    // Phase 3 has no mode tabs. A fresh query must leave an inherited morphology search.
+    if (SEARCH_AND_GO_PHASE_3) setMode('text')
     setQuery(next)
     setSearchActive(true)
     setPosition(undefined)
@@ -353,7 +355,7 @@ export default function SearchAndGo({ surahListProps, meta, currentSurah, pinned
           <QuranSearch inline={{
             query: SEARCH_AND_GO_PHASE_2 ? query : value,
             position,
-            unified: SEARCH_AND_GO_PHASE_2 ? { run: text, controls: false, input: field, settingsHost, shareHost, searchFooter, selected, onSuggestions: setSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
+            unified: SEARCH_AND_GO_PHASE_2 ? { mode, onTextMode: () => { if (occurrence) changeQuery(query || occurrence.text); else setMode('text') }, run: text, controls: false, input: field, settingsHost, shareHost, searchFooter, selected, onSuggestions: setSuggestions, onDisplayed: onRecordSearch ? stageDisplayedSearch : undefined, onModeChange: mode => { setMode(mode); selection.reset(); setSuggestions([]) } } : undefined,
           }} open={SEARCH_AND_GO_PHASE_2 || text} onOpenChange={onClose}
             initialSearch={start?.state ? { query: start.query, mode: start.state.mode, surahs: start.state.surahs, revision: 0, state: start.state } : null}
             occurrenceFilter={occurrence} onClearOccurrenceFilter={clearOccurrence} onStateChange={onRecordSearch ? syncSearchState : onSearchStateChange}

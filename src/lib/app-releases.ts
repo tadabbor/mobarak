@@ -3,6 +3,14 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.9.1.3',date:'2026-12-27',title:'دقت و سرعت جست‌وجو و بهبود پوستهٔ کاغذی',
+  changeKinds:['fix','improvement','improvement','improvement'],changes:[
+    'با پذیرش هم‌ریشه‌ها، جست‌وجوی «ایمان» واژه‌های ریشهٔ «امن» را پیدا می‌کند. در جست‌وجوی بُن‌واژه هم املای «ایمان» با الف خنجری پیدا می‌شود.',
+    'هنگام تایپ در جست‌وجوی سریع و پیشرفته، پیشنهادهای پیمایش سریع‌تر آماده می‌شوند.',
+    'در نمایشگرهای عریض، دکمهٔ «پیشرفته» کنار کادر جست‌وجوی سریع قرار گرفته است.',
+    'در پوستهٔ کاغذی، رنگ شمارهٔ آیه‌ها و دکمهٔ پخش تلاوت با صفحه هماهنگ شده است.',
+  ],
+},{
   version:'0.9.1.2',date:'2026-12-27',title:'پیشنهادهای جست‌وجو و خوانایی شمارهٔ آیه‌ها',
   changeKinds:['improvement','improvement','fix'],changes:[
     'در جست‌وجوی سریع فقط پیشنهادهایی را می‌بینید که در یک ردیف کنار پیام نبود نتیجه جا می‌شوند.',

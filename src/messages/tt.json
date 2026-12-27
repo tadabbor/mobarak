@@ -896,7 +896,7 @@
   "searchP3.inContext": "Бер өзектә",
   "searchP3.inSurah": "Бер сүрәдә",
   "searchP3.matchWithin": "Барлык сүзләр туры килергә тиешле чик",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Хәреф вариантларын кабул итү",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

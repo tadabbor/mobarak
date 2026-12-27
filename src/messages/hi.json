@@ -896,7 +896,7 @@
   "searchP3.inContext": "एक ही प्रसंग में",
   "searchP3.inSurah": "एक ही सूरह में",
   "searchP3.matchWithin": "सभी शब्द इस इकाई में मिलें",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "अक्षरों के अलग रूप स्वीकारें",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

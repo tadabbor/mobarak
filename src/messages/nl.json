@@ -896,7 +896,7 @@
   "searchP3.inContext": "In dezelfde passage",
   "searchP3.inSurah": "In dezelfde soera",
   "searchP3.matchWithin": "Alle woorden zoeken binnen",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Lettervarianten toestaan",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

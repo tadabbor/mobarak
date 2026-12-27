@@ -896,7 +896,7 @@
   "searchP3.inContext": "Eyni kontekstdə",
   "searchP3.inSurah": "Eyni surədə",
   "searchP3.matchWithin": "Bütün sözlərin uyğunluq vahidi",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Hərf variantlarını qəbul et",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

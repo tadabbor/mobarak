@@ -896,7 +896,7 @@
   "searchP3.inContext": "في سياق واحد",
   "searchP3.inSurah": "في سورة واحدة",
   "searchP3.matchWithin": "مطابقة جميع الكلمات ضمن",
-  "searchP3.orderedWords": "مراعاة ترتيب الكلمات",
+  "searchP3.orderedWords": "قبول ترتيب مختلف للكلمات",
   "searchP3.spellingSensitive": "قبول أشكال الحروف المختلفة",
   "searchP3.forward": "من الأول إلى الأخير",
   "searchP3.reverse": "من الأخير إلى الأول",

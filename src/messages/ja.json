@@ -896,7 +896,7 @@
   "searchP3.inContext": "同じ文脈内",
   "searchP3.inSurah": "同じ章内",
   "searchP3.matchWithin": "すべての語が一致する範囲",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "文字の異体を許可",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

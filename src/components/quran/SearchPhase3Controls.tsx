@@ -2,7 +2,7 @@
 import { useReaderDesktop } from './useReaderDesktop'
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ToggleEvent, type ReactNode } from 'react'
-import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Space, Settings2, SpellCheck2, Sprout, Tags, X } from 'lucide-react'
+import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ArrowLeftRight, ListTodo, Quote, ScanText, Space, Settings2, SpellCheck2, Sprout, Tags, X } from 'lucide-react'
 import type { SearchMatching } from '@/lib/search-matching'
 import SearchFilterRow from './SearchFilterRow'
 import { t } from '@/lib/i18n'
@@ -222,8 +222,8 @@ export function SearchWorkspaceSettings({ matching, onMatching, quick = false, o
       onChange: (includeRoots: boolean) => changeTextMatching({ includeRoots }) },
     { icon: SpellCheck2, setting: 'spelling' as const, label: t('searchP3.spellingSensitive'), help: t('search.spellingHelp'),
       checked: !matching.spellingSensitive, onChange: (accept: boolean) => changeTextMatching({ spellingSensitive: !accept }) },
-    { icon: ListOrdered, setting: 'order' as const, label: t('searchP3.orderedWords'), checked: matching.orderedWords, disabled: disableOrder,
-      onChange: (orderedWords: boolean) => onMatching({ orderedWords }) },
+    { icon: ArrowLeftRight, setting: 'order' as const, label: t('searchP3.orderedWords'), checked: !matching.orderedWords, disabled: disableOrder,
+      onChange: (accept: boolean) => onMatching({ orderedWords: !accept }) },
     { icon: Space, label: t('quickSearch.allowWordGaps'), checked: matching.allowWordGaps ?? true, disabled: disableOrder,
       onChange: (allowWordGaps: boolean) => onMatching({ allowWordGaps }) },
   ]

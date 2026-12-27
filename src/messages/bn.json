@@ -896,7 +896,7 @@
   "searchP3.inContext": "একই প্রসঙ্গে",
   "searchP3.inSurah": "একই সূরায়",
   "searchP3.matchWithin": "সব শব্দ যেখানে মিলতে হবে",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "অক্ষরের ভিন্ন রূপ গ্রহণ করুন",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

@@ -9,7 +9,7 @@ export default function SearchRecoveryChips({ offers, apply }: {
 }) {
   const labels = {
     allowWordGaps: [Space, t('quickSearch.allowWordGaps')],
-    orderedWords: [ArrowLeftRight, t('searchP3.orderedWords') + ' ' + t('auto.off')],
+    orderedWords: [ArrowLeftRight, t('searchP3.orderedWords')],
     includeRoots: [Sprout, t('search.acceptRoots')],
     includePartial: [ScanText, t('ui.5105840a21')],
     spellingSensitive: [SpellCheck2, t('searchP3.spellingSensitive')],

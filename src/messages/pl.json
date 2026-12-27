@@ -896,7 +896,7 @@
   "searchP3.inContext": "W tym samym fragmencie",
   "searchP3.inSurah": "W tej samej surze",
   "searchP3.matchWithin": "Dopasuj wszystkie słowa w obrębie",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Dopuszczaj warianty liter",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

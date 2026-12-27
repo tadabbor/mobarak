@@ -896,7 +896,7 @@
   "searchP3.inContext": "ในบริบทเดียวกัน",
   "searchP3.inSurah": "ในซูเราะฮ์เดียวกัน",
   "searchP3.matchWithin": "ให้ทุกคำตรงกันภายใน",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "ยอมรับรูปแบบตัวอักษรที่ต่างกัน",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

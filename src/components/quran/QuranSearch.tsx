@@ -447,7 +447,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const gap = { icon: Space, label: t('quickSearch.allowWordGaps'), checked: allowWordGaps ?? true,
     disabled: explicitLogic || config.relation !== 'all', onChange: (allowWordGaps: boolean) => updateMatching({ allowWordGaps }) }
   const matchingOptions = [...matchingPreferences, gap,
-    { label: t('searchP3.orderedWords'), checked: orderedWords, disabled: explicitLogic, onChange: (orderedWords: boolean) => updateMatching({ orderedWords, allowWordGaps: allowWordGaps ?? true }) },
+    { label: t('searchP3.orderedWords'), checked: !orderedWords, disabled: explicitLogic, onChange: (accept: boolean) => updateMatching({ orderedWords: !accept, allowWordGaps: allowWordGaps ?? true }) },
     { label: t('searchP3.spellingSensitive'), checked: !spellingSensitive, disabled: mode !== 'text', help: t('search.spellingHelp'), onChange: (accept: boolean) => updateMatching({ spellingSensitive: !accept, allowWordGaps: allowWordGaps ?? true }) },
   ].map(({ label, checked, disabled, onChange, ...extra }) =>
     <label className="choice-row" key={label}><input type="checkbox" checked={checked} disabled={disabled}

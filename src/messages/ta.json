@@ -896,7 +896,7 @@
   "searchP3.inContext": "ஒரே சூழலில்",
   "searchP3.inSurah": "ஒரே அத்தியாயத்தில்",
   "searchP3.matchWithin": "எல்லாச் சொற்களும் பொருந்த வேண்டிய எல்லை",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "எழுத்து வேறுபாடுகளை ஏற்கவும்",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

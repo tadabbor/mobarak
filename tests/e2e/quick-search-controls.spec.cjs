@@ -137,8 +137,8 @@ test('quick search allows intervening words only when the setting is enabled', a
  expect(triggerBounds.y).toBeGreaterThan(fieldBounds.y);
  expect(triggerBounds.y+triggerBounds.height).toBeLessThan(fieldBounds.y+fieldBounds.height);
  const switches=settings.getByRole('switch');
- await expect(switches).toHaveCount(6);
- expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['true','false','true','true','false','false']);
+ await expect(switches).toHaveCount(5);
+ expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['true','false','true','false','false']);
  await trigger.press('Escape');
  await field.fill('دين إلا');
  await expect(page.locator('.quick-search-status')).toContainText('نتیجه‌ای');
@@ -150,12 +150,12 @@ test('quick search allows intervening words only when the setting is enabled', a
  await field.fill('إلا دين');
  await expect(page.locator('.quick-search-status')).toContainText('نتیجه‌ای');
  await trigger.click();
- await settings.getByRole('switch',{name:'رعایت توالی واژه‌ها'}).click();
+ await settings.getByRole('switch',{name:'پذیرش ترتیب متفاوت'}).click();
  await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible();
  await page.reload();
  await page.locator('.reader-quick-search-trigger').click();
  await trigger.click();
- expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','false','true','false']);
+ expect(await switches.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-checked')))).toEqual(['false','false','true','true','true']);
 });
 
 for (const theme of ['paper','night']) test('quick search swaps only the microphone for clear in '+theme, async ({page})=>{

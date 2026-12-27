@@ -896,7 +896,7 @@
   "searchP3.inContext": "같은 문맥에서",
   "searchP3.inSurah": "같은 장에서",
   "searchP3.matchWithin": "모든 단어가 일치할 범위",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "글자 변형 허용",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

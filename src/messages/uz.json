@@ -896,7 +896,7 @@
   "searchP3.inContext": "Bir kontekstda",
   "searchP3.inSurah": "Bir surada",
   "searchP3.matchWithin": "Barcha so‘zlar mos keladigan doira",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Harf variantlarini qabul qilish",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

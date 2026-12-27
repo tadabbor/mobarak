@@ -896,7 +896,7 @@
   "searchP3.inContext": "Ve stejné pasáži",
   "searchP3.inSurah": "Ve stejné súře",
   "searchP3.matchWithin": "Shoda všech slov v rámci",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Povolit varianty písmen",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

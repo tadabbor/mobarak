@@ -59,7 +59,10 @@ test('quick and advanced search agree on the matches for a multiword query', asy
   const settingsTrigger = settings.locator('summary');
   await settingsTrigger.click();
   await settings.getByRole('switch', { name: 'پذیرش واژهٔ میانی' }).click();
-  await settings.getByRole('switch', { name: 'رعایت توالی واژه‌ها' }).click();
+  const differentOrder = settings.getByRole('switch', { name: 'پذیرش ترتیب متفاوت' });
+  await expect(differentOrder).toHaveAttribute('aria-checked', 'false');
+  await differentOrder.click();
+  await expect(differentOrder).toHaveAttribute('aria-checked', 'true');
   await settingsTrigger.press('Escape');
   await quick.getByRole('searchbox').fill('صبر نصر');
   await page.locator('.quick-search-status .analysis-position-button').click({ timeout: 30000 });
@@ -634,13 +637,14 @@ test('explicit roots match and the word order switch persists through search lin
   await expect(firstSetting.locator('h3 svg')).toBeVisible();
   await expect(settings.getByRole('switch').first()).toHaveAccessibleName(labels['ui.5105840a21']);
   const order = settings.getByRole('switch', { name: labels['searchP3.orderedWords'] });
-  await order.click();
   await expect(order).toHaveAttribute('aria-checked', 'true');
+  await order.click();
+  await expect(order).toHaveAttribute('aria-checked', 'false');
   await expect.poll(() => new URL(page.url()).searchParams.get('wo')).toBe('1');
   await expect(result).toHaveCount(0);
   await page.reload();
   if(page.viewportSize().width<1024) await settings.locator('summary').click();
-  await expect(order).toHaveAttribute('aria-checked', 'true');
+  await expect(order).toHaveAttribute('aria-checked', 'false');
   await field.fill('برز جحم');
   await expect(result).toBeVisible({ timeout: 20_000 });
 });
@@ -823,7 +827,7 @@ test('shared matching settings, root chip and summary translation follow the sam
   await menu.locator('summary').click();
   await expect(menu.locator('[data-phase3-unit]')).toHaveCount(3);
   await expect(menu.getByRole('switch').nth(1)).toHaveAccessibleName(labels['search.acceptRoots']);
-  await expect(menu.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'true');
+  await expect(menu.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'false');
   await expect(menu.getByRole('switch', {name:labels['quickSearch.allowWordGaps']})).toHaveAttribute('aria-checked','false');
   await roots(menu).click();
   await menu.locator('summary').click();
@@ -867,7 +871,7 @@ test('fresh multiword searches find spending and provision when roots are enable
   if (page.viewportSize().width < 1024) await settings.locator('summary').click();
   const gaps = settings.getByRole('switch', { name: labels['quickSearch.allowWordGaps'] });
   await expect(gaps).toHaveAttribute('aria-checked', 'true');
-  await expect(settings.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'false');
+  await expect(settings.locator('[data-phase3-word-order]')).toHaveAttribute('aria-checked', 'true');
   const match = surface.locator('[data-search-address="2:3"] [data-search-match]');
   await expect.poll(async () => (await match.allTextContents()).join(' ').replace(/[\p{M}ـ]/gu, ''), {timeout: 20000})
     .toBe('رزقنهم ينفقون');

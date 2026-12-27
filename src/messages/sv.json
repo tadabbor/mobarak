@@ -896,7 +896,7 @@
   "searchP3.inContext": "I samma avsnitt",
   "searchP3.inSurah": "I samma sura",
   "searchP3.matchWithin": "Matcha alla ord inom",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Tillåt bokstavsvarianter",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

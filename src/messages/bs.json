@@ -896,7 +896,7 @@
   "searchP3.inContext": "U istom odlomku",
   "searchP3.inSurah": "U istoj suri",
   "searchP3.matchWithin": "Podudaranje svih riječi unutar",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Prihvati različite oblike slova",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

@@ -896,7 +896,7 @@
   "searchP3.inContext": "В един откъс",
   "searchP3.inSurah": "В една сура",
   "searchP3.matchWithin": "Съвпадение на всички думи в",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Допускай варианти на буквите",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

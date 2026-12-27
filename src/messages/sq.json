@@ -896,7 +896,7 @@
   "searchP3.inContext": "Në të njëjtin kontekst",
   "searchP3.inSurah": "Në të njëjtën sure",
   "searchP3.matchWithin": "Gjej të gjitha fjalët brenda",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Prano variante të shkronjave",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

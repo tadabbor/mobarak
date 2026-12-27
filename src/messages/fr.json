@@ -896,7 +896,7 @@
   "searchP3.inContext": "Dans un même passage",
   "searchP3.inSurah": "Dans une même sourate",
   "searchP3.matchWithin": "Trouver tous les mots dans",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "Accepter les variantes de lettres",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

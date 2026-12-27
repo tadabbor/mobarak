@@ -896,7 +896,7 @@
   "searchP3.inContext": "ഒരേ സന്ദർഭത്തിൽ",
   "searchP3.inSurah": "ഒരേ സൂറത്തിൽ",
   "searchP3.matchWithin": "എല്ലാ വാക്കുകളും പൊരുത്തപ്പെടേണ്ട പരിധി",
-  "searchP3.orderedWords": "Respect word order",
+  "searchP3.orderedWords": "Allow different word orders",
   "searchP3.spellingSensitive": "അക്ഷരഭേദങ്ങൾ അനുവദിക്കുക",
   "searchP3.forward": "First to last",
   "searchP3.highToLow": "High to low",

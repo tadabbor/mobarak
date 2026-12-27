@@ -316,7 +316,18 @@
 .study-transfer .primary,.study-receipt {background:var(--ink);color:var(--paper)}
 .study-transfer .transfer-action:hover,.study-transfer .transfer-recover:hover {box-shadow:inset 0 0 0 2px var(--gold-deep)}
 .study-transfer button:disabled {opacity:.55;cursor:default}
-.study-transfer [role=alert],.study-transfer [role=status],.transfer-warning {border-inline-start:3px solid var(--gold-deep);padding-inline-start:10px}
+.study-transfer .transfer-success {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 12px;
+  border-radius:10px;
+  background:color-mix(in srgb,var(--sage) 14%,var(--paper));
+  color:var(--ink);
+  font-size:13px;
+}
+.transfer-success svg {flex:none;color:var(--sage)}
+.study-transfer [role=alert],.transfer-warning {border-inline-start:3px solid var(--gold-deep);padding-inline-start:10px}
 .study-receipt {position:fixed;bottom:96px;inset-inline:0;margin-inline:auto;max-width:90vw;width:fit-content;padding:8px 18px;z-index:16;border-radius:20px;pointer-events:none}
 @media (max-width:540px){
   .study-navigation .study-header {gap:3px}
@@ -508,13 +519,12 @@
 }
 .study-paper [data-tint] strong .quran-word,
 .study-paper strong [data-tint] .quran-word { color: var(--ink); }
-.study-file-summary,.study-file-actions,.file-privacy,.study-guide-step,.study-tree-row {display:flex;gap:8px;align-items:center}
+.study-file-summary,.study-file-actions,.study-guide-step,.study-tree-row {display:flex;gap:8px;align-items:center}
 .study-file-summary {justify-content:space-between}
 .study-file-summary strong {font-size:16px}
 .study-file-actions button {display:grid;justify-items:center;align-content:center;gap:6px;flex:1;min-height:82px;padding:6px 2px;background:var(--paper-2);border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}
 .study-file-actions button:hover,.study-browse-list button:hover {background:var(--word-hover)}
 .study-file-actions svg {width:22px;height:22px}
-.file-privacy {color:var(--ink-soft);font-size:12px}
 .study-browse-list {max-height:58dvh;overflow:auto;overscroll-behavior:contain}
 .study-book {border-radius:11px;padding:2px 6px;border-inline-start:3px solid transparent}
 .study-book + .study-book {margin-top:5px}

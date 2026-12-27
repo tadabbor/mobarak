@@ -294,7 +294,7 @@ test("heading commands convert the entire personal line and the index keeps file
   await expect(transfer).toHaveText("");
   await expect(transfer).toHaveCSS("border-top-width","0px");
   await transfer.click();
-  await expect(page.getByRole("button",{name:"انتخاب فایل دفتر"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"درون‌ریزی پشتیبان"})).toBeVisible();
 });
 
 test.describe("touch editing",()=>{
@@ -776,4 +776,31 @@ test("add matches in order and apply one list transaction to selected matches",a
   await expect(add).toHaveAttribute("data-selected","2");
   await page.keyboard.press("Escape");
   await expect(page.locator(".study-repeat,.study-bands i")).toHaveCount(0);
+});
+
+test("notebook transfers use opposite actions and print only the report", async ({page}) => {
+  await page.goto("/study?s=1");
+  await page.locator(".study-index-trigger").click();
+  await page.locator(".study-index").getByTitle("ورود و خروج فایل دفتر").click();
+  const dialog = page.getByRole("dialog", {name:"ورود و خروج فایل دفتر"});
+  await expect(dialog.getByRole("button",{name:"برون‌بری پشتیبان"}).locator(".lucide-download")).toBeVisible();
+  await expect(dialog.getByRole("button",{name:"درون‌ریزی پشتیبان"}).locator(".lucide-upload")).toBeVisible();
+  await expect(dialog).not.toContainText("بدون رمز");
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button",{name:"Word"}).click();
+  expect((await download).suggestedFilename()).toMatch(/\.docx$/);
+  await expect(dialog.getByRole("status")).toContainText("Word");
+
+  const popup = page.waitForEvent("popup");
+  await dialog.getByRole("button",{name:"چاپ / PDF"}).click();
+  const report = await popup;
+  await report.emulateMedia({media:"print"});
+  await expect(report.locator("article")).toHaveCSS("direction","rtl");
+  await expect(report.locator("article")).toHaveCSS("text-align","right");
+  await expect(report.locator("h1")).toContainText("فاتحه");
+  await expect(report.locator(".font-quran").first()).toBeVisible();
+  await expect(report.locator("header")).toBeHidden();
+  await expect(report.getByRole("dialog",{includeHidden:true})).toHaveCount(0);
+  await report.close();
+  await expect(dialog).toBeVisible();
 });

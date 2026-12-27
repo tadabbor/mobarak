@@ -35,7 +35,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{__html:studyReturnScript}}/>
         <style>{'html[data-study-return] .startup-splash {display:none}'}</style>
-        <style>{readerFonts.map(({ family, weight, url }) =>
+        <style id="reader-fonts">{readerFonts.map(({ family, weight, url }) =>
           `@font-face{font-family:${family};font-weight:${weight};src:url("${url}") format("woff2");font-display:swap}`,
         ).join('')}</style>
         {readerFonts.filter(font => font.weight === 400).map(font =>

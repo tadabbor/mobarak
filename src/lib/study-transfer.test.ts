@@ -6,7 +6,7 @@ import {
 import source from "../../public/data/surah/112.json";
 import type { SurahData } from "./quran";
 
-const surah = source as SurahData;
+const surah: SurahData = { ...source, ri: source.ri as unknown as SurahData["ri"] };
 const words = surah.v.reduce((total, verse) => total + verse.w.length + 1, 0);
 const text = (value:string) => ({type:"text", text:value});
 const sample:JSONContent = {

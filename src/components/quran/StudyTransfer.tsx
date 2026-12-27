@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import StudyFileIcon from "./StudyFileIcon";
-import { Download, FileUp, History, Share2, X, FileText, Printer, LockOpen } from "lucide-react";
+import { Download, Upload, History, Share2, X, FileText, Printer, CircleCheck } from "lucide-react";
 import {
   Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogClose,
 } from "@/components/ui/dialog";
@@ -144,12 +144,13 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
     }
   }
 
-  function report(print:boolean){
+  async function report(print:boolean){
+    setError("");
+    setNotice("");
     try {
       const lines=studyOutput(editor,data);
       if(print){
-        setNotice(st("pdfHint"));
-        printReport(lines);
+        await printReport(lines, st("printPdf"), st("pdfHint"));
       }else{
         const blob=wordReport(lines);
         download(new File([blob],"mobarak-"+data.n+"-"+data.fa+".docx",{type:blob.type}));
@@ -213,17 +214,16 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
                 if(file)void inspect(file);
               }}/>
             <div className="study-file-actions">
-              {outgoing && <button onClick={()=>send(outgoing.file,false)} aria-label={st("exportStudy")}>
-                <Download/>{st("backupShort")}</button>}
-              <button disabled={busy || unsafe} onClick={()=>input.current?.click()} aria-label={st("pickStudy")}>
-                <FileUp/>{st(busy?"checkingStudy":"openFile")}</button>
+              {outgoing && <button onClick={()=>send(outgoing.file,false)}>
+                <Download/>{st("exportStudy")}</button>}
+              <button disabled={busy || unsafe} onClick={()=>input.current?.click()}>
+                <Upload/>{st(busy?"checkingStudy":"pickStudy")}</button>
               {outgoing?.share && <button onClick={()=>send(outgoing.file,true)}><Share2/>{st("shareStudy")}</button>}
             </div>
             <div className="transfer-row">
-              <button className="transfer-action" onClick={()=>report(false)}><FileText size={17}/>Word</button>
+              <button className="transfer-action" onClick={()=>report(false)}><FileText size={17}/>{st("wordFile")}</button>
               <button className="transfer-action" title={st("pdfHint")} onClick={()=>report(true)}><Printer size={17}/>{st("printPdf")}</button>
             </div>
-            <small className="file-privacy"><LockOpen size={14}/>{st("studyPrivacy")}</small>
             {data.n===20 && <small>{st("studyTahaHint")}</small>}
             {backup!==null && <button className="transfer-recover" disabled={busy || unsafe} onClick={()=>inspect(backup)}>
               <History size={16}/>{st("previousStudy",{name:data.fa})}
@@ -231,7 +231,7 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
           </>}
         {unsafe && <p role="alert">{st("unsafeStudy")}</p>}
         {error && <p role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
+        {notice && <p className="transfer-success" role="status"><CircleCheck size={18}/>{notice}</p>}
       </DialogContent>
     </Dialog>
   );

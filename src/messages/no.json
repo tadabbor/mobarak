@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Alle",
   "searchP3.relationShort.any": "Minst ett",
   "searchP3.relationShort.phrase": "Frase",
+  "searchP3.inContext": "I samme avsnitt",
+  "searchP3.inSurah": "I samme sure",
   "searchP3.matchWithin": "Finn alle ordene innenfor",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Tillat bokstavvarianter",

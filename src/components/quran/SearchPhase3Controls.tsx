@@ -2,7 +2,7 @@
 import { useReaderDesktop } from './useReaderDesktop'
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ToggleEvent, type ReactNode } from 'react'
-import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Space, Settings2, SpellCheck2, Sprout, Tags } from 'lucide-react'
+import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Space, Settings2, SpellCheck2, Sprout, Tags, X } from 'lucide-react'
 import type { SearchMatching } from '@/lib/search-matching'
 import SearchFilterRow from './SearchFilterRow'
 import { t } from '@/lib/i18n'
@@ -191,6 +191,16 @@ function FilterGroup({ title, icon: Icon, summary, children, research = false }:
   </section>
 }
 
+export function MatchUnitChip({unit, reset}: {unit: SearchMatching['cooccurrence']; reset: () => void}) {
+  if (!unit || unit === 'verse') return null
+  const label = t(unit === 'context' ? 'searchP3.inContext' : 'searchP3.inSurah')
+  const action = t('ui.96ba59563f', {p0: label}) + ' · ' + t('ui.b1b168c791')
+  return <button type="button" className="chip match-unit-chip" data-match-unit={unit}
+    aria-label={action} title={action} onClick={reset}>
+    <Layers3 size={14} aria-hidden="true" />{label}<X size={14} aria-hidden="true" />
+  </button>
+}
+
 export function SearchWorkspaceSettings({ matching, onMatching, quick = false, onTextMode, disableOrder, actions }: {
   matching: SearchMatching
   onMatching: (change: Partial<SearchMatching>) => void
@@ -239,7 +249,8 @@ export function SearchWorkspaceSettings({ matching, onMatching, quick = false, o
   </div>
 }
 
-export default function SearchPhase3Controls({ config, query, explicitLogic, results, identity, includeRoots, onConfig, onRoots }: {
+export default function SearchPhase3Controls({ config, query, explicitLogic, results, identity, includeRoots, onConfig, onRoots, resetUnit }: {
+  resetUnit: () => void
   query: string
   explicitLogic?: boolean
   results: QuranSearchResult[]
@@ -363,6 +374,7 @@ export default function SearchPhase3Controls({ config, query, explicitLogic, res
           {relationOptions}
         </div>
       </details>}
+      <MatchUnitChip unit={config.cooccurrence} reset={resetUnit} />
       <button className="chip" type="button" data-phase3-more aria-expanded={moreOpen} aria-controls={moreId}
         data-changed={activeFilters > 0} onClick={event => {
           const openPopup = event.currentTarget.closest('.phase3-options')?.querySelector('details[open]')

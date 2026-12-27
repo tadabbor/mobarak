@@ -895,6 +895,8 @@
   "searchP3.relationShort.all": "همه",
   "searchP3.relationShort.any": "هرکدام",
   "searchP3.relationShort.phrase": "عبارت",
+  "searchP3.inContext": "در یک سیاق",
+  "searchP3.inSurah": "در یک سوره",
   "searchP3.matchWithin": "همهٔ واژه‌ها در یک واحد",
   "searchP3.orderedWords": "رعایت توالی واژه‌ها",
   "searchP3.spellingSensitive": "پذیرش حروف مشابه",

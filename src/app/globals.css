@@ -3085,3 +3085,44 @@ html[data-app-update] .search-and-go:not([data-search-dock]) {
 .search-recoveries bdi { overflow-wrap: anywhere; }
 .search-recoveries small { border-inline-start: 1px solid var(--line); padding-inline-start: 8px; color: var(--ink-soft); }
 .search-recoveries button:hover, .search-recoveries button:focus-visible { border-color: currentColor; }
+
+.search-verse-gap {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding-inline:16px;
+  color:var(--ink-soft);
+  line-height:1;
+}
+.search-verse-gap::before, .search-verse-gap::after {
+  content:"";
+  flex:1;
+  border-top:1px solid var(--line);
+}
+.search-excerpt-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  width:100%;
+  min-height:40px;
+  border-top:1px solid var(--line);
+  font-size:13px;
+  color:var(--ink);
+  background:color-mix(in srgb, var(--word-selected) 16%, transparent);
+}
+
+.quick-search-actions:has(.match-unit-chip) { flex-wrap:wrap; }
+button.chip.match-unit-chip {
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  gap:5px;
+  min-height:32px;
+  padding-inline:9px;
+  background:color-mix(in srgb, var(--word-selected) 32%, var(--paper));
+  border:1px solid var(--sage);
+  color:var(--ink);
+  font-size:12px;
+  line-height:1.5;
+}

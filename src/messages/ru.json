@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Все",
   "searchP3.relationShort.any": "Любое",
   "searchP3.relationShort.phrase": "Фраза",
+  "searchP3.inContext": "В одном отрывке",
+  "searchP3.inSurah": "В одной суре",
   "searchP3.matchWithin": "Совпадение всех слов в пределах",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Учитывать варианты букв",

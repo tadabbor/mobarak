@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Të gjitha",
   "searchP3.relationShort.any": "Çfarëdo",
   "searchP3.relationShort.phrase": "Frazë",
+  "searchP3.inContext": "Në të njëjtin kontekst",
+  "searchP3.inSurah": "Në të njëjtën sure",
   "searchP3.matchWithin": "Gjej të gjitha fjalët brenda",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Prano variante të shkronjave",

@@ -42,3 +42,21 @@ test('whole Quran preserves order and adjacency and leads local alternatives', a
   expect(wholeQuranRecovery('نصر صبر', {...options,surahs:[]}, search)).toBeUndefined()
   expect(options.surahs).toEqual([1])
 })
+
+test('multiword recovery checks context first and only then surah', async () => {
+  const local = createSearchSession({verses:[[1,1,['الحمد']], [1,7,['الضالين']], [2,31,['آدم']], [2,185,['رمضان']]], morphology:{}})
+  const settings = {...options,allowWordGaps:true}
+  const suggest = (query:string,s:number,cooccurrence:'verse'|'context'|'surah'='verse') =>
+    searchRecoveries(query,{...settings,surahs:[s],phase3:{...settings.phase3,cooccurrence}},local,()=>[],()=>true)
+  expect(await suggest('الحمد الضالين',1)).toEqual([{change:{cooccurrence:'context'},count:1}])
+  expect(await suggest('آدم رمضان',2)).toEqual([{change:{cooccurrence:'surah'},count:1}])
+  expect(await suggest('آدم رمضان',2,'context')).toEqual([{change:{cooccurrence:'surah'},count:1}])
+  expect(await suggest('يوسف موسى',2,'surah')).toEqual([])
+})
+
+test('one word never triggers a broader unit probe', async () => {
+  const units: unknown[] = []
+  await searchRecoveries('يوسف  ',options,(_,settings)=>{units.push(settings?.phase3?.cooccurrence); return []},()=>[],()=>true)
+  expect(units.length).toBeGreaterThan(0)
+  expect(units.every(unit => !unit)).toBe(true)
+})

@@ -25,7 +25,7 @@ import { AdvancedSearchIcon, QuickSearchIcon } from './ReaderSearchIcon'
 import type { VerseAddress } from '@/lib/verse-link'
 import { firstQuickResult } from '@/lib/search-matching'
 import { useSearchMatching } from './useSearchMatching'
-import { SearchWorkspaceSettings } from './SearchPhase3Controls'
+import { MatchUnitChip, SearchWorkspaceSettings } from './SearchPhase3Controls'
 import { watchSearchPopupOutside } from './search-popup'
 
 export default function QuickSurahSearch({ origin, optionsBar, active, onActivate, surah: currentSurah, scope, onScopeChange, meta, onNavigate, onClose, onPick, onAdvanced, onHighlights, resultsBar }: {
@@ -202,6 +202,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
       <div className="quick-search-scope quick-search-segment" role="group" aria-label={t('occurrence.searchIn')}>
         {(['surah','quran'] as const).map(value => <button type="button" key={value} aria-pressed={scope === value} onClick={() => { setPendingEnter(''); if (value === 'surah' && scope !== value) setSurah(currentSurah); onScopeChange(value) }}><span>{t(value === 'surah' ? 'occurrence.thisSurah' : 'occurrence.wholeQuran')}</span></button>)}
       </div>
+      <MatchUnitChip unit={matching.cooccurrence} reset={() => { setPendingEnter(''); updateMatching({cooccurrence:'verse'}) }} />
     </div>}
   </>
   return <div ref={surface} data-has-query={!!query || undefined} className="quick-surah-search reader-search-width" aria-label={t("ui.a1edc5936b")}>

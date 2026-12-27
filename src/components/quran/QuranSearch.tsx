@@ -1,7 +1,7 @@
 'use client'
 import { canShareOnMobile } from '@/lib/mobile-share'
 import { useReaderDesktop } from './useReaderDesktop'
-import QuranHighlight from './QuranHighlight'
+import SearchResultCard from './SearchResultCard'
 import {DictationInput} from './DictationInput'
 import {translationDirection,translationLanguage} from '@/lib/translations'
 import {t,uiDirection} from '@/lib/i18n'
@@ -15,7 +15,7 @@ import { loadTrans, toFa, morphologyLabel } from '@/lib/quran'
 import { type AnalysisSelection } from '@/lib/analysis'
 import { countQuranSearchResults, normalizeQuranSearch, type QuranSearchHighlight, type QuranSearchResult } from '@/lib/quran-search'
 import QuranText from './QuranText'
-import { splitWord } from '@/lib/word-parts'
+import { groupSearchResults } from '@/lib/search-excerpts'
 import type { SearchMode } from '@/lib/quran-search-session'
 import { createQuranSearchWorker } from '@/lib/quran-search-client'
 import { defaultPhase3SearchOptions } from '@/lib/search-query'
@@ -32,7 +32,7 @@ import SearchRecoveryChips from './SearchRecoveryChips'
 import type { SearchRecovery } from '@/lib/search-recovery'
 import { useSearchMatching } from './useSearchMatching'
 import { writeStored } from '@/lib/reader-storage'
-import SearchPhase3Controls, { SearchWorkspaceSettings, SearchWorkspaceSort } from './SearchPhase3Controls'
+import SearchPhase3Controls, { MatchUnitChip, SearchWorkspaceSettings, SearchWorkspaceSort } from './SearchPhase3Controls'
 import SearchWorkspaceScope from './SearchWorkspaceScope'
 import { readSearchScope, scopeSurahs, searchScopeStorage, type SearchScopeSelection } from '@/lib/search-scope'
 import { useDismissiblePanel } from './useDismissiblePanel'
@@ -72,27 +72,6 @@ interface Props {
 }
 const emptyResults: QuranSearchResult[] = []
 
-function snippet(result: QuranSearchResult, full = false) {
-  const first = (result.positions[0] ?? 1) - 1
-  let last = first
-  while (result.positions.includes(last + 2)) last++
-  const from = full ? 0 : Math.max(0, first - 6)
-  const to = full ? result.words.length : Math.min(result.words.length, Math.max(from + 30, last + 7))
-  const tokens: { text: string; selected: boolean }[] = []
-  for (let i = from; i < to; i++) {
-    const { prefix, stem } = splitWord({ t: result.words[i], wa: result.waw.includes(i + 1) })
-    const mask = result.parts[i + 1] ?? 0
-    if (prefix) tokens.push({ text: prefix, selected: !!(mask & 1) })
-    tokens.push({ text: stem, selected: !!(mask & 2) })
-  }
-  const runs: { selected: boolean; words: string[] }[] = []
-  for (const token of tokens) {
-    const previous = runs.at(-1)
-    if (previous?.selected === token.selected) previous.words.push(token.text)
-    else runs.push({ selected: token.selected, words: [token.text] })
-  }
-  return <>{from > 0 && '… '}{runs.map((run, i) => <span key={i}>{run.selected ? <QuranHighlight text={run.words.join(' ')} /> : <QuranText text={run.words.join(' ')} />}{i < runs.length - 1 ? ' ' : null}</span>)}{to < result.words.length && ' …'}</>
-}
 const labels = { exact: t("ui.e3aee9c005"), partial: t("ui.b3541360ab"), near: t("ui.8a95e90fb6"), root: t("ui.702b74fe3e") }
 
 export default function QuranSearch({ open, onOpenChange, meta, currentSurah, onPick, occurrenceFilter, onClearOccurrenceFilter, translator, initialSearch, onStateChange, onNavigate, inline }: Props) {
@@ -178,6 +157,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const facets = { lemmas, forms }
   const formLabels = useMemo(() => searchFormLabels(rawResults), [rawResults])
   const results = useMemo(() => phase3 ? rawResults : filterSearchFacets(rawResults, { lemmas, forms }), [phase3, rawResults, lemmas, forms])
+  const cards = useMemo(() => groupSearchResults(results), [results])
   const counts = useMemo(() => countQuranSearchResults(results), [results])
   const groupCounts = useMemo(() => {
     const counts = { exact: 0, partial: 0, near: 0, root: 0 }
@@ -364,7 +344,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
     if (!settingsOpen && list.current && scroll.current) list.current.scrollTop = scroll.current
   }, [settingsOpen])
 
-  const visibleSurahs = showTranslation && open ? [...new Set(results.slice(0, visible).map(r => r.s))].join(',') : ''
+  const visibleSurahs = showTranslation && open ? [...new Set(cards.slice(0, visible).map(rows => rows[0].s))].join(',') : ''
   useEffect(() => {
     if (!visibleSurahs) return
     let live = true
@@ -474,8 +454,9 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       onChange={event => onChange(event.target.checked)} /><span>{label}{'help' in extra && <small className="search-setting-help">{extra.help}</small>}</span></label>)
   const workspaceScope = <SearchWorkspaceScope meta={meta} currentSurah={currentSurah} selection={{ variant: scopeVariant, surahs }}
             onScope={changeWorkspaceScope} counts={scopeCounts} countsError={!!activeScopeAnswer?.error} onCountsActive={setCountsActive} />
+  const resetUnit = () => updateMatching({cooccurrence: 'verse'})
   const controls = phase3 && (desktop || valid) && <SearchPhase3Controls
-        query={query} explicitLogic={explicitLogic} identity={JSON.stringify([query, surahs, mode, config.relation, config.cooccurrence, config.spellingSensitive, config.orderedWords, allowWordGaps, includeRoots, includePartial, includeNear])}
+        resetUnit={resetUnit} query={query} explicitLogic={explicitLogic} identity={JSON.stringify([query, surahs, mode, config.relation, config.cooccurrence, config.spellingSensitive, config.orderedWords, allowWordGaps, includeRoots, includePartial, includeNear])}
         config={config}
         results={answerKey === engineKey && !busy ? rawResults : emptyResults} includeRoots={includeRoots} onRoots={toggleRoots} onConfig={setConfig}
       />
@@ -548,6 +529,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         {!phase3 && translationShortcut}
         {!phase3 && !busy && !error && valid && results.length > 0 && <span className="search-results-position" data-current-result={Math.min(currentResult, results.length)} data-total-results={results.length} aria-live="off">{t('search.resultPosition', { current: Math.min(currentResult, results.length), total: results.length })}</span>}
         {phase3 && <div className="phase3-result-controls">
+          {desktop && <MatchUnitChip unit={matching.cooccurrence} reset={resetUnit} />}
           {translationShortcut}
           {workspaceScope}
           <SearchWorkspaceSort config={config} onConfig={setConfig} />
@@ -566,20 +548,17 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
             else updateMatching(change)
           }} />}
         </div>}
-        {!busy && !error && valid && results.slice(0, visible).map((result, index) => <div key={`${result.s}:${result.a}`}>
-          {!phase3 && !occurrenceFilter && (index === 0 || results[index - 1].kind !== result.kind) && <h2 className="search-result-group">{t(labels[result.kind])}{' · '}{t('search.totalResults', { total: groupCounts[result.kind] })}</h2>}
-          <article className="search-result-card" data-search-result-index={index + 1} data-search-address={`${result.s}:${result.a}`}><button type="button" className="search-result-open" aria-current={unified?.selected?.s === result.s && unified?.selected?.a === result.a || undefined} aria-label={t("ui.a55b5ca0c4",{p0:(meta.surahs[result.s - 1]?.fa),p1:(toFa(result.a))})} onClick={() => {
-            const { s, a, positions, parts } = result
-            onPick(s, a, positions[0] ?? 1, linkState, capturePosition(), { s, a, positions, parts })
-          }}>
-            <span className="search-result-meta"><b>{meta.surahs[result.s - 1]?.fa}{' '}{t("ui.f922b82cb1")}{' '}{toFa(result.a)}</b><span className="search-result-position">{t('search.resultPosition', { current: index + 1, total: results.length })}</span>{result.cooccurrenceGroup?.unit === 'context' && <span>{t('ui.16836d5471')}{' '}{toFa(result.cooccurrenceGroup.from)}–{toFa(result.cooccurrenceGroup.to)}</span>}
-            {result.cooccurrenceGroup?.unit === 'surah' && <span>{t('occurrence.thisSurah')}</span>}
-            <span>{t("ui.1abf27acd0")}</span></span><span className="search-result-text font-quran" lang="ar">{snippet(result, true)}</span>
-          </button>
-          {showTranslation && <div className="search-result-translation" dir={translationDirection(translator)} lang={translationLanguage(translator)}>{translations[result.s]?.[String(result.a)]?.[translator] ?? (translationErrors.includes(result.s) ? <button type="button" onClick={() => setTranslationRetry(n => n + 1)}>{t("ui.76f0fc62b1")}</button> : <span role="status">{t("ui.ad34b65e87")}</span>)}</div>}
-          </article>
-        </div>)}
-        {!busy && valid && visible < results.length && <button type="button" className="search-more" onClick={() => setVisible(count => count + 20)}>{t("ui.0c70162476")}{' '}{toFa(visible)}{' '}{t("ui.77e7a9224b")}{' '}{toFa(results.length)}</button>}
+        {!busy && !error && valid && cards.slice(0, visible).map((rows, index) => {
+          const first = rows[0]
+          return <div key={first.s + ':' + first.a}>
+            {!phase3 && !occurrenceFilter && (index === 0 || cards[index - 1][0].kind !== first.kind) && <h2 className="search-result-group">{t(labels[first.kind])}{' · '}{t('search.totalResults', { total: groupCounts[first.kind] })}</h2>}
+            <SearchResultCard rows={rows} name={meta.surahs[first.s - 1]?.fa} current={index+1} total={cards.length}
+              selected={unified?.selected} onOpen={({s,a,positions,parts}, position) =>
+                onPick(s,a,position,linkState,capturePosition(),{s,a,positions,parts})}
+              translation={result => showTranslation && <div className="search-result-translation" dir={translationDirection(translator)} lang={translationLanguage(translator)}>{translations[result.s]?.[String(result.a)]?.[translator] ?? (translationErrors.includes(result.s) ? <button type="button" onClick={() => setTranslationRetry(n => n + 1)}>{t("ui.76f0fc62b1")}</button> : <span role="status">{t("ui.ad34b65e87")}</span>)}</div>} />
+          </div>
+        })}
+        {!busy && valid && visible < cards.length && <button type="button" className="search-more" onClick={() => setVisible(count => count + 20)}>{t("ui.0c70162476")}{' '}{toFa(visible)}{' '}{t("ui.77e7a9224b")}{' '}{toFa(cards.length)}</button>}
       </div>
       </>}
   </>

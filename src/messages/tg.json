@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Ҳама",
   "searchP3.relationShort.any": "Ҳар кадом",
   "searchP3.relationShort.phrase": "Ибора",
+  "searchP3.inContext": "Дар як матн",
+  "searchP3.inSurah": "Дар як сура",
   "searchP3.matchWithin": "Мувофиқати ҳамаи калимаҳо дар доираи",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Қабули шаклҳои гуногуни ҳарфҳо",

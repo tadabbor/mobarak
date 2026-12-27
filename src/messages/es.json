@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Todas",
   "searchP3.relationShort.any": "Cualquiera",
   "searchP3.relationShort.phrase": "Frase",
+  "searchP3.inContext": "En un mismo pasaje",
+  "searchP3.inSurah": "En una misma sura",
   "searchP3.matchWithin": "Buscar todas las palabras dentro de",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Admitir variantes de letras",

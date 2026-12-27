@@ -892,6 +892,8 @@
   "searchP3.relationShort.all": "All",
   "searchP3.relationShort.any": "Any",
   "searchP3.relationShort.phrase": "Phrase",
+  "searchP3.inContext": "In one passage",
+  "searchP3.inSurah": "In one surah",
   "searchP3.matchWithin": "Match all words within",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Accept letter variants",

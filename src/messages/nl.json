@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Alle",
   "searchP3.relationShort.any": "Een van de",
   "searchP3.relationShort.phrase": "Woordgroep",
+  "searchP3.inContext": "In dezelfde passage",
+  "searchP3.inSurah": "In dezelfde soera",
   "searchP3.matchWithin": "Alle woorden zoeken binnen",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Lettervarianten toestaan",

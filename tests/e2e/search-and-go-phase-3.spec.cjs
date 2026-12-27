@@ -1082,3 +1082,59 @@ test('quick whole Quran recovery moves from one surah to all', async ({page}) =>
   await expect(field).toHaveValue('تواصوا');
   await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible({timeout:20000});
 });
+
+test('context excerpts join separated verse hits and open the tapped verse', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('صبر نصر') + '&co=context&scope=all&rel=all&wg=1');
+  const card = page.locator('.search-result-card').filter({has:page.locator('[data-search-address="3:13"]')});
+  await expect(card).toBeVisible({timeout:30000});
+  await expect(card.locator('[data-search-address]')).toHaveCount(2);
+  await expect(card.locator('.search-verse-gap')).toHaveText('…');
+  await expect(card.locator('[data-search-match]')).toHaveCount(2);
+  await card.locator('[data-search-address="3:17"] .search-result-open').click();
+  await expect.poll(() => page.url()).toContain('/s/3/a/17');
+});
+
+test('surah excerpts retain both terms and expand to every matching verse', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('صبر نصر') + '&co=surah&s=3&scope=single&rel=all&wg=1');
+  const card = page.locator('.search-result-card');
+  await expect(card).toHaveCount(1,{timeout:30000});
+  const words = (await card.locator('[data-search-match]').allTextContents()).join(' ').replace(/[\p{M}ـ]/gu,'');
+  expect(words).toMatch(/صا?بر/);
+  expect(words).toContain('نصر');
+  const preview = await card.locator('[data-search-address]').count();
+  const toggle = card.locator('.search-excerpt-toggle');
+  await toggle.click();
+  expect(await card.locator('[data-search-address]').count()).toBeGreaterThan(preview);
+  await toggle.click();
+  await expect(card.locator('[data-search-address]')).toHaveCount(preview);
+});
+
+test('match unit chip returns to verse without changing the selected surahs', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('صبر نصر') + '&co=context&s=2,3,6&scope=selected&rel=all&wg=1');
+  const panel = page.locator('[data-search-workspace]');
+  const chip = panel.locator('[data-match-unit="context"]');
+  await expect(chip).toBeVisible({timeout:30000});
+  await chip.click();
+  await expect(panel.locator('[data-match-unit]')).toHaveCount(0);
+  await expect.poll(() => {
+    const params = new URL(page.url()).searchParams;
+    return ['co','scope','s','wg'].map(key => params.get(key));
+  }).toEqual([null,'selected','2,3,6','1']);
+  await expect(panel.locator('[data-search-address]')).toHaveCount(2,{timeout:20000});
+  const settings = panel.locator('[data-phase3-settings]');
+  if (page.viewportSize().width < 1024) await settings.locator('summary').click();
+  await expect(settings.locator('[data-phase3-unit="verse"]')).toHaveAttribute('aria-pressed','true');
+});
+
+for (const [q,s,unit] of [['صبر نصر',3,'context'],['آدم رمضان',2,'surah']]) {
+  test('empty multiword search offers the narrowest successful unit ' + unit, async ({page}) => {
+    await page.goto('/q?q=' + encodeURIComponent(q) + '&h=' + (s===3?'1':'0') + '&scope=single&s=' + s + '&rel=all&wg=1');
+    const offer = page.locator('[data-offer-unit]');
+    await expect(offer).toHaveAttribute('data-offer-unit',unit,{timeout:30000});
+    if (s === 3) await expect(page.locator('.search-recoveries button').first()).toContainText(labels['searchP3.scopeIn.all']);
+    await offer.click();
+    await expect(page.locator('[data-match-unit]')).toHaveAttribute('data-match-unit',unit);
+    await expect(page.locator('.search-result-card')).toHaveCount(s===3?4:1,{timeout:20000});
+    await expect.poll(()=>new URL(page.url()).searchParams.get('s')).toBe(String(s));
+  });
+}

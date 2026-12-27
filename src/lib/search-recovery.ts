@@ -1,9 +1,10 @@
 import { normalizeQuranSearch, typoDistance } from './quran-search'
 import type { createSearchSession, SearchCorpus, SearchSessionOptions } from './quran-search-session'
+import { groupSearchResults } from './search-excerpts'
 import { indexVerses } from './search-corpus'
 import type { SearchMatching } from './search-matching'
 
-type Change = Partial<Pick<SearchMatching, 'includePartial' | 'includeRoots' | 'allowWordGaps' | 'orderedWords' | 'spellingSensitive'>>
+type Change = Partial<Pick<SearchMatching, 'includePartial' | 'includeRoots' | 'allowWordGaps' | 'orderedWords' | 'spellingSensitive' | 'cooccurrence'>>
 export type SearchRecovery = { change: Change; query?: string; wholeQuran?: true; count: number }
 type Search = ReturnType<typeof createSearchSession>
 
@@ -11,7 +12,7 @@ type Search = ReturnType<typeof createSearchSession>
 export function wholeQuranRecovery(query: string, options: SearchSessionOptions, search: Search,
   filter?: Parameters<Search>[2], emptySelection = false): SearchRecovery | undefined {
   if (!emptySelection && !options.surahs?.length) return
-  const count = search(query, { ...options, surahs: [] }, filter).length
+  const count = groupSearchResults(search(query, { ...options, surahs: [] }, filter)).length
   if (count) return { wholeQuran: true, change: {}, count }
 }
 
@@ -51,7 +52,7 @@ export function createCorrections(corpus: SearchCorpus) {
   }
 }
 
-// Called only for an ordinary, empty search. Keep scope, morphology filters and unit intact.
+// Called only for an ordinary, empty search. Preserve the selected surahs and morphology filters.
 export async function searchRecoveries(query: string, options: SearchSessionOptions, search: Search,
   corrections: (query: string) => string[], current: () => boolean): Promise<SearchRecovery[]> {
   const phase = options.phase3
@@ -73,18 +74,27 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
     // Let newer requests supersede this one between full-corpus scans.
     await new Promise(resolve => setTimeout(resolve, 0))
     if (!current() || offers.length >= 3) return false
-    const { orderedWords, spellingSensitive, ...matching } = change
+    const { orderedWords, spellingSensitive, cooccurrence, ...matching } = change
     const hits = search(replacement ?? query, { ...options, ...matching, phase3: {
-      ...phase, orderedWords: orderedWords ?? phase.orderedWords, spellingSensitive: spellingSensitive ?? phase.spellingSensitive,
+      ...phase, cooccurrence: cooccurrence ?? phase.cooccurrence, orderedWords: orderedWords ?? phase.orderedWords, spellingSensitive: spellingSensitive ?? phase.spellingSensitive,
     } })
     if (!hits.length) return false
     const key = hits.map(hit => hit.s + ':' + hit.a).join(',')
     if (!seen.has(key)) {
       seen.add(key)
-      offers.push({change, query:replacement, count:hits.length})
+      offers.push({change, query:replacement, count:groupSearchResults(hits).length})
     }
     return true
   }
+  // Prefer the narrowest productive unit. A single word has no co-occurrence constraint.
+  const multiple = normalizeQuranSearch(query).includes(' ')
+  const unit = phase.cooccurrence ?? 'verse'
+  const broaden = async (change: Change) => {
+    if (unit === 'verse' && await check({...change, cooccurrence:'context'})) return true
+    return check({...change, cooccurrence:'surah'})
+  }
+  const canBroaden = multiple && unit !== 'surah' && phase.relation !== 'any'
+  const broadened = canBroaden && await broaden({})
   const missed: Change[] = []
   for (const change of choices) {
     if (!current() || offers.length === 3) return offers
@@ -99,6 +109,11 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
   for (let i = 0; i < missed.length; i++) for (const second of missed.slice(i + 1)) {
     if (!current() || offers.length === 3) return offers
     await check({...missed[i], ...second})
+  }
+  if (canBroaden && !broadened && !offers.length) {
+    for (const change of missed) {
+      if (!current() || await broaden(change)) break
+    }
   }
   return offers
 }

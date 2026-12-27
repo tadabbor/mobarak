@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Semua",
   "searchP3.relationShort.any": "Apa saja",
   "searchP3.relationShort.phrase": "Frasa",
+  "searchP3.inContext": "Dalam satu konteks",
+  "searchP3.inSurah": "Dalam satu surah",
   "searchP3.matchWithin": "Cocokkan semua kata dalam",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Terima variasi huruf",

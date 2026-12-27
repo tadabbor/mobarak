@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "ټول",
   "searchP3.relationShort.any": "هر یو",
   "searchP3.relationShort.phrase": "عبارت",
+  "searchP3.inContext": "په یوه سیاق کې",
+  "searchP3.inSurah": "په یوه سورت کې",
   "searchP3.matchWithin": "ټول وییونه په دې واحد کې ومومئ",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "د تورو بېلابېلې بڼې منل",

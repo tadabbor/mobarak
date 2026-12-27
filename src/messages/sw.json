@@ -893,6 +893,8 @@
   "searchP3.relationShort.all": "Yote",
   "searchP3.relationShort.any": "Lolote",
   "searchP3.relationShort.phrase": "Kirai",
+  "searchP3.inContext": "Katika muktadha mmoja",
+  "searchP3.inSurah": "Katika sura moja",
   "searchP3.matchWithin": "Linganisha maneno yote ndani ya",
   "searchP3.orderedWords": "Respect word order",
   "searchP3.spellingSensitive": "Kubali maumbo tofauti ya herufi",

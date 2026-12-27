@@ -16,20 +16,49 @@ export function wholeQuranRecovery(query: string, options: SearchSessionOptions,
   if (count) return { wholeQuran: true, change: {}, count }
 }
 
+function simpleCorrection(offers: SearchRecovery[]) {
+  return offers.find(item => item.query && !Object.keys(item.change).length)
+}
+
 export function withWholeQuran(local: SearchRecovery[], global?: SearchRecovery, combinations: SearchRecovery[] = []) {
-  if (global) return [global, ...local].slice(0, 3)
-  // Prefer a change within the selected surahs when it already works there.
+  const byCount = (a: SearchRecovery, b: SearchRecovery) => a.count - b.count
+  const fix = simpleCorrection(local)
+  if (fix) {
+    // Keep the correction first. Reserve space for both local roots and the
+    // same spelling across the Quran before considering other relaxations.
+    const expanded = [...local, ...combinations].filter(item => item.query === fix.query && item.count > fix.count)
+    const preferred = expanded.filter(item => item.change.includeRoots || item.wholeQuran)
+    const others = [...expanded.filter(item => !preferred.includes(item)), ...local.filter(item => !item.query)]
+    if (global) others.push(global)
+    const next = [...preferred, ...others.sort(byCount)].slice(0, 2)
+    return [fix, ...next.sort(byCount)]
+  }
   const extras = combinations.filter(offer => !local.some(item =>
     item.query === offer.query && Object.entries(item.change).every(([key,value]) =>
       offer.change[key as keyof Change] === value)))
-  return [...local, ...extras].slice(0, 3)
+  return [...(global ? [global] : []), ...local, ...extras].sort(byCount).slice(0, 3)
 }
 
-// Only after widening the scope alone failed. Probe roots before spelling so
-// that an equivalent rewrite never displaces a match for the original query.
 export async function wholeQuranAlternatives(query: string, options: SearchSessionOptions, search: Search,
-  corrections: (query: string) => string[], current: () => boolean): Promise<SearchRecovery[]> {
+  corrections: (query: string) => string[], current: () => boolean, local: SearchRecovery[] = [], global?: SearchRecovery): Promise<SearchRecovery[]> {
   if (!options.surahs?.length || !current()) return []
+  const fix = simpleCorrection(local)
+  if (fix?.query) {
+    const broader = wholeQuranRecovery(fix.query, options, search)
+    const expanded: SearchRecovery[] = []
+    if (broader && broader.count > fix.count) expanded.push({...broader, query:fix.query})
+    // If roots added nothing locally, they can still add distinct verses outside the scope.
+    if (!options.includeRoots && options.phase3?.relation !== 'phrase' && !local.some(o => o.query === fix.query && o.change.includeRoots)) {
+      await new Promise(resolve => setTimeout(resolve, 0))
+      if (!current()) return []
+      const roots = wholeQuranRecovery(fix.query, {...options, includeRoots:true}, search)
+      if (roots && roots.count > (broader?.count ?? fix.count)) {
+        expanded.push({...roots, query:fix.query, change:{includeRoots:true}})
+      }
+    }
+    return expanded
+  }
+  if (global || local.length >= 3) return []
   const offers = await searchRecoveries(query, {...options, surahs:[]}, search, corrections, current, undefined, true)
   return offers.map(offer => ({...offer, wholeQuran:true}))
 }
@@ -85,7 +114,7 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
   if (text && phase.spellingSensitive) choices.push({spellingSensitive:false})
   const offers: SearchRecovery[] = []
   const seen = new Set<string>()
-  const check = async (change: Change, replacement?: string) => {
+  const check = async (change: Change, replacement?: string, minimum = 0) => {
     // Let newer requests supersede this one between full-corpus scans.
     await new Promise(resolve => setTimeout(resolve, 0))
     if (!current() || offers.length >= 3) return false
@@ -94,10 +123,12 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
       ...phase, cooccurrence: cooccurrence ?? phase.cooccurrence, orderedWords: orderedWords ?? phase.orderedWords, spellingSensitive: spellingSensitive ?? phase.spellingSensitive,
     } })
     if (!hits.length) return false
-    const key = hits.map(hit => hit.s + ':' + hit.a).join(',')
+    const key = hits.map(hit => hit.s + ':' + hit.a).sort().join(',')
     if (!seen.has(key)) {
+      const count = groupSearchResults(hits).length
+      if (count <= minimum) return false
       seen.add(key)
-      offers.push({change, query:replacement, count:groupSearchResults(hits).length})
+      offers.push({change, query:replacement, count})
     }
     return true
   }
@@ -111,11 +142,23 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
   }
   // Check spelling before other relaxations can take all the slots or claim the same verses.
   if (text && !phase.roots.length && !phase.lemmas.length && !phase.forms.length) {
-    for (const replacement of corrections(query)) {
+    // Relaxed keys fold ة into ت. Under exact spelling the two forms
+    // can still give different results, even if the original is attested.
+    const replacements = new Set(corrections(query))
+    if (phase.spellingSensitive && /[ته]$/u.test(query)) {
+      replacements.add(query.replace(/[ته]$/u, 'ة'))
+    }
+    for (const replacement of replacements) {
       if (!current()) return offers
       if (await check({}, replacement)) {
         const correction = offers.find(offer => offer.query === replacement)
-        if (correction) onCorrection?.(correction)
+        if (correction) {
+          onCorrection?.(correction)
+          for (const change of [...choices].sort((a,b) => Number(!!b.includeRoots) - Number(!!a.includeRoots))) {
+            if (!current() || offers.length === 3) break
+            await check(change, replacement, correction.count)
+          }
+        }
         break
       }
     }

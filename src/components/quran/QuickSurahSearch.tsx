@@ -12,7 +12,7 @@ import type { SurahMeta, Meta } from '@/lib/quran'
 import { loadSurah, toFa } from '@/lib/quran'
 import { createSearchSession, type SearchCorpus, type SearchSessionOptions } from '@/lib/quran-search-session'
 import SearchRecoveryChips from './SearchRecoveryChips'
-import { createCorrections, searchRecoveries, withWholeQuran, type SearchRecovery } from '@/lib/search-recovery'
+import { createCorrections, searchRecoveries, type SearchRecovery } from '@/lib/search-recovery'
 import { createQuranSearchWorker } from '@/lib/quran-search-client'
 import { defaultPhase3SearchOptions } from '@/lib/search-query'
 import type { QuranSearchResult } from '@/lib/quran-search'
@@ -163,29 +163,27 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
         } else if (localEngine) {
           const hits = localEngine.search(value, options)
           receive(hits)
-          if (!hits.length) window.setTimeout(() => {
+          if (!hits.length) window.setTimeout(async () => {
             const current = () => id === request.current
             if (!current()) return
             // A missing offline corpus must not hide verified suggestions for this surah.
-            let local: SearchRecovery[] = []
-            let global: SearchRecovery | undefined
-            let combinations: SearchRecovery[] = []
             const show = (items: SearchRecovery[]) => {
-              local = items
-              if (current()) setOffers(withWholeQuran(local, global, combinations))
+              if (current()) setOffers(items)
             }
-            if (syntax === 'ordinary') void searchRecoveries(value, options, localEngine.search,
-              localEngine.corrections, current, correction => show([correction])).then(show).catch(() => {})
+            const local = syntax === 'ordinary'
+              ? await searchRecoveries(value, options, localEngine.search, localEngine.corrections,
+                  current, correction => show([correction])).catch(() => [])
+              : []
+            if (!current()) return
+            show(local)
             try {
               worker.current ??= createQuranSearchWorker()
-              worker.current.onmessage = (event: MessageEvent<{id:number; global?:SearchRecovery; combinations?:SearchRecovery[]}>) => {
+              worker.current.onmessage = (event: MessageEvent<{id:number; offers?:SearchRecovery[]}>) => {
                 if (!current() || event.data.id !== id) return
-                global = event.data.global
-                combinations = event.data.combinations ?? []
-                setOffers(withWholeQuran(local, global, combinations))
+                if (event.data.offers) show(event.data.offers)
               }
               worker.current.onerror = () => { worker.current?.terminate(); worker.current = null }
-              worker.current.postMessage({id, query:value, options, scopeOnly:true})
+              worker.current.postMessage({id, query:value, options, localOffers:local})
             } catch { /* Local search remains available without the whole-Quran worker. */ }
           }, 220)
         }

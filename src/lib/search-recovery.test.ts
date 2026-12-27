@@ -71,8 +71,8 @@ test('a verified spelling correction survives the three-chip limit and duplicate
   },()=>['الرحمن الرحيم'],()=>true)
   const ranked = withWholeQuran(offers,{wholeQuran:true,change:{},count:5})
   expect(ranked).toHaveLength(3)
-  expect(ranked[0].wholeQuran).toBe(true)
-  expect(ranked[1].query).toBe('الرحمن الرحيم')
+  expect(ranked[0].query).toBe('الرحمن الرحيم')
+  expect(ranked.map(item => item.count)).toEqual([1,1,1])
 })
 
 test('a scope change can be combined with roots, with no duplicate spelling offer', async () => {
@@ -82,4 +82,32 @@ test('a scope change can be combined with roots, with no duplicate spelling offe
   expect(combined).toEqual([{wholeQuran:true,change:{includeRoots:true},count:1}])
   expect(withWholeQuran([],undefined,combined)).toEqual(combined)
   expect(await wholeQuranAlternatives('ذهب',strict,engine,()=>[],()=>false)).toEqual([])
+})
+
+test('a verified spelling fix expands by roots and scope, ordered by actual counts', async () => {
+  const verses: SearchCorpus['verses'] = [[1,1,['رحمة']], [1,2,['رحيم']], [2,1,['رحمة']], [2,2,['رحمة']]]
+  const engine = createSearchSession({verses, morphology:Object.fromEntries(verses.map(([s,a])=>[s+':'+a,[['رحم',null,null]]]))})
+  const strict = {...options,includePartial:false,phase3:{...options.phase3,spellingSensitive:true}}
+  const fixes = () => ['رحمة']
+  const local = await searchRecoveries('رحمةة',strict,engine,fixes,()=>true)
+  const expanded = await wholeQuranAlternatives('رحمةة',strict,engine,fixes,()=>true,local)
+  expect(withWholeQuran(local,undefined,expanded)).toEqual([
+    {query:'رحمة',change:{},count:1},
+    {query:'رحمة',change:{includeRoots:true},count:2},
+    {query:'رحمة',change:{},wholeQuran:true,count:3},
+  ])
+  expect(strict.surahs).toEqual([1])
+})
+
+test('scope plus roots fills the last slot only if it adds results to the corrected search', async () => {
+  const verses: SearchCorpus['verses'] = [[1,1,['رحمة']], [2,1,['رحمة']], [2,2,['رحيم']]]
+  const engine = createSearchSession({verses, morphology:Object.fromEntries(verses.map(([s,a])=>[s+':'+a,[['رحم',null,null]]]))})
+  const strict = {...options,includePartial:false,phase3:{...options.phase3,spellingSensitive:true}}
+  const local = await searchRecoveries('رحمت',strict,engine,()=>[],()=>true)
+  const expanded = await wholeQuranAlternatives('رحمت',strict,engine,()=>[],()=>true,local)
+  expect(withWholeQuran(local,undefined,expanded)).toEqual([
+    {query:'رحمة',change:{},count:1},
+    {query:'رحمة',change:{},wholeQuran:true,count:2},
+    {query:'رحمة',change:{includeRoots:true},wholeQuran:true,count:3},
+  ])
 })

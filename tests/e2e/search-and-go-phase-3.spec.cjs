@@ -1028,7 +1028,7 @@ test('empty search applies both necessary changes from one verified chip', async
   const offers = page.locator('.search-recoveries button');
   await expect(offers).toHaveCount(1, {timeout:30000});
   await expect(offers).toContainText(labels['quickSearch.allowWordGaps']);
-  await expect(offers).toContainText(labels['auto.off']);
+  await expect(offers).toContainText(labels['searchP3.orderedWords']);
   await expect(offers).toContainText('۲');
   await offers.click();
   await expect(page.locator('[data-search-address]')).toHaveCount(2);
@@ -1041,7 +1041,7 @@ test('empty search applies both necessary changes from one verified chip', async
 test('empty search corrects the actual field only after a click', async ({page}) => {
   await page.goto('/q?q=' + encodeURIComponent('الرحمنن') + '&n=1&h=0&scope=all&rel=all');
   const field = page.locator('[data-search-workspace]').getByRole('combobox');
-  const fix = page.locator('.search-recoveries button').filter({hasText:'الرحمن'});
+  const fix = page.locator('.search-recoveries button').filter({hasText:'الرحمن'}).first();
   await expect(fix).toBeVisible({timeout:30000});
   await expect(field).toHaveValue('الرحمنن');
   await fix.click();
@@ -1060,7 +1060,7 @@ test('quick empty search offers an in-surah correction', async ({page}) => {
   await menu.locator('summary').click();
   const field = page.locator('.quick-surah-search').getByRole('searchbox');
   await field.fill('الرحمنن');
-  await page.locator('.search-recoveries button').filter({hasText:'الرحمن'}).click({timeout:20000});
+  await page.locator('.search-recoveries button').filter({hasText:'الرحمن'}).first().click({timeout:20000});
   await expect(field).toHaveValue('الرحمن');
   await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible();
 });
@@ -1200,4 +1200,23 @@ test('word features disable without a panel and recover when options return', as
   await expect(panel).toBeHidden();
   await toggle.click();
   await expect(panel).toBeVisible();
+});
+
+test('Qasas spelling recovery ranks the correction, its roots and the whole Quran', async ({page}) => {
+  const url = '/q?q=رحمت&s=28&scope=single&rel=all&sp=1&h=0&p=0';
+  const field = page.locator('[data-search-workspace]').getByRole('combobox');
+  const offers = page.locator('.search-recoveries button');
+  for (const index of [1,2]) {
+    await page.goto(url);
+    await expect(offers).toHaveCount(3,{timeout:30000});
+    await expect(field).toHaveValue('رحمت');
+    await expect(offers.locator('bdi')).toHaveText(['«رحمة»','«رحمة»','«رحمة»']);
+    await expect(offers.locator('small')).toHaveText([/^۳ /,/^۵ /,/^۵۸ /]);
+    await expect(offers.nth(1)).toContainText(labels['search.acceptRoots']);
+    await expect(offers.nth(2)).toContainText(labels['searchP3.scopeIn.all']);
+    await offers.nth(index).click();
+    await expect(field).toHaveValue('رحمة');
+    await expect(page.locator('.search-results-summary [role=status]')).toContainText(index === 1 ? '۵ آیه' : '۵۸ آیه',{timeout:20000});
+    await expect.poll(() => new URL(page.url()).searchParams.get('scope')).toBe(index === 1 ? 'single' : 'all');
+  }
 });

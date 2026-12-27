@@ -24,7 +24,7 @@ export default function SearchRecoveryChips({ offers, apply }: {
       return <button type="button" key={description + (offer.query ?? '')} data-whole-quran={offer.wholeQuran} data-include-roots={offer.change.includeRoots} data-offer-unit={cooccurrence} data-allow-gaps={offer.change.allowWordGaps || undefined}
         onClick={() => apply(offer)}>
         <Icon size={16} aria-hidden="true" />
-        <span>{description}{description && offer.query && ' + '}{offer.query && <bdi dir="rtl">«{offer.query}»</bdi>}</span>
+        <span>{offer.query && <bdi dir="rtl">«{offer.query}»</bdi>}{description && offer.query && ' + '}{description}</span>
         <small>{t('search.totalResults', { total: toFa(offer.count) })}</small>
       </button>
     })}

@@ -1245,7 +1245,10 @@ test('quick corrections fit a single row and full search stacks neutral choices'
   await page.goto('/q?q=رحمت&s=28&scope=single&rel=all&sp=1&h=0&p=0');
   const offers = page.locator('.search-miss .chip');
   await expect(offers).toHaveCount(3,{timeout:30000});
-  await expect(page.locator('.search-miss .lucide-search-x')).toBeVisible();
+  const face = page.locator('.search-miss .search-miss-face');
+  await expect(face).toBeVisible();
+  await expect(face.locator('g circle')).toHaveCount(2);
+  await expect(face).toHaveAttribute('aria-hidden', 'true');
   await expect(offers.first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   await expect.poll(() => offers.evaluateAll(buttons => buttons.length === 3 && buttons.every((button,i) =>
     button.scrollWidth <= button.clientWidth + 1 &&

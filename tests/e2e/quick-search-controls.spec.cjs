@@ -101,13 +101,10 @@ test('Enter steps through text hits and only follows a full surah name when ther
  const dismiss=page.locator('[data-quick-search-dismiss]');
  await expect(dismiss).toBeHidden();
  await page.getByRole('button',{name:'بستن جست‌وجوی سریع'}).click();
- await expect(dismiss).toBeVisible();
- await expect(page.locator('.quick-surah-search .lucide-x:visible')).toHaveCount(0);
- expect((await dismiss.boundingBox()).x).toBeLessThan((await page.locator('[data-quick-search-return]').boundingBox()).x);
- const reading=page.url();
- await page.locator('[data-quick-search-dismiss]').click();
- await expect(page.locator('.quick-search-return')).toHaveCount(0);
- await expect(page).toHaveURL(reading);
+ await expect(dismiss).toBeHidden();
+ await expect(page.locator('[data-quick-search-return]')).toHaveCount(0);
+ await expect(page.locator('[data-quick-search-match]')).toHaveCount(0);
+ await expect(page).toHaveURL(/\/s\/10\/a\/7$/);
  await page.goto('/s/18/a/1');
  await page.locator('.reader-quick-search-trigger').click();
  await field.fill('یو');

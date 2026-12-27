@@ -415,7 +415,7 @@ test('return restores the original current-surah scope and same-root setting aft
   await roots.click();
   await expect(roots).toHaveAttribute(rootAttribute(page), 'true');
 
-  const selected = panel.locator('[data-search-address="20:114"]').getByRole('button');
+  const selected = panel.locator('[data-search-address="20:114"]').getByRole('link');
   await selected.click({ timeout: 20_000 });
   await expect(page).toHaveURL(/\/s\/20\/a\/114(?:\/w\/\d+)?$/);
   await page.locator('.reader-surah-link').click();
@@ -666,7 +666,7 @@ test('reader return bands share the Quran margins and preserve the full advanced
   const query = 'قال ...{0,10} موسى';
   await page.goto('/q?q=' + encodeURIComponent(query));
   const panel = page.locator('[data-search-and-go]');
-  await panel.locator('[data-search-address="7:104"] button').click({ timeout: 25000 });
+  await panel.locator('[data-search-address="7:104"] a').click({ timeout: 25000 });
   const advanced = page.locator('[data-advanced-search-return]');
   await expect(advanced).toHaveText('بازگشت به جستجوی «قال ...{۰,۱۰}…»');
   await expect(advanced).toHaveAttribute('title', query);
@@ -1025,7 +1025,7 @@ test('صبر نصر offers the two separated matches without silently changing a
 
 test('empty search applies both necessary changes from one verified chip', async ({page}) => {
   await page.goto('/q?q=' + encodeURIComponent('نصر صبر') + '&h=0&scope=all&rel=all&wg=0&wo=1');
-  const offers = page.locator('.search-recoveries button');
+  const offers = page.locator('.search-recoveries button').filter({hasText:labels['quickSearch.allowWordGaps']}).filter({hasText:labels['searchP3.orderedWords']});
   await expect(offers).toHaveCount(1, {timeout:30000});
   await expect(offers).toContainText(labels['quickSearch.allowWordGaps']);
   await expect(offers).toContainText(labels['searchP3.orderedWords']);

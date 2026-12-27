@@ -118,7 +118,7 @@ test('a selected search result can be revisited from the back-to-results band, a
 
  // Search for a common word, then take the first hit.
  await page.locator('.search-page-input input').fill('الله');
- const firstResult=page.locator('.search-result-card').first();
+ const firstResult=page.locator('.search-result-card .search-result-open').first();
  await expect(firstResult).toBeVisible({timeout:20000});
  await firstResult.click();
 

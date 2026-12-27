@@ -20,7 +20,7 @@ async function library(page){
 test('reading preview follows both shared switches, mode and active palette',async({page})=>{
  const screen=await settings(page)
  const preview=screen.locator('.reading-preview')
- await expect(preview.locator('.font-quran')).toBeVisible()
+ await expect(preview.locator('span.font-quran')).toBeVisible()
  await screen.getByRole('switch',{name:'نمایش ترجمه'}).click()
  await expect(preview.locator('p')).toBeVisible()
  await screen.getByRole('button',{name:'مصحف',exact:true}).click()

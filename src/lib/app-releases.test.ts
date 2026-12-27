@@ -6,6 +6,13 @@ describe('release history',()=>{
   expect(missedReleases(releases,'0.3.0').map(r=>r.version)).toEqual(['0.3.6','0.3.5','0.3.4','0.3.3','0.3.2','0.3.1'])
   expect(missedReleases(releases,'0.3.3')).toHaveLength(3);expect(compareRelease('0.3.10','0.3.9')).toBe(1)
  })
+ test('web hotfixes sort numerically between patch releases',()=>{
+  expect(compareRelease('0.9.1.1','0.9.1')).toBe(1)
+  expect(compareRelease('0.9.1.10','0.9.1.9')).toBe(1)
+  expect(compareRelease('0.9.1.10','0.9.2')).toBe(-1)
+  expect(compareRelease('0.9.1.0','0.9.1')).toBe(0)
+  expect(parseAppUpdate({version:'new',releases:APP_RELEASES}).latest?.version).toBe(CURRENT_RELEASE)
+ })
  test('parses legacy build-only responses and rejects malformed history',()=>{
   expect(parseAppUpdate({version:'legacy'}).releases).toEqual([])
   expect(parseAppUpdate({version:'new',releases:[{version:'bad'},...APP_RELEASES,...APP_RELEASES]}).releases).toHaveLength(APP_RELEASES.length)
@@ -19,7 +26,7 @@ describe('release history',()=>{
  test('published versions are unique and newest first with nonempty change notes',()=>{
   expect(CURRENT_RELEASE).toBe(APP_RELEASES[0].version)
   expect(new Set(APP_RELEASES.map(r=>r.version)).size).toBe(APP_RELEASES.length)
-  for(const [i,r] of APP_RELEASES.entries()){expect(r.version).toMatch(/^\d+\.\d+\.\d+$/);expect(r.changes.length).toBeGreaterThan(0);if(i>0)expect(compareRelease(APP_RELEASES[i-1].version,r.version)).toBe(1)}
+  for(const [i,r] of APP_RELEASES.entries()){expect(r.version).toMatch(/^\d+\.\d+\.\d+(?:\.\d+)?$/);expect(r.changes.length).toBeGreaterThan(0);if(i>0)expect(compareRelease(APP_RELEASES[i-1].version,r.version)).toBe(1)}
  })
 })
 

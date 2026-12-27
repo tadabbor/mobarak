@@ -46,7 +46,7 @@ test('a downloaded reader can open and follow its first text search offline', as
   const search = page.locator('[data-search-and-go]');
   await search.getByRole('combobox').fill(phase3 ? '«الأسماء الحسنى»' : 'اسما الحسنی');
   await expect(search.locator('.search-result-open')).toHaveCount(4, { timeout: 20_000 });
-  await search.getByRole('button', { name: /اعراف.*۱۸۰/ }).click();
+  await search.getByRole('link', { name: /اعراف.*۱۸۰/ }).click();
   await expect(search).toBeHidden();
   await expect(page).toHaveURL(/\/s\/7\/a\/180(?:\/w\/\d+)?$/);
   await expect(page.locator('[data-reading-scroll] [data-surah="7"][data-ayah="180"][data-pos]').first()).toBeAttached();
@@ -76,7 +76,7 @@ test('the downloaded professional engine evaluates a wildcard with an ordered ga
   const result = panel.locator('[data-search-address="7:127"]');
   await expect(result).toBeVisible({ timeout: 30_000 });
   await expect(result.locator('[data-search-match]')).toHaveCount(2);
-  await result.getByRole('button').click();
+  await result.getByRole('link').click();
   await expect(page).toHaveURL(/\/s\/7\/a\/127/);
 });
 

@@ -3,6 +3,14 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.9.1.1',date:'2026-12-27',title:'پیشنهادهای جست‌وجو و نمایش آیات',
+  changeKinds:['improvement','improvement','fix','fix'],changes:[
+    'اگر جست‌وجو نتیجه نداشت، پیشنهادهایی مثل اصلاح املا، پذیرش هم‌ریشه‌ها یا جست‌وجو در کل قرآن را با تعداد نتیجه‌ها می‌بینید. با یک لمس، همهٔ تغییرهای همان پیشنهاد اعمال می‌شوند.',
+    'در جست‌وجوی چند واژه در یک سیاق یا سوره، بخش‌های مرتبط آیات را کنار هم می‌بینید. آیات پیاپی با شمارهٔ آیه از هم جدا می‌شوند.',
+    'اگر جست‌وجوی سریع نتیجه نداشته باشد، به جای قبلی مطالعه برمی‌گردید و برجسته‌سازی نتیجهٔ قبلی پاک می‌شود.',
+    'پس از به‌روزرسانی، دفتر مطالعه دیگر پیام نصب همان نسخه را تکرار نمی‌کند.',
+  ],
+},{
   version:'0.9.1',date:'2026-12-26',title:'پخش تلاوت و ترجمهٔ گویا',
   changeKinds:['improvement','improvement','fix'],changes:[
     'از نوار پایین صفحه، قاری و ترجمهٔ گویا را انتخاب کنید و بازهٔ پخش و تعداد تکرار را تنظیم کنید.',
@@ -534,8 +542,16 @@ export const APP_RELEASES:AppRelease[]=[{
   ],
 }]
 export const CURRENT_RELEASE=APP_RELEASES[0].version
-const parts=(s:string)=>/^\d+\.\d+\.\d+$/.test(s)?s.split('.').map(Number):null
-export function compareRelease(a:string,b:string){const x=parts(a),y=parts(b);if(!x||!y)return 0;for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i]?1:-1;return 0}
+const parts=(s:string)=>/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(s)?s.split('.').map(Number):null
+export function compareRelease(a:string,b:string){
+  const x=parts(a),y=parts(b)
+  if(!x||!y)return 0
+  for(let i=0;i<4;i++){
+    const left=x[i]??0,right=y[i]??0
+    if(left!==right)return left>right?1:-1
+  }
+  return 0
+}
 export function missedReleases(releases:AppRelease[],installed:string){return releases.filter(r=>compareRelease(r.version,installed)>0).sort((a,b)=>compareRelease(b.version,a.version))}
 export interface AppUpdate { build:string; releases:AppRelease[]; latest?:AppRelease; channel?:'beta'; betaNote?:string }
 export function parseAppUpdate(value:unknown):AppUpdate {

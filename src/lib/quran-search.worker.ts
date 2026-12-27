@@ -1,4 +1,4 @@
-import { createCorrections, searchRecoveries, wholeQuranRecovery, withWholeQuran } from './search-recovery'
+import { createCorrections, searchRecoveries, wholeQuranAlternatives, wholeQuranRecovery, withWholeQuran } from './search-recovery'
 import { decodeSearchCorpus } from './search-corpus'
 import { parseProfessionalQuery } from './professional-query'
 import { createSearchSession, type SearchSessionOptions } from './quran-search-session'
@@ -22,7 +22,10 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
     })().catch(error => { engine = undefined; throw error })
     const { search, suggest, corrections } = await engine
     if (event.data.scopeOnly && options) {
-      if (latest === id) self.postMessage({id, global: wholeQuranRecovery(query, options, search)})
+      const global = wholeQuranRecovery(query, options, search)
+      const combinations = !global && parseProfessionalQuery(query).status === 'ordinary'
+        ? await wholeQuranAlternatives(query, options, search, corrections, () => latest === id) : []
+      if (latest === id) self.postMessage({id, global, combinations})
       return
     }
     const ready = performance.now()
@@ -45,7 +48,11 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
       const local = await searchRecoveries(query, options, search, corrections, () => latest === id, correction => {
         if (latest === id) self.postMessage({id, offers: withWholeQuran([correction], global)})
       }).catch(() => [])
-      const offers = withWholeQuran(local, global)
+      if (latest !== id) return
+      if (!global && local.length) self.postMessage({id, offers: local})
+      const combinations = !global && local.length < 3
+        ? await wholeQuranAlternatives(query, options, search, corrections, () => latest === id).catch(() => []) : []
+      const offers = withWholeQuran(local, global, combinations)
       if (latest === id && offers.length) self.postMessage({ id, offers })
     }
   } catch { self.postMessage({ id, key: countsKey, error: true }) }

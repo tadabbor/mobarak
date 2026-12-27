@@ -44,33 +44,53 @@ export default function SearchResultCard({ rows, name, current, total, selected,
     && !preview.some(({result}) => result.a === selected.a))
   const excerpts = expanded ? fullExcerpts(rows) : preview
   const group = rows[0].cooccurrenceGroup
+  const runs: (typeof excerpts)[] = []
+  for (const excerpt of excerpts) {
+    const run = runs.at(-1)
+    if (run && run[run.length - 1].result.a + 1 === excerpt.result.a) run.push(excerpt)
+    else runs.push([excerpt])
+  }
   return <article className="search-result-card" data-search-result-index={current}>
-    {excerpts.map(({ result, ranges }, index) => {
-      const {s,a} = result
-      const position = result.positions.find(pos => ranges.some(([from,to]) => pos > from && pos <= to)) ?? 1
-      return <div key={a} data-search-address={s + ':' + a}>
-        {index > 0 && a > excerpts[index - 1].result.a + 1 && <div className="search-verse-gap" aria-hidden="true">…</div>}
-        <button type="button" className="search-result-open" aria-current={selected?.s === s && selected.a === a || undefined}
-          aria-label={t('ui.a55b5ca0c4',{p0:name,p1:toFa(a)})} onClick={() => onOpen(result, position)}>
-          <span className="search-result-meta">
-            <b>{name} {t('ui.f922b82cb1')} {toFa(a)}</b>
-            {index === 0 && <>
-              <span className="search-result-position">{t('search.resultPosition', {current,total})}</span>
-              {group?.unit === 'context' && <span>{t('ui.16836d5471')} {toFa(group.from)}–{toFa(group.to)}</span>}
-              {group?.unit === 'surah' && <span>{t('occurrence.thisSurah')}</span>}
-            </>}
-            <span>{t('ui.1abf27acd0')}</span>
+    {runs.map((run, runIndex) => <Fragment key={run[0].result.a}>
+      {runIndex > 0 && <div className="search-verse-gap" aria-hidden="true">…</div>}
+      <div className="search-verse-run" dir="rtl">
+        {run.map(({result, ranges}, index) => {
+          const {s,a} = result
+          const position = result.positions.find(pos => ranges.some(([from,to]) => pos > from && pos <= to)) ?? 1
+          return <span key={a} data-search-address={s + ':' + a}>
+            {index > 0 && ' '}
+            <a className="search-result-open" href={`/s/${s}/a/${a}`}
+              aria-current={selected?.s === s && selected.a === a || undefined}
+              aria-label={t('ui.a55b5ca0c4',{p0:name,p1:toFa(a)})}
+              onClick={event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onOpen(result, position)
+              }}>
+              {index === 0 && (
+                <span className="search-result-meta">
+                  <b>{name} {t('ui.f922b82cb1')} {toFa(a)}</b>
+                  {runIndex === 0 && <>
+                    <span className="search-result-position">{t('search.resultPosition', {current,total})}</span>
+                    {group?.unit === 'context' && <span>{t('ui.16836d5471')} {toFa(group.from)}–{toFa(group.to)}</span>}
+                    {group?.unit === 'surah' && <span>{t('occurrence.thisSurah')}</span>}
+                  </>}
+                  <span>{t('ui.1abf27acd0')}</span>
+                </span>
+              )}
+              <span className="search-result-text font-quran" lang="ar">
+                {ranges.map(([from,to], i) => <Fragment key={from}>
+                  {from > 0 && '… '}{snippet(result,from,to)}
+                  {i < ranges.length - 1 ? ' ' : to < result.words.length && ' …'}
+                </Fragment>)}
+              </span>
+              {run.length > 1 && <span className="search-verse-number">{toFa(a)}</span>}
+            </a>
           </span>
-          <span className="search-result-text font-quran" lang="ar">
-            {ranges.map(([from,to], i) => <Fragment key={from}>
-              {from > 0 && '… '}{snippet(result,from,to)}
-              {i < ranges.length - 1 ? ' ' : to < result.words.length && ' …'}
-            </Fragment>)}
-          </span>
-        </button>
-        {translation(result)}
+        })}
       </div>
-    })}
+      {run.map(({result}) => <Fragment key={result.a}>{translation(result)}</Fragment>)}
+    </Fragment>)}
     {clipped && <button className="search-excerpt-toggle" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
       {expanded ? t('ui.a023ed0970') : t('ui.d239a47f24')}
       {expanded ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}

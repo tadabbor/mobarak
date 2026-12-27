@@ -1143,3 +1143,24 @@ for (const [q,s,unit] of [['صبر نصر',3,'context'],['آدم رمضان',2,'
     await expect.poll(()=>new URL(page.url()).searchParams.get('s')).toBe(String(s));
   });
 }
+
+test('consecutive hits flow together with separate verse targets', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('صبر نصر') + '&co=context&s=3&scope=single&h=1&rel=all&wg=1')
+  const run = page.locator('.search-verse-run').filter({has:page.locator('[data-search-address="3:125"]')})
+  await expect(run.locator('.search-verse-number')).toHaveText(['۱۲۵','۱۲۶'], {timeout:30000})
+  await expect(run.locator('.search-result-meta')).toHaveCount(1)
+  await run.locator('[data-search-address="3:126"] .search-verse-number').click()
+  await expect.poll(() => page.url()).toContain('/s/3/a/126')
+})
+
+test('Hajj miss offers and applies the whole Quran with roots together', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('صبرو نصرو') + '&s=22&scope=single&h=0&rel=all&wg=1')
+  const roots = page.locator('[data-whole-quran][data-include-roots]')
+  await expect(roots).toContainText(labels['search.acceptRoots'], {timeout:30000})
+  await expect(roots).toContainText(labels['searchP3.scopeIn.all'])
+  await expect(page.locator('[data-offer-unit="context"][data-whole-quran]')).toBeVisible()
+  await roots.click()
+  await expect(page.locator('.search-result-card')).toHaveCount(1,{timeout:20000})
+  await expect(rootControl(page)).toHaveAttribute(rootAttribute(page),'true')
+  await expect.poll(() => new URL(page.url()).searchParams.get('scope')).toBe('all')
+})

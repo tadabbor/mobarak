@@ -157,18 +157,20 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
             // A missing offline corpus must not hide verified suggestions for this surah.
             let local: SearchRecovery[] = []
             let global: SearchRecovery | undefined
+            let combinations: SearchRecovery[] = []
             const show = (items: SearchRecovery[]) => {
               local = items
-              if (current()) setOffers(withWholeQuran(local, global))
+              if (current()) setOffers(withWholeQuran(local, global, combinations))
             }
             if (syntax === 'ordinary') void searchRecoveries(value, options, localEngine.search,
               localEngine.corrections, current, correction => show([correction])).then(show).catch(() => {})
             try {
               worker.current ??= createQuranSearchWorker()
-              worker.current.onmessage = (event: MessageEvent<{id:number; global?:SearchRecovery}>) => {
-                if (!current() || event.data.id !== id || !event.data.global) return
+              worker.current.onmessage = (event: MessageEvent<{id:number; global?:SearchRecovery; combinations?:SearchRecovery[]}>) => {
+                if (!current() || event.data.id !== id) return
                 global = event.data.global
-                setOffers(withWholeQuran(local, global))
+                combinations = event.data.combinations ?? []
+                setOffers(withWholeQuran(local, global, combinations))
               }
               worker.current.onerror = () => { worker.current?.terminate(); worker.current = null }
               worker.current.postMessage({id, query:value, options, scopeOnly:true})
@@ -194,8 +196,8 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
       selection.reset()
       setPendingEnter('')
       if (wholeQuran) onScopeChange('quran')
-      else if (corrected) setQuery(corrected)
-      else updateMatching(change)
+      if (corrected) setQuery(corrected)
+      if (Object.keys(change).length) updateMatching(change)
     }} />}
     {destinations.length > 0 && <div className="quick-jump-options">
       <span className="quick-navigation-label"><MousePointer2 size={15} aria-hidden="true" />{t('quickSearch.goTo')}</span>

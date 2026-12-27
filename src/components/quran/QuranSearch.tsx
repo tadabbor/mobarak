@@ -544,8 +544,8 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           <h2>{t('ui.b548ad6007')}</h2>
           {offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change, query: corrected, wholeQuran}) => {
             if (wholeQuran) changeWorkspaceScope({variant:'all', surahs:[]})
-            else if (corrected) (unified?.onQueryChange ?? setQuery)(corrected)
-            else updateMatching(change)
+            if (corrected) (unified?.onQueryChange ?? setQuery)(corrected)
+            if (Object.keys(change).length) updateMatching(change)
           }} />}
         </div>}
         {!busy && !error && valid && cards.slice(0, visible).map((rows, index) => {

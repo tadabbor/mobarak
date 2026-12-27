@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createCorrections, searchRecoveries, wholeQuranRecovery, withWholeQuran } from './search-recovery'
+import { createCorrections, searchRecoveries, wholeQuranAlternatives, wholeQuranRecovery, withWholeQuran } from './search-recovery'
 import { createSearchSession, type SearchCorpus } from './quran-search-session'
 import { defaultPhase3SearchOptions } from './search-query'
 
@@ -73,4 +73,13 @@ test('a verified spelling correction survives the three-chip limit and duplicate
   expect(ranked).toHaveLength(3)
   expect(ranked[0].wholeQuran).toBe(true)
   expect(ranked[1].query).toBe('الرحمن الرحيم')
+})
+
+test('a scope change can be combined with roots, with no duplicate spelling offer', async () => {
+  const engine = createSearchSession({verses:[[2,1,['اذهب']]], morphology:{'2:1':[['ذهب',null,null]]}})
+  const strict = {...options,includePartial:false}
+  const combined = await wholeQuranAlternatives('ذهب', strict, engine, () => ['اذهب'], () => true)
+  expect(combined).toEqual([{wholeQuran:true,change:{includeRoots:true},count:1}])
+  expect(withWholeQuran([],undefined,combined)).toEqual(combined)
+  expect(await wholeQuranAlternatives('ذهب',strict,engine,()=>[],()=>false)).toEqual([])
 })

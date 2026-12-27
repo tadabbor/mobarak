@@ -16,8 +16,22 @@ export function wholeQuranRecovery(query: string, options: SearchSessionOptions,
   if (count) return { wholeQuran: true, change: {}, count }
 }
 
-export function withWholeQuran(local: SearchRecovery[], global?: SearchRecovery) {
-  return global ? [global, ...local].slice(0, 3) : local
+export function withWholeQuran(local: SearchRecovery[], global?: SearchRecovery, combinations: SearchRecovery[] = []) {
+  if (global) return [global, ...local].slice(0, 3)
+  // Prefer a change within the selected surahs when it already works there.
+  const extras = combinations.filter(offer => !local.some(item =>
+    item.query === offer.query && Object.entries(item.change).every(([key,value]) =>
+      offer.change[key as keyof Change] === value)))
+  return [...local, ...extras].slice(0, 3)
+}
+
+// Only after widening the scope alone failed. Probe roots before spelling so
+// that an equivalent rewrite never displaces a match for the original query.
+export async function wholeQuranAlternatives(query: string, options: SearchSessionOptions, search: Search,
+  corrections: (query: string) => string[], current: () => boolean): Promise<SearchRecovery[]> {
+  if (!options.surahs?.length || !current()) return []
+  const offers = await searchRecoveries(query, {...options, surahs:[]}, search, corrections, current, undefined, true)
+  return offers.map(offer => ({...offer, wholeQuran:true}))
 }
 
 // Build only after a miss. Keep the corpus spelling for display, including ة.
@@ -55,7 +69,7 @@ export function createCorrections(corpus: SearchCorpus) {
 // Called only for an ordinary, empty search. Preserve the selected surahs and morphology filters.
 export async function searchRecoveries(query: string, options: SearchSessionOptions, search: Search,
   corrections: (query: string) => string[], current: () => boolean,
-  onCorrection?: (offer: SearchRecovery) => void): Promise<SearchRecovery[]> {
+  onCorrection?: (offer: SearchRecovery) => void, prioritizeRoots = false): Promise<SearchRecovery[]> {
   const phase = options.phase3
   if (!phase || !current()) return []
   const text = !options.mode || options.mode === 'text'
@@ -87,12 +101,21 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
     }
     return true
   }
+  const missed: Change[] = []
+  if (prioritizeRoots) {
+    const root = choices.find(change => change.includeRoots)
+    if (root) {
+      choices.splice(choices.indexOf(root), 1)
+      if (!await check(root)) missed.push(root)
+    }
+  }
   // Check spelling before other relaxations can take all the slots or claim the same verses.
   if (text && !phase.roots.length && !phase.lemmas.length && !phase.forms.length) {
     for (const replacement of corrections(query)) {
       if (!current()) return offers
       if (await check({}, replacement)) {
-        onCorrection?.(offers[0])
+        const correction = offers.find(offer => offer.query === replacement)
+        if (correction) onCorrection?.(correction)
         break
       }
     }
@@ -106,7 +129,6 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
   }
   const canBroaden = multiple && unit !== 'surah' && phase.relation !== 'any'
   const broadened = canBroaden && await broaden({})
-  const missed: Change[] = []
   for (const change of choices) {
     if (!current() || offers.length === 3) return offers
     if (!await check(change)) missed.push(change)
@@ -116,9 +138,10 @@ export async function searchRecoveries(query: string, options: SearchSessionOpti
     if (!current() || offers.length === 3) return offers
     await check({...missed[i], ...second})
   }
-  if (canBroaden && !broadened && !offers.length) {
+  if (canBroaden && !broadened && offers.length < 3) {
     for (const change of missed) {
-      if (!current() || await broaden(change)) break
+      if (!current() || offers.length === 3) break
+      await broaden(change)
     }
   }
   return offers

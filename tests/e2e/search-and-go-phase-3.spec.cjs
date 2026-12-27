@@ -516,7 +516,7 @@ test('search settings travel with the query while research visibility remains a 
   const translation = settings.getByRole('switch', { name: labels['ui.2d6258b160'] });
   await expect(translation).toHaveCount(0);
   await expect(settings.getByRole('switch', { name: labels['ui.5105840a21'] })).toBeVisible();
-  await expect(settings.getByRole('switch', { name: labels['ui.8a8b5ac72e'] })).toBeVisible();
+  await expect(settings.getByRole('switch', { name: labels['ui.8a8b5ac72e'] })).toHaveCount(0);
   await settings.locator('[data-phase3-unit="surah"]').click();
   await settings.locator('[data-phase3-spelling]').click();
   await expect.poll(() => {
@@ -847,7 +847,7 @@ test('shared matching settings, root chip and summary translation follow the sam
   await roots(settings).click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await settings.locator('[data-phase3-spelling]').click();
-  await expect(settings.getByRole('switch', {name: labels['ui.8a8b5ac72e']})).toBeDisabled();
+  await expect(settings.getByRole('switch', {name: labels['ui.8a8b5ac72e']})).toHaveCount(0);
   await page.goto('/s/103');
   await page.locator('.reader-quick-search-trigger').click();
   await menu.locator('summary').click();
@@ -1017,4 +1017,41 @@ test('صبر نصر offers the two separated matches without silently changing a
   await expect(panel.locator('[data-search-address="6:34"]')).toBeVisible();
   await expect(offer).toHaveCount(0);
   await expect.poll(() => new URL(page.url()).searchParams.get('wg')).toBe('1');
+});
+
+test('empty search applies both necessary changes from one verified chip', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('نصر صبر') + '&h=0&scope=all&rel=all&wg=0&wo=1');
+  const offers = page.locator('.search-recoveries button');
+  await expect(offers).toHaveCount(1, {timeout:30000});
+  await expect(offers).toContainText(labels['quickSearch.allowWordGaps']);
+  await expect(offers).toContainText(labels['auto.off']);
+  await expect(offers).toContainText('۲');
+  await offers.click();
+  await expect(page.locator('[data-search-address]')).toHaveCount(2);
+  await expect.poll(() => {
+    const params = new URL(page.url()).searchParams;
+    return [params.get('wo'), params.get('wg'), params.get('h')];
+  }).toEqual([null, '1', '0']);
+});
+
+test('empty search corrects the actual field only after a click', async ({page}) => {
+  await page.goto('/q?q=' + encodeURIComponent('الرحمنن') + '&n=1&h=0&scope=all&rel=all');
+  const field = page.locator('[data-search-workspace]').getByRole('combobox');
+  const fix = page.locator('.search-recoveries button').filter({hasText:'الرحمن'});
+  await expect(fix).toBeVisible({timeout:30000});
+  await expect(field).toHaveValue('الرحمنن');
+  await fix.click();
+  await expect(field).toHaveValue('الرحمن');
+  await expect(page.locator('[data-search-address]').first()).toBeVisible();
+  await expect(fix).toHaveCount(0);
+});
+
+test('quick empty search offers an in-surah correction', async ({page}) => {
+  await page.goto('/s/1');
+  await page.locator('.reader-quick-search-trigger').click();
+  const field = page.locator('.quick-surah-search').getByRole('searchbox');
+  await field.fill('الرحمنن');
+  await page.locator('.search-recoveries button').filter({hasText:'الرحمن'}).click({timeout:20000});
+  await expect(field).toHaveValue('الرحمن');
+  await expect(page.locator('.quick-search-status .analysis-position-button')).toBeVisible();
 });

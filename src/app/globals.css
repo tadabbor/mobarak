@@ -3051,3 +3051,37 @@ html[data-app-update] .search-and-go:not([data-search-dock]) {
 .library-row label { flex:1; min-height:44px; overflow-wrap:anywhere; }
 .library-row input { width:20px; height:20px; flex:none; accent-color:var(--sage); }
 .library-row small { display:block; line-height:1.9; color:var(--ink-soft); }
+
+.search-page-results > .search-empty.search-miss {
+  min-height: min(100%, 64dvh);
+  justify-content: center;
+  padding: 20px 10px;
+}
+.search-recoveries {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 6px auto;
+}
+.search-recoveries button, .search-empty .search-recoveries button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  min-height: 40px;
+  max-width: 100%;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--word-selected) 25%, var(--paper));
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+  text-align: start;
+}
+.search-recoveries svg, .search-recoveries small { flex: none; }
+.search-recoveries button > span { text-wrap: balance; }
+.search-recoveries bdi { overflow-wrap: anywhere; }
+.search-recoveries small { border-inline-start: 1px solid var(--line); padding-inline-start: 8px; color: var(--ink-soft); }
+.search-recoveries button:hover, .search-recoveries button:focus-visible { border-color: currentColor; }

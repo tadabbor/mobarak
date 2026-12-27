@@ -17,9 +17,9 @@ test('old root and quick settings survive individual changes and invalid fields'
   try {
     saveMatching({ includeNear: true })
     expect(freshSearchState('s', { query: 'تواصی', mode: 'text', surahs: [] })).toMatchObject({
-      includeRoots: true, includeNear: true, scopeVariant: 'all', phase3: { orderedWords: true },
+      includeRoots: true, includeNear: false, scopeVariant: 'all', phase3: { orderedWords: true },
     })
-    expect(readMatching()).toEqual({ includePartial: true, orderedWords: true, allowWordGaps: false, spellingSensitive: false, includeRoots: true, includeNear: true })
+    expect(readMatching()).toEqual({ includePartial: true, orderedWords: true, allowWordGaps: false, spellingSensitive: false, includeRoots: true, includeNear: false })
   } finally {
     if (storage) Object.defineProperty(globalThis, 'localStorage', storage)
     else Reflect.deleteProperty(globalThis, 'localStorage')

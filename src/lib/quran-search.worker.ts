@@ -1,12 +1,15 @@
+import { createCorrections, searchRecoveries } from './search-recovery'
 import { decodeSearchCorpus } from './search-corpus'
 import { parseProfessionalQuery } from './professional-query'
 import { createSearchSession, type SearchSessionOptions } from './quran-search-session'
 import { createSearchSuggestions } from './search-suggestions'
 import type { AnalysisSelection } from './analysis'
-let engine: Promise<{ search: ReturnType<typeof createSearchSession>; suggest: ReturnType<typeof createSearchSuggestions> }> | undefined
+let latest = 0
+let engine: Promise<{ corrections: ReturnType<typeof createCorrections>; search: ReturnType<typeof createSearchSession>; suggest: ReturnType<typeof createSearchSuggestions> }> | undefined
 self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | { id: number; query: string; options?: SearchSessionOptions; filter?: AnalysisSelection | null; phase2?: boolean; countsKey?: string; emptyScope?: boolean }>) => {
   if ('warmup' in event.data) { self.postMessage({ ready: true }); return }
   const { id, query, options, filter, phase2, countsKey, emptyScope } = event.data
+  latest = id
   const start = performance.now()
   try {
     engine ??= (async () => {
@@ -15,9 +18,9 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
       const source = response?.ok ? response : await caches.match('/data/quran-search.json')
       if (!source?.ok) throw new Error('corpus')
       const corpus = decodeSearchCorpus(await source.json())
-      return { search: createSearchSession(corpus), suggest: createSearchSuggestions(corpus) }
+      return { corrections: createCorrections(corpus), search: createSearchSession(corpus), suggest: createSearchSuggestions(corpus) }
     })().catch(error => { engine = undefined; throw error })
-    const { search, suggest } = await engine
+    const { search, suggest, corrections } = await engine
     const ready = performance.now()
     const results = emptyScope ? [] : search(query, options, filter)
     if (countsKey) {
@@ -28,10 +31,11 @@ self.addEventListener('message', async (event: MessageEvent<{ warmup: true } | {
     }
     const ordinary = !filter && !emptyScope && parseProfessionalQuery(query).status === 'ordinary'
     const suggestions = ordinary ? suggest(query, options?.mode, options?.surahs, phase2) : []
-    // Keep an explicit adjacency constraint until the user accepts a broader search.
-    const gapCount = phase2 && ordinary && !results.length && options?.allowWordGaps === false &&
-      options.phase3?.relation === 'all' && /\S\s+\S/u.test(query)
-      ? search(query, { ...options, allowWordGaps: true }).length : 0
-    self.postMessage({ id, results, suggestions, gapCount, ...(phase2 ? { timing: { initMs: ready - start, searchMs: performance.now() - ready } } : {}) })
+    self.postMessage({ id, results, suggestions, ...(phase2 ? { timing: { initMs: ready - start, searchMs: performance.now() - ready } } : {}) })
+    if (ordinary && !results.length && options?.phase3 && latest === id) {
+      await new Promise(resolve => setTimeout(resolve, 220))
+      const offers = await searchRecoveries(query, options, search, corrections, () => latest === id).catch(() => [])
+      if (latest === id && offers.length) self.postMessage({ id, offers })
+    }
   } catch { self.postMessage({ id, key: countsKey, error: true }) }
 })

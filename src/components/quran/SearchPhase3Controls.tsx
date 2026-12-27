@@ -2,7 +2,7 @@
 import { useReaderDesktop } from './useReaderDesktop'
 
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ToggleEvent, type ReactNode } from 'react'
-import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Space, SpellCheck, Settings2, SpellCheck2, Sprout, Tags } from 'lucide-react'
+import { ArrowDownUp, ArrowDown01, ArrowDown10, ArrowDownNarrowWide, ArrowDownWideNarrow, ChevronDown, Check, Layers3, ListChecks, ListOrdered, ListTodo, Quote, ScanText, Space, Settings2, SpellCheck2, Sprout, Tags } from 'lucide-react'
 import type { SearchMatching } from '@/lib/search-matching'
 import SearchFilterRow from './SearchFilterRow'
 import { t } from '@/lib/i18n'
@@ -216,8 +216,6 @@ export function SearchWorkspaceSettings({ matching, onMatching, quick = false, o
       onChange: (orderedWords: boolean) => onMatching({ orderedWords }) },
     { icon: Space, label: t('quickSearch.allowWordGaps'), checked: matching.allowWordGaps ?? true, disabled: disableOrder,
       onChange: (allowWordGaps: boolean) => onMatching({ allowWordGaps }) },
-    { icon: SpellCheck, label: t('ui.8a8b5ac72e'), help: t('search.typoHelp'), checked: matching.includeNear && !matching.spellingSensitive,
-      disabled: matching.spellingSensitive, onChange: (includeNear: boolean) => changeTextMatching({ includeNear }) },
   ]
   const fields = <>
     <section data-phase3-cooccurrence>

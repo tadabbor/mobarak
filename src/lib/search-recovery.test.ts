@@ -1,0 +1,33 @@
+import { expect, test } from 'bun:test'
+import { createCorrections, searchRecoveries } from './search-recovery'
+import { createSearchSession, type SearchCorpus } from './quran-search-session'
+import { defaultPhase3SearchOptions } from './search-query'
+
+const corpus: SearchCorpus = {
+  verses: [[1,1,['صبر','على','نصر']], [1,2,['الرحمن']], [2,1,['نصر','صبر']]],
+  morphology: { '1:1': [['صبر',null,null], [null,null,null], ['نصر',null,null]] },
+}
+const search = createSearchSession(corpus)
+const correct = createCorrections(corpus)
+const options = { surahs:[1], allowWordGaps:false, includeRoots:false, phase3:{...defaultPhase3SearchOptions(), orderedWords:true} }
+const recover = (query: string) => searchRecoveries(query, options, search, correct, () => true)
+
+test('a joint change is offered only if both switches are necessary in the chosen scope', async () => {
+  expect(await recover('نصر صبر')).toEqual([{change:{allowWordGaps:true, orderedWords:false},count:1}])
+  expect(await recover('صبر نصر')).toEqual([{change:{allowWordGaps:true},count:1}])
+})
+test('unproductive roots and corrections never become chips', async () => {
+  expect(await recover('زززززز')).toEqual([])
+  expect(await recover('الرحمنن')).toEqual([{change:{},query:'الرحمن',count:1}])
+  expect(await searchRecoveries('الرحمنن', {...options,surahs:[2]}, search, correct, () => true)).toEqual([])
+})
+test('a superseded request stops before doing more work', async () => {
+  expect(await searchRecoveries('نصر صبر', options, () => { throw Error('stale') }, correct, () => false)).toEqual([])
+})
+
+test('root expansion is offered when it recovers a different form', async () => {
+  const local = createSearchSession({verses:[[1,1,['اذهب']]], morphology:{'1:1':[['ذهب',null,null]]}})
+  const strict = {...options, includePartial:false}
+  expect(await searchRecoveries('ذهب', strict, local, () => [], () => true))
+    .toEqual([{change:{includeRoots:true}, count:1}])
+})

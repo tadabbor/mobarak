@@ -11,6 +11,8 @@ import DestinationOptions, { useDestinationSelection } from './DestinationOption
 import type { SurahMeta, Meta } from '@/lib/quran'
 import { loadSurah, toFa } from '@/lib/quran'
 import { createSearchSession, type SearchCorpus, type SearchSessionOptions } from '@/lib/quran-search-session'
+import SearchRecoveryChips from './SearchRecoveryChips'
+import { createCorrections, searchRecoveries, type SearchRecovery } from '@/lib/search-recovery'
 import { createQuranSearchWorker } from '@/lib/quran-search-client'
 import { defaultPhase3SearchOptions } from '@/lib/search-query'
 import type { QuranSearchResult } from '@/lib/quran-search'
@@ -64,6 +66,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
     isExplicitDestinationQuery(query, destinations))
   const selection = useDestinationSelection(destinations)
   const activeDestination = navigationOnly || selection.chosenDestination ? selection.active : -1
+  const [offers, setOffers] = useState<SearchRecovery[]>([])
   const [results, setResults] = useState<QuranSearchResult[]>([])
   const [index, setIndex] = useState(0)
   const [answered, setAnswered] = useState('')
@@ -77,7 +80,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const [engine, setEngine] = useState<ReturnType<typeof createSearchSession> | null>(null)
+  const [engine, setEngine] = useState<{search: ReturnType<typeof createSearchSession>; corrections: ReturnType<typeof createCorrections>} | null>(null)
   const request = useRef(0)
   const pick = useRef(onPick)
   useEffect(() => { pick.current = onPick }, [onPick])
@@ -104,7 +107,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
         corpus.morphology[key] = verse.w.map(word => [word.r ?? null, word.lemma ?? null, word.form ?? null])
         corpus.waw![key] = verse.w.flatMap((word, i) => word.wa ? [i + 1] : [])
       }
-      if (live) setEngine(() => createSearchSession(corpus))
+      if (live) setEngine({search:createSearchSession(corpus), corrections:createCorrections(corpus)})
     }).catch(() => { if (live) setError(true) })
     return () => { live = false }
   }, [surah.n, active])
@@ -115,7 +118,7 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const localEngine = scope === 'surah' ? engine : null
   useEffect(() => {
     const id = ++request.current
-    setError(false); setResults([]); setIndex(0); setAnswered('')
+    setError(false); setOffers([]); setResults([]); setIndex(0); setAnswered('')
     revealed.current = false
     const value = query.trim()
     if (syntax === 'invalid' || navigationOnly) { setBusy(false); return }
@@ -139,14 +142,23 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
           phase3: { ...defaultPhase3SearchOptions(), cooccurrence: matching.cooccurrence, orderedWords: matching.orderedWords, spellingSensitive: matching.spellingSensitive },
         }
         if (scope === 'quran' && worker.current) {
-          worker.current.onmessage = (event: MessageEvent<{id:number;results?:QuranSearchResult[];error?:boolean}>) => {
+          worker.current.onmessage = (event: MessageEvent<{id:number;offers?:SearchRecovery[];results?:QuranSearchResult[];error?:boolean}>) => {
             if (event.data.id !== request.current) return
+            if (event.data.offers) { setOffers(event.data.offers); return }
             if (event.data.error) { setError(true); setBusy(false) }
             else receive(event.data.results ?? [])
           }
           worker.current.onerror = () => { if (id === request.current) { setError(true); setBusy(false) } }
           worker.current.postMessage({ id, query: value, options })
-        } else if (localEngine) receive(localEngine(value, options))
+        } else if (localEngine) {
+          const hits = localEngine.search(value, options)
+          receive(hits)
+          if (!hits.length && syntax === 'ordinary') window.setTimeout(() => {
+            const current = () => id === request.current
+            if (current()) void searchRecoveries(value, options, localEngine.search, localEngine.corrections, current)
+              .then(items => { if (current()) setOffers(items) }).catch(() => {})
+          }, 220)
+        }
       } catch { setError(true); setBusy(false) }
     }, 60)
     return () => { clearTimeout(timer); request.current++ }
@@ -162,6 +174,12 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const neighborAddress = (result: QuranSearchResult | undefined) => result
     ? `${meta.surahs[result.s - 1].fa} ${toFa(result.a)}` : undefined
   const options = <>
+    {active && answered === criteria && offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change,query:corrected}) => {
+      selection.reset()
+      setPendingEnter('')
+      if (corrected) setQuery(corrected)
+      else updateMatching(change)
+    }} />}
     {destinations.length > 0 && <div className="quick-jump-options">
       <span className="quick-navigation-label"><MousePointer2 size={15} aria-hidden="true" />{t('quickSearch.goTo')}</span>
       <DestinationOptions id={selection.id} active={activeDestination} options={destinations} onPick={onNavigate} className="quick-destination-chips" asChips />

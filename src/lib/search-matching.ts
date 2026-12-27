@@ -14,6 +14,7 @@ export function readMatching(quick = false): SearchMatching {
   const saved = readStored<Partial<SearchMatching> | null>(key, null)
   const matching = { ...defaults, orderedWords: quick, allowWordGaps: !quick, includeRoots: readStored<unknown>(rootKey, false) === true }
   for (const field of Object.keys(defaults) as (keyof typeof defaults)[]) {
+    if (field === 'includeNear') continue
     const value = saved?.[field]
     if (typeof value === 'boolean') matching[field] = value
   }
@@ -28,8 +29,8 @@ export function saveMatching(change: Partial<SearchMatching>) {
 }
 
 export function matchingFromLink(state: SearchLinkState): SearchMatching {
-  const { includeRoots, includeNear, includePartial, allowWordGaps, phase3 } = state
-  return { includeRoots, includeNear, includePartial, allowWordGaps,
+  const { includeRoots, includePartial, allowWordGaps, phase3 } = state
+  return { includeRoots, includeNear: false, includePartial, allowWordGaps,
     cooccurrence: phase3?.cooccurrence, orderedWords: !!phase3?.orderedWords, spellingSensitive: !!phase3?.spellingSensitive }
 }
 

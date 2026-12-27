@@ -28,6 +28,8 @@ import type { VerseAddress } from '@/lib/verse-link'
 import { SEARCH_AND_GO_PHASE_2, SEARCH_AND_GO_PHASE_3, searchLink, type SearchScopeVariant, type SearchPhase3State, type SearchLinkState, type SearchResultPosition } from '@/lib/search-link'
 import { filterSearchFacets, searchFacetCounts } from '@/lib/search-facets'
 import SearchFilterRow from './SearchFilterRow'
+import SearchRecoveryChips from './SearchRecoveryChips'
+import type { SearchRecovery } from '@/lib/search-recovery'
 import { useSearchMatching } from './useSearchMatching'
 import { writeStored } from '@/lib/reader-storage'
 import SearchPhase3Controls, { SearchWorkspaceSettings, SearchWorkspaceSort } from './SearchPhase3Controls'
@@ -52,6 +54,7 @@ interface Props {
     position?: SearchResultPosition
     unified?: {
       mode: SearchMode
+      onQueryChange: (value: string) => void
       onTextMode: () => void
       run: boolean
       controls: boolean
@@ -150,7 +153,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
   const [translations, setTranslations] = useState<Record<number, Translations>>({})
   const [translationErrors, setTranslationErrors] = useState<number[]>([])
   const [translationRetry, setTranslationRetry] = useState(0)
-  const [gapCount, setGapCount] = useState(0)
+  const [offers, setOffers] = useState<SearchRecovery[]>([])
   const [rawResults, setResults] = useState<QuranSearchResult[]>([])
   const [working, setBusy] = useState(!!inline && open)
   const [answerKey, setAnswerKey] = useState('')
@@ -324,11 +327,12 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
       try {
         if (!worker.current) {
           worker.current = createQuranSearchWorker()
-          worker.current.onmessage = (event: MessageEvent<{ id: number; results?: QuranSearchResult[]; gapCount?: number; suggestions?: string[]; error?: boolean }>) => {
+          worker.current.onmessage = (event: MessageEvent<{ id: number; results?: QuranSearchResult[]; offers?: SearchRecovery[]; suggestions?: string[]; error?: boolean }>) => {
             if (event.data.id !== request.current) return
+            if (event.data.offers) { setOffers(event.data.offers); return }
             completed.current = event.data.error ? '' : pending.current
             setAnswerKey(pending.current)
-            setGapCount(event.data.gapCount ?? 0)
+            setOffers([])
             setResults(event.data.results ?? []); setSuggestions(event.data.suggestions ?? []); setCompletionIndex(-1); setError(!!event.data.error); setBusy(false)
           }
           worker.current.onerror = () => { setAnswerKey(pending.current); setError(true); setBusy(false); worker.current?.terminate(); worker.current = null }
@@ -459,8 +463,6 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         </div>
   const matchingPreferences = [
     { label: t('ui.5105840a21'), checked: includePartial, disabled: !!occurrenceFilter || mode !== 'text', onChange: (includePartial: boolean) => updateMatching({ includePartial }) },
-    { label: t('ui.8a8b5ac72e'), checked: includeNear && !spellingSensitive, help: t('search.typoHelp'),
-      disabled: !!occurrenceFilter || mode !== 'text' || spellingSensitive, onChange: (includeNear: boolean) => updateMatching({ includeNear }) },
   ]
   const gap = { icon: Space, label: t('quickSearch.allowWordGaps'), checked: allowWordGaps ?? true,
     disabled: explicitLogic || config.relation !== 'all', onChange: (allowWordGaps: boolean) => updateMatching({ allowWordGaps }) }
@@ -532,7 +534,6 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         </div>
         </>}
         {!dockFilters && filterRow}
-        {includeNear && !spellingSensitive && mode === 'text' && <button type="button" className="search-active-filter" aria-label={t("ui.74ae9ec1c4")} onClick={() => updateMatching({ includeNear: false })}>{t("ui.36ee5635ee")}{' '}<X size={12} /></button>}
         {occurrenceFilter && <div className="search-active-filter"><span>{includeRoots && canExpandRoots ? t("ui.0b6f9a295b",{p0:(occurrenceFilter.root ?? '')}) : occurrenceFilter.tab === 'form' ? t("ui.b87b342872",{p0:(occurrenceFilter.form),p1:(occurrenceFilter.root ?? '')}) : t("ui.108e40c64f",{p0:(occurrenceFilter.text)})}</span><button type="button" aria-label={t("ui.96ad94b293")} onClick={onClearOccurrenceFilter}><X size={14} /></button></div>}
       </div>
       {unified?.controls && !phase3 && facetControls}
@@ -552,17 +553,18 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
           <SearchWorkspaceSort config={config} onConfig={setConfig} />
         </div>}
       </div>
-      <div ref={list} className="search-page-results nice-scroll" hidden={phase3 && !busy && !error && valid && !results.length && !gapCount} tabIndex={-1} aria-label={t("ui.57f03a82b0")} aria-busy={busy} onScroll={event => { scroll.current = event.currentTarget.scrollTop }}>
+      <div ref={list} className="search-page-results nice-scroll" tabIndex={-1} aria-label={t("ui.57f03a82b0")} aria-busy={busy} onScroll={event => { scroll.current = event.currentTarget.scrollTop }}>
         {!dockFilters && !phase3 && (!inline || lemmas.length > 0 || forms.length > 0) && facetControls}
         {!inline && !valid && !invalidSyntax && <div className="search-empty"><BookOpen size={34} /><h2>{t("ui.2c2cdb504e")}</h2><p>{t("ui.9535464700")}</p><div>{[t("ui.cfd7c4bd1f"), t("ui.72dbd6c944"), t("ui.e7e17d45e9")].map(text => <button type="button" key={text} onClick={() => setQuery(text)}>{text}</button>)}</div></div>}
         {error && <button type="button" className="chip" onClick={() => setRetry(value => value + 1)}>{t("ui.be9b8b4f2b")}</button>}
-        {phase3 && !busy && !error && valid && !results.length && gapCount > 0 && <div className="search-empty">
+        {!busy && !error && valid && !results.length && <div className="search-empty search-miss">
+          <Search size={28} aria-hidden="true" />
           <h2>{t('ui.b548ad6007')}</h2>
-          <button type="button" data-allow-gaps onClick={() => updateMatching({ allowWordGaps: true })}>
-            {t('quickSearch.allowWordGaps')} · {t('search.totalResults', { total: toFa(gapCount) })}
-          </button>
+          {offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change, query: corrected}) => {
+            if (corrected) (unified?.onQueryChange ?? setQuery)(corrected)
+            else updateMatching(change)
+          }} />}
         </div>}
-        {!phase3 && !busy && !error && valid && !results.length && <div className="search-empty"><Search size={30} aria-hidden="true" /><h2>{t("ui.b548ad6007")}</h2><p>{t("ui.d0c738e420")}</p></div>}
         {!busy && !error && valid && results.slice(0, visible).map((result, index) => <div key={`${result.s}:${result.a}`}>
           {!phase3 && !occurrenceFilter && (index === 0 || results[index - 1].kind !== result.kind) && <h2 className="search-result-group">{t(labels[result.kind])}{' · '}{t('search.totalResults', { total: groupCounts[result.kind] })}</h2>}
           <article className="search-result-card" data-search-result-index={index + 1} data-search-address={`${result.s}:${result.a}`}><button type="button" className="search-result-open" aria-current={unified?.selected?.s === result.s && unified?.selected?.a === result.a || undefined} aria-label={t("ui.a55b5ca0c4",{p0:(meta.surahs[result.s - 1]?.fa),p1:(toFa(result.a))})} onClick={() => {

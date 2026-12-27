@@ -4,9 +4,10 @@ export interface AppRelease { version:string; date:string; title:string; changes
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
   version:'0.9.1.1',date:'2026-12-27',title:'پیشنهادهای جست‌وجو و نمایش آیات',
-  changeKinds:['improvement','improvement','fix','fix'],changes:[
+  changeKinds:['improvement','improvement','improvement','fix','fix'],changes:[
     'اگر جست‌وجو نتیجه نداشت، پیشنهادهایی مثل اصلاح املا، پذیرش هم‌ریشه‌ها یا جست‌وجو در کل قرآن را با تعداد نتیجه‌ها می‌بینید. با یک لمس، همهٔ تغییرهای همان پیشنهاد اعمال می‌شوند.',
     'در جست‌وجوی چند واژه در یک سیاق یا سوره، بخش‌های مرتبط آیات را کنار هم می‌بینید. آیات پیاپی با شمارهٔ آیه از هم جدا می‌شوند.',
+    'در دفتر مطالعه، ابزارهای پشتیبان‌گیری کنار هم قرار گرفته‌اند و چیدمان راست‌به‌چپ گزارش‌های چاپی و ورد اصلاح شده است.',
     'اگر جست‌وجوی سریع نتیجه نداشته باشد، به جای قبلی مطالعه برمی‌گردید و برجسته‌سازی نتیجهٔ قبلی پاک می‌شود.',
     'پس از به‌روزرسانی، دفتر مطالعه دیگر پیام نصب همان نسخه را تکرار نمی‌کند.',
   ],
@@ -567,7 +568,7 @@ export function parseAppUpdate(value:unknown):AppUpdate {
   releases.sort((a,b)=>compareRelease(b.version,a.version))
   return {build:data.version,releases,latest:releases[0]}
 }
-export async function checkAppUpdate(signal?:AbortSignal){const response=await fetch('/api/version',{cache:'no-store',signal:signal??AbortSignal.timeout(10000)});if(!response.ok)throw new Error('version');return parseAppUpdate(await response.json())}
+export async function checkAppUpdate(signal?:AbortSignal){const response=await fetch('/api/version',{headers:{'X-Reader-Release':CURRENT_RELEASE},cache:'no-store',signal:signal??AbortSignal.timeout(10000)});if(!response.ok)throw new Error('version');return parseAppUpdate(await response.json())}
 
 export function shouldShowUpdateBanner(update: AppUpdate, installedBuild?: string) {
   return appUpdateStatus(update, installedBuild) === 'available' &&

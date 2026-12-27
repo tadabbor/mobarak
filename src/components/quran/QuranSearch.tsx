@@ -9,7 +9,7 @@ import {t,uiDirection} from '@/lib/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {IconTranslate} from './Ornaments'
-import { Search, X, LoaderCircle, ArrowRight, Funnel, BookOpen, MoreVertical, Link, Check, Share2, Space } from 'lucide-react'
+import { Search, SearchX, X, LoaderCircle, ArrowRight, Funnel, BookOpen, MoreVertical, Link, Check, Share2, Space } from 'lucide-react'
 import type { Meta, Translator, Translations } from '@/lib/quran'
 import { loadTrans, toFa, morphologyLabel } from '@/lib/quran'
 import { type AnalysisSelection } from '@/lib/analysis'
@@ -540,7 +540,7 @@ export default function QuranSearch({ open, onOpenChange, meta, currentSurah, on
         {!inline && !valid && !invalidSyntax && <div className="search-empty"><BookOpen size={34} /><h2>{t("ui.2c2cdb504e")}</h2><p>{t("ui.9535464700")}</p><div>{[t("ui.cfd7c4bd1f"), t("ui.72dbd6c944"), t("ui.e7e17d45e9")].map(text => <button type="button" key={text} onClick={() => setQuery(text)}>{text}</button>)}</div></div>}
         {error && <button type="button" className="chip" onClick={() => setRetry(value => value + 1)}>{t("ui.be9b8b4f2b")}</button>}
         {!busy && !error && valid && !results.length && <div className="search-empty search-miss">
-          <Search size={28} aria-hidden="true" />
+          <SearchX size={34} strokeWidth={1.6} aria-hidden="true" />
           <h2>{t('ui.b548ad6007')}</h2>
           {offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change, query: corrected, wholeQuran}) => {
             if (wholeQuran) changeWorkspaceScope({variant:'all', surahs:[]})

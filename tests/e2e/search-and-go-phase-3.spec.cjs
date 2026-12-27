@@ -1220,3 +1220,39 @@ test('Qasas spelling recovery ranks the correction, its roots and the whole Qura
     await expect.poll(() => new URL(page.url()).searchParams.get('scope')).toBe(index === 1 ? 'single' : 'all');
   }
 });
+
+test('quick corrections fit a single row and full search stacks neutral choices', async ({page}) => {
+  await page.goto('/s/24');
+  const marker = page.locator('.flow-quran .ayah-marker').first();
+  await expect(marker).toBeVisible();
+  await expect(marker).toHaveCSS('color', 'rgb(14, 42, 34)');
+  await page.locator('.reader-quick-search-trigger').click();
+  await page.locator('.quick-search-scope button').last().click();
+  await page.locator('.quick-surah-search input[type=search]').fill('رحمتت');
+  const quick = page.locator('.quick-search-miss .search-recoveries');
+  await expect(quick.locator('.chip').nth(1)).toBeAttached({timeout:30000});
+  for (const width of (page.viewportSize().width >= 1024 ? [1126,320,1126] : [320])) {
+    await page.setViewportSize({width,height:800});
+    await expect(quick.locator('.chip:visible')).toHaveCount(width === 320 ? 1 : 2);
+    await expect(quick.locator('.chip').first()).toHaveCSS('height','28px');
+    await expect(quick.locator('.chip').first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    expect(await quick.evaluate(row => {
+      const area = row.getBoundingClientRect();
+      return Array.from(row.children).every(chip => {
+        const rect = chip.getBoundingClientRect();
+        return getComputedStyle(chip).visibility === 'hidden' ||
+          (rect.left >= area.left - 0.5 && rect.right <= area.right + 0.5 && rect.top === area.top);
+      });
+    })).toBe(true);
+  }
+
+  await page.goto('/q?q=رحمت&s=28&scope=single&rel=all&sp=1&h=0&p=0');
+  const offers = page.locator('.search-miss .chip');
+  await expect(offers).toHaveCount(3,{timeout:30000});
+  await expect(page.locator('.search-miss .lucide-search-x')).toBeVisible();
+  await expect(offers.first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect.poll(() => offers.evaluateAll(buttons => buttons.length === 3 && buttons.every((button,i) =>
+    button.scrollWidth <= button.clientWidth + 1 &&
+    (!i || button.getBoundingClientRect().top > buttons[i-1].getBoundingClientRect().bottom)
+  ))).toBe(true);
+});

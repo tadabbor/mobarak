@@ -3,6 +3,13 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.9.1.2',date:'2026-12-27',title:'پیشنهادهای جست‌وجو و خوانایی شمارهٔ آیه‌ها',
+  changeKinds:['improvement','improvement','fix'],changes:[
+    'در جست‌وجوی سریع فقط پیشنهادهایی را می‌بینید که در یک ردیف کنار پیام نبود نتیجه جا می‌شوند.',
+    'اگر جست‌وجو نتیجه نداشته باشد، پیشنهادها در صفحهٔ نتایج زیر هم و بدون رنگ انتخاب نمایش داده می‌شوند.',
+    'شمارهٔ آیه‌ها در پوستهٔ کاغذی پررنگ‌تر شده‌اند.',
+  ],
+},{
   version:'0.9.1.1',date:'2026-12-27',title:'پیشنهادهای جست‌وجو و نمایش آیات',
   changeKinds:['improvement','improvement','improvement','fix','fix'],changes:[
     'اگر جست‌وجو نتیجه نداشت، پیشنهادهایی مثل اصلاح املا، پذیرش هم‌ریشه‌ها یا جست‌وجو در کل قرآن را با تعداد نتیجه‌ها می‌بینید. با یک لمس، همهٔ تغییرهای همان پیشنهاد اعمال می‌شوند.',

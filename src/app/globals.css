@@ -321,7 +321,7 @@ body {
   min-inline-size: 24px;
   margin-inline: .04em;
   padding: 0;
-  color: var(--teal);
+  color: var(--ink);
   font: normal 30px 'Hafs', serif;
   line-height: max(24px, 1.05em);
   letter-spacing: normal;
@@ -329,6 +329,7 @@ body {
   text-align: center;
   vertical-align: baseline;
 }
+[data-theme='paper'] .flow-quran .ayah-marker { -webkit-text-stroke: .32px currentColor; }
 button.ayah-marker { cursor: pointer; touch-action: manipulation; }
 button.ayah-marker:focus-visible { outline: 2px solid var(--sage); outline-offset: 1px; }
 .mushaf-line .ayah-marker { margin-inline: 0; color: var(--ink); }
@@ -1407,7 +1408,7 @@ input[type='range'].page-slider::-moz-range-thumb {
 .search-empty h2 { font-size: 17px; font-weight: 700; color: var(--ink); }
 .search-empty p { font-size: 12px; line-height: 2; max-width: 340px; }
 .search-empty > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.search-empty button { border: 1px solid var(--line); border-radius: 18px; padding: 7px 12px; font-size: 12px; }
+.search-empty button:not(.chip) { border: 1px solid var(--line); border-radius: 18px; padding: 7px 12px; font-size: 12px; }
 @media (min-width: 768px) { .search-page-header { padding-inline: 32px; padding-top: 24px; } .search-page-results { padding-inline: 32px; } .search-results-summary { padding-inline: 34px; } .search-page-title h1 { font-size: 24px; } }
 @media (max-width: 360px) { .search-page-header { padding-inline: 12px; } .search-page-title { margin-bottom: 12px; } .search-match-options { gap: 2px 11px; } .search-scope-action { font-size: 9px; } }
 .search-page-header { max-height: 70dvh; overflow-y: auto; }
@@ -1494,7 +1495,10 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .quick-search-results-slot { min-width: 0; margin-inline-start: auto; }
 .quick-search-results-slot:empty { display: none; }
 .quick-search-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-soft); }
-.quick-search-miss { justify-content: center; margin-block-start: 4px; }
+.quick-search-miss { display: flex; align-items: center; gap: 8px; margin-block: 4px 6px; }
+.quick-search-miss .quick-search-status { flex: none; }
+.quick-search-miss .search-recoveries { display: flex; gap: 6px; min-width: 0; overflow: clip; }
+.quick-search-miss .chip { flex: none; }
 .quick-search-status button { min-height: 32px; white-space: nowrap; }
 .quick-search-status button:disabled { opacity: .4; }
 .quick-search-status .analysis-repeat-button { gap: 0; padding-inline: 1px; font-size: 11px; }
@@ -3049,33 +3053,24 @@ html[data-app-update] .search-and-go:not([data-search-dock]) {
   justify-content: center;
   padding: 20px 10px;
 }
-.search-recoveries {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+.search-miss > .search-recoveries {
+  flex-flow: column nowrap;
+  align-items: stretch;
   max-width: 100%;
-  margin: 6px auto;
+  margin-block-start: 6px;
 }
-.search-recoveries button, .search-empty .search-recoveries button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
+.search-miss .search-recoveries .chip {
   min-height: 40px;
-  max-width: 100%;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--word-selected) 25%, var(--paper));
+  padding: 6px 12px;
+  gap: 8px;
   color: var(--ink);
   font-size: 13px;
-  line-height: 1.65;
+  white-space: normal;
   text-align: start;
 }
 .search-recoveries svg, .search-recoveries small { flex: none; }
-.search-recoveries button > span { text-wrap: balance; }
 .search-recoveries bdi { overflow-wrap: anywhere; }
-.search-recoveries small { border-inline-start: 1px solid var(--line); padding-inline-start: 8px; color: var(--ink-soft); }
+.search-recoveries small { margin-inline-start: auto; border-inline-start: 1px solid var(--line); padding-inline-start: 6px; color: var(--ink-soft); }
 .search-recoveries button:hover, .search-recoveries button:focus-visible { border-color: currentColor; }
 
 .search-verse-gap {

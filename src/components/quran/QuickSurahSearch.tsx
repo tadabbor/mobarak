@@ -202,14 +202,16 @@ export default function QuickSurahSearch({ origin, optionsBar, active, onActivat
   const neighborAddress = (result: QuranSearchResult | undefined) => result
     ? `${meta.surahs[result.s - 1].fa} ${toFa(result.a)}` : undefined
   const options = <>
-    {miss && <span className="quick-search-status quick-search-miss" role="status">{t('ui.292cf63931')}</span>}
-    {active && answered === criteria && offers.length > 0 && <SearchRecoveryChips offers={offers} apply={({change,query:corrected,wholeQuran}) => {
-      selection.reset()
-      setPendingEnter('')
-      if (wholeQuran) onScopeChange('quran')
-      if (corrected) setQuery(corrected)
-      if (Object.keys(change).length) updateMatching(change)
-    }} />}
+    {miss && <div className="quick-search-miss">
+      <span className="quick-search-status" role="status">{t('ui.292cf63931')}</span>
+      {offers.length > 0 && <SearchRecoveryChips compact offers={offers} apply={({change,query:corrected,wholeQuran}) => {
+        selection.reset()
+        setPendingEnter('')
+        if (wholeQuran) onScopeChange('quran')
+        if (corrected) setQuery(corrected)
+        if (Object.keys(change).length) updateMatching(change)
+      }} />}
+    </div>}
     {destinations.length > 0 && <div className="quick-jump-options">
       <span className="quick-navigation-label"><MousePointer2 size={15} aria-hidden="true" />{t('quickSearch.goTo')}</span>
       <DestinationOptions id={selection.id} active={activeDestination} options={destinations} onPick={onNavigate} className="quick-destination-chips" asChips />

@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import {
-  AppWindow, Cast, Check, Copy, Ellipsis, EllipsisVertical,
+  AppWindow, Check, Copy, Ellipsis,
   File, Grid2X2, MonitorDown, MousePointer2, RotateCcw, Share, SlidersHorizontal, SquarePlus,
 } from 'lucide-react'
 import { currentLanguage, readUiCatalogue, resolveLanguage, t, uiDirection } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import { embeddedBrowser, type browserGuide } from '@/lib/native-updates'
+import ChromeDemo from './ChromeDemo'
 import { copyText } from './VerseActions'
 
 function BrowserLink({browser}: {browser: string}) {
@@ -41,16 +42,17 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
     return () => { cancelled = true }
   }, [language])
 
+  if (!ios && !mac && !edge) return <div className="chrome-guide">
+    {external && <BrowserLink browser={browser}/>}
+    <ChromeDemo mobile={touch} language={language} names={names}/>
+  </div>
+
   const steps: [typeof Share, string][] = ios ? [
     [Share, 'install.share'], [SquarePlus, 'install.home'], [Check, 'install.add'],
   ] : mac ? [
     [File, 'install.file'], [AppWindow, 'install.dock'], [Check, 'install.add'],
-  ] : guide === 'android' ? [
-    [EllipsisVertical, 'install.menu'], [SquarePlus, 'install.home'], [MonitorDown, 'install.app'],
   ] : [
-    [edge ? Ellipsis : EllipsisVertical, 'install.menu'],
-    [edge ? Grid2X2 : Cast, edge ? 'install.apps' : 'install.shareMenu'],
-    [MonitorDown, edge ? 'install.site' : 'install.page'],
+    [Ellipsis, 'install.menu'], [Grid2X2, 'install.apps'], [MonitorDown, 'install.site'],
   ]
 
   return <div className="browser-steps">

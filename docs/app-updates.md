@@ -87,16 +87,18 @@ installation offer.
 When a browser prompt is unavailable, the illustrated three-step guide opens
 inline. When the browser and app languages differ, it also shows the menu
 names in the supported browser language. It follows Chrome, Edge, Android, iOS
-or Safari menus. An animated pointer or touch indicator demonstrates the
-steps once. Users can replay it. With reduced motion the same steps remain
-visible as a static list. The guide follows the device-specific pattern used
+or Safari menus. The Chrome guide simulates the toolbar, menus and pointer
+on desktop and the home-screen flow on Android over a screenshot of the
+reader. Numbered controls select a step and stop playback. With reduced
+motion, the steps advance manually. Other browsers show an illustrated list.
+The guide follows the device-specific pattern used
 by [PWA Install](https://github.com/khmyznikov/pwa-install).
 
 Only embedded browsers and desktop Firefox show a copy link to switch
 browsers. Copying retains the origin and reader path and omits query
-parameters and fragments. The web option is marked as recommended. The
-device download highlights that it includes the Quran. Web [offline preparation](offline-data.md) remains
-automatic and independent of installation.
+parameters and fragments. The browser description explains that installing
+the app allows offline reading. Web [offline preparation](offline-data.md)
+remains automatic and independent of installation.
 
 On supported web and standalone devices, the same dialog offers a direct link to
 the recommended native file. Other packages expand in place. On devices without

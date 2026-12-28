@@ -2876,22 +2876,11 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   font-size:.9rem; color:var(--ink);
 }
 .web-choice strong { flex:1; min-width:0; }
-.web-choice sup {
-  top:-.45em; display:inline-block; margin-inline-start:.18rem; padding:.13rem .38rem;
-  font-size:.65rem; line-height:1.35; font-weight:500; border-radius:.4rem;
-  background:color-mix(in srgb,var(--gold-deep) 19%,var(--paper)); color:var(--ink);
-}
 .web-choice small { font-size:.73rem; color:var(--ink-soft); }
 .web-choice svg, .install-browser-link button, .install-replay {
   color:color-mix(in srgb, var(--ink) 55%, var(--sage));
 }
-.web-install button.web-choice { background:var(--ink); color:var(--paper); }
-.web-install button.web-choice svg { color:inherit; }
 .web-install details[open] > summary > svg:last-child { transform:rotate(180deg); }
-.installer-offline {
-  display:flex; gap:.3rem; align-items:center; padding:0 .75rem .65rem;
-  font-size:.75rem; line-height:1.55; color:var(--ink);
-}
 .browser-steps { padding:0 .75rem; }
 .browser-steps ol {
   margin:0; list-style:none; padding:0; background:var(--sheet);
@@ -2961,7 +2950,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .install-browser-link p { font-size:.78rem; }
 .install-browser-link button { display:flex; }
 .install-browser-link input { width:100%; font-size:.8rem; user-select:text; }
-.web-install summary:hover, .install-browser-link button:hover, .install-replay:hover { background:var(--word-hover); }
+.web-install .web-choice:hover, .install-browser-link button:hover, .install-replay:hover { background:var(--word-hover); }
 @media (prefers-reduced-motion:reduce) {
   .browser-steps { padding-block-end:.75rem; }
 }

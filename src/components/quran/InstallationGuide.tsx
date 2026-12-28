@@ -31,6 +31,7 @@ function WebInstallation() {
   const { prompt, installed, clearPrompt, confirmInstall } = useAppUpdates()
   const guide = browserGuide(navigator.userAgent, navigator.maxTouchPoints)
   const [pending, setPending] = useState(false)
+  const [expanded, setExpanded] = useState(true)
   const [manual, setManual] = useState(false)
   const browser = navigator as Navigator & { install?: () => Promise<unknown> }
   if (installed) return <p role="status">{t('install.done')}</p>
@@ -56,25 +57,25 @@ function WebInstallation() {
   }
 
   const direct = pending || prompt || (!manual && typeof browser.install === 'function')
-  const title = <strong>{t('install.browser')} <sup>{t('install.recommended')}</sup></strong>
+  const title = <strong>{t('install.browser')}</strong>
   return <section className="web-install">
     {direct ?
       <button type="button" className="web-choice" disabled={pending} onClick={install}>
         <MonitorDown size={21}/>{title}<Download size={17}/>
       </button>
-    : <details open>
+    : <details open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
       <summary className="web-choice">
         <MonitorDown size={21}/>{title}
         <small>{t('install.guide')}</small><ChevronDown size={17}/>
       </summary>
-      <BrowserSteps guide={guide}/>
+      {expanded && <BrowserSteps guide={guide}/>}
     </details>}
   </section>
 }
 
 export default function InstallationGuide({ onOpenChange }: {onOpenChange: (open:boolean) => void}) {
   const mode = useSyncExternalStore(subscribe, displayMode, () => native ? 'native' : 'web')
-  const { installer, openInstaller, opening, failed } = useAppUpdates()
+  const { installed, installer, openInstaller, opening, failed } = useAppUpdates()
   const source = installer?.source
   const store = source && source !== 'github' && source !== 'unknown'
   const Icon = mode === 'web' ? Globe : mode === 'Android' ? Smartphone : AppWindow
@@ -89,7 +90,15 @@ export default function InstallationGuide({ onOpenChange }: {onOpenChange: (open
     <DialogContent className="installer-dialog installation-guide nice-scroll" dir={uiDirection()}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription><Icon size={16}/>{mode === 'web' ? t('install.current') : label}{native && mode !== 'native' && <> ۔ {t('installer.'+mode)}</>}{source && source !== 'unknown' && <> ۔ {t('install.'+source)}</>}</DialogDescription>
+        <DialogDescription>
+          <Icon size={16}/>
+          <span>
+            {mode === 'web' ? t('install.current') : label}
+            {mode === 'web' && !installed && ' ' + t('install.offline')}
+            {native && mode !== 'native' && <> ۔ {t('installer.'+mode)}</>}
+            {source && source !== 'unknown' && <> ۔ {t('install.'+source)}</>}
+          </span>
+        </DialogDescription>
       </DialogHeader>
       {mode === 'web' && <WebInstallation/>}
       {store && <button className="install-option" type="button" disabled={opening} onClick={openInstaller}>

@@ -54,10 +54,11 @@ Release rows keep the backward-compatible `changes: string[]` payload and may
 supply parallel `changeKinds` values (feature, improvement, fix, security, removed).
 Unknown/legacy kinds default to improvement. The dialog shows a distinct icon and
 localized accessible label instead of a bullet. Public notes describe user
-behavior, not internal implementation. History opens with a short preview of the latest
-entry. More expands it and adds five older versions per click. Choosing any
-version in the picker shows its complete notes, even offline. Selecting All
-or reopening history resets the preview. The API still sends the full catalogue.
+behavior, not internal implementation. History opens with five complete entries in a
+bounded scrolling area. Another five appear within 180 pixels of the bottom.
+A manual button is available when IntersectionObserver is unavailable.
+Choosing any version works offline. Selecting All or reopening history
+resets the list. The API still sends the full catalogue.
 
 ## Main menu and native downloads
 

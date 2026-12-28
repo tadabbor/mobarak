@@ -1996,7 +1996,11 @@ html[data-app-update] .quran-search-page { top:var(--app-update-height); height:
 
 .app-update-version { text-decoration:underline; text-underline-offset:3px; font-weight:700; }
 .release-notes-dialog { background:var(--paper); color:var(--ink); border-color:var(--line); display:flex; flex-direction:column; max-height:min(85dvh, calc(100dvh - var(--app-update-height, 0px) - 24px)); top:calc((100dvh + var(--app-update-height, 0px)) / 2); }
-.release-notes-list { min-height:0; overflow-y:auto; padding-inline:2px; }
+.release-notes-list {
+  min-height:0; max-height:min(60dvh,36rem); overflow-y:auto; overscroll-behavior:contain;
+  padding-inline:2px .5rem; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
+}
+.release-notes-list:focus-visible { outline:1px solid var(--sage); outline-offset:3px; }
 .release-notes-list section+section { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; }
 .release-notes-list section { overflow-wrap: anywhere; }
 .release-notes-list h3 { font-weight:700; font-size:14px; display:flex; flex-wrap:wrap; gap:.3rem; justify-content:space-between; align-items:center; color:color-mix(in srgb, var(--ink) 60%, var(--sage)); }
@@ -2013,16 +2017,12 @@ html[data-app-update] .quran-search-page { top:var(--app-update-height); height:
 .release-picker select { position:absolute; inset:0; inline-size:100%; block-size:100%; opacity:0; cursor:pointer; }
 .release-picker:focus-within { border-color:var(--sage); }
 .release-picker:has(:focus-visible) { outline:2px solid var(--sage); outline-offset:2px; }
-.release-notes-list { overscroll-behavior:contain; }
 .release-notes-dialog [data-slot=dialog-title]:focus { outline:none; }
 @supports not selector(::-webkit-scrollbar) {
   .release-notes-dialog, .release-notes-list { scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
 }
-@media (max-width:510px), (max-height:680px) {
-  .release-notes-list[data-preview=true] .release-change + .release-change { display:none; }
-}
-@media (max-height:610px) {
-  .release-notes-list[data-preview=true] ul { display:none; }
+@media (max-width:510px) {
+  .release-notes-dialog[data-slot=dialog-content] { padding:1rem; gap:.75rem; }
 }
 .release-notes-list h3 small { font-weight:400; font-size:12px; color:var(--ink-soft); margin-inline-start:6px; }
 .release-notes-list section>p { font-size:14px; line-height:1.8; margin-block:6px 12px; font-weight:600; }
@@ -2143,7 +2143,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .release-change { display:grid; grid-template-columns:18px minmax(0,1fr); gap:8px; align-items:start; }
 .release-change-icon { display:inline-flex; padding-top:4px; color:var(--sage); }
 .release-change[data-change-kind="fix"] .release-change-icon { color:var(--gold-deep); }
-.release-notes-more { padding-block-start:.7rem; text-align:center; }
+.release-notes-more { min-height:1px; text-align:center; }
 .language-actions button { justify-content:center; text-align:center; }
 
 .release-notes-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
@@ -2892,14 +2892,25 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .installer-others summary::-webkit-details-marker { display:none; }
 .installer-others[open] summary svg { transform:rotate(180deg); }
 .installer-others section { margin-block-start:.75rem; }
-.history-update { flex: none; font-size: .8rem; text-align:center; }
-.history-update [role=status] { color:var(--ink-soft); margin-block-end:.45rem; }
+.release-notes-dialog > footer { flex:none; }
+.release-history-controls {
+  display:grid; grid-template-columns:minmax(0, 1fr) minmax(5rem, 28%);
+  column-gap:.5rem; border-block-start:1px solid var(--line); padding-block-start:.6rem;
+}
+.history-update { display:contents; font-size:.8rem; text-align:center; }
+.history-update [role=status] { grid-column:1/-1; color:var(--ink-soft); margin-block-end:.45rem; }
 .history-update > div:last-child { display:flex; gap:.5rem; }
 .history-update button { flex: 1; padding-inline:.35rem; }
 .history-update + .release-notes-actions { padding:0; border:0; }
+.history-update + .release-notes-actions button { width:100%; }
+@media (max-width:510px) {
+  .release-history-controls:has(.history-update button + button) { grid-template-columns:1fr; }
+  .history-update:has(button + button) + .release-notes-actions { display:none; }
+}
 @media (max-height: 530px) {
   .release-notes-dialog[data-slot=dialog-content] { padding:.65rem; gap:.4rem; overflow-y:auto; }
   .release-notes-list { min-block-size:5rem; }
+  .release-history-controls { grid-template-columns:1fr; }
   .history-update + .release-notes-actions { display:none; }
 }
 @media (hover: hover) {

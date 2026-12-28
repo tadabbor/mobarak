@@ -24,26 +24,30 @@ test('release history paginates and restarts from the top when reopened',async({
  await expect(dialog).toBeVisible({timeout:20000});
  const entries=dialog.locator('.release-notes-list > section');
  await expect(entries.first()).toBeVisible();
- await expect(entries).toHaveCount(1);
+ await expect(entries).toHaveCount(5);
  const list=dialog.locator('.release-notes-list');
- const more=dialog.getByRole('button',{name:'بیشتر',exact:true});
- await expect(more).toBeInViewport();
- expect(await list.evaluate(el=>el.scrollHeight<=el.clientHeight)).toBe(true);
+ await expect(entries.first().locator('.release-change').first()).toBeVisible();
+ expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+ await expect(dialog.locator('.release-notes-more button')).toHaveCount(0);
  const filter=dialog.locator('.release-picker');
  const current=dialog.locator('[data-slot=dialog-description]');
  const box=await filter.boundingBox(), label=await current.boundingBox();
  expect(box.width).toBeLessThan(90);
  expect(Math.abs((box.y+box.height/2)-(label.y+label.height/2))).toBeLessThan(2);
- await more.click();
- await expect(entries).toHaveCount(6);
- expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
- await dialog.getByRole('button',{name:'نسخه‌های قدیمی‌تر'}).click();
- await expect(entries).toHaveCount(11);
+ // The next page arrives before reaching the bottom, including offline.
+ await page.context().setOffline(true);
+ for (const count of [10,15]) {
+  const offset=await list.evaluate(el=>{
+   el.scrollTop=el.scrollHeight-el.clientHeight-120;
+   return el.scrollTop;
+  });
+  await expect(entries).toHaveCount(count);
+  expect(await list.evaluate(el=>el.scrollTop)).toBe(offset);
+ }
 
  // The picker reaches entries beyond the rendered page, including offline.
  const picker=dialog.getByRole('combobox',{name:'نسخه',exact:true});
  const oldest=await picker.locator('option').last().getAttribute('value');
- await page.context().setOffline(true);
  await picker.selectOption(oldest);
  await expect(entries).toHaveCount(1);
  await expect(entries.first()).toHaveAttribute('aria-label','نسخه '+oldest.replace(/\d/g,n=>'۰۱۲۳۴۵۶۷۸۹'[n]));
@@ -58,5 +62,6 @@ test('release history paginates and restarts from the top when reopened',async({
  await expect(entries.first()).toBeVisible();
 
  await expect(picker).toHaveValue('');
- await expect(entries).toHaveCount(1);
+ await expect(entries).toHaveCount(5);
+ expect(await list.evaluate(el=>el.scrollTop)).toBe(0);
 });

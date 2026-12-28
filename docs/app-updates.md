@@ -91,3 +91,11 @@ specific tag and filename under the official repository. GitHub links to the
 latest release and the archive remain available on API failure. No binary is
 fetched until a user chooses one. Installer version numbers are independent
 of the bundled reading app's release notes.
+
+When the picker opens, it ranks published files locally using the browser's
+platform and available CPU hints. It shows a matching download first, then
+the remaining files for that platform and all other platforms, without
+duplicates. When CPU data is absent it assumes ARM64 on Android and x64
+on desktop. On Linux it prefers DEB or RPM for recognized distributions,
+otherwise AppImage. When the platform is unsupported or no suitable file
+is found, the full list remains available without a recommendation.

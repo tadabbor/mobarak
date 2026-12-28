@@ -957,6 +957,7 @@
   "about.unknownVersion": "unknown",
   "about.contentVersion": "App content version {version}",
   "about.updateAvailable": "New update",
+  "installer.suggested": "இந்தச் சாதனத்திற்கான பரிந்துரை",
   "installer.Android": "Android",
   "installer.Windows": "Windows",
   "installer.macOS": "macOS",

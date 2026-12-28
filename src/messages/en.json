@@ -956,6 +956,7 @@
   "about.unknownVersion": "unknown",
   "about.contentVersion": "App content version {version}",
   "about.updateAvailable": "New update",
+  "installer.suggested": "Suggested for this device",
   "installer.Android": "Android",
   "installer.Windows": "Windows",
   "installer.macOS": "macOS",

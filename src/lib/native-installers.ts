@@ -45,3 +45,68 @@ export async function fetchInstallerRelease(signal: AbortSignal): Promise<Releas
   if (!response.ok) throw new Error('native-release')
   return response.json()
 }
+
+export interface InstallerDevice {
+  userAgent: string
+  platform?: string
+  maxTouchPoints?: number
+  architecture?: string
+  bitness?: string
+  wow64?: boolean
+}
+
+type Platform = typeof PLATFORMS[number]
+function devicePlatform(device: InstallerDevice): Platform | undefined {
+  const identity = device.userAgent + ' ' + (device.platform ?? '')
+  // iPadOS desktop mode reports a touch-capable Mac. Android UAs contain Linux.
+  if (/iPad|iPhone|iPod|iOS|CrOS|Chrome OS|Windows Phone/i.test(identity)) return
+  if (/Android/i.test(identity)) return 'Android'
+  if (/Windows|Win32|Win64/i.test(identity)) return 'Windows'
+  if (/Macintosh|MacIntel|Mac OS|macOS/i.test(identity)) {
+    return (device.maxTouchPoints ?? 0) > 1 ? undefined : 'macOS'
+  }
+  if (/Linux/i.test(identity)) return 'Linux'
+}
+
+function deviceArchitecture(device: InstallerDevice, platform: Platform) {
+  const cpu = device.architecture?.toLowerCase()
+  const identity = device.userAgent + ' ' + (device.platform ?? '')
+  if (device.wow64) return 'x64'
+  // Client hints describe the CPU family and width separately. A reduced
+  // user agent can report Intel even on an ARM Mac or Windows machine.
+  if (cpu && !/^(arm(64)?|aarch64|x86(_64)?|amd64|x64)$/.test(cpu)) return
+  if (!cpu && /riscv|ppc|s390|mips/i.test(identity)) return
+  const arm = cpu ? /^(arm|aarch)/.test(cpu) :
+    /arm|aarch64/i.test(identity) || (platform === 'Android' && !/x86|i[3-6]86|amd64/i.test(identity))
+  const narrow = device.bitness ? device.bitness === '32' :
+    /armv[5-7]|i[3-6]86|\bx86\b/i.test(identity) && !/x86[-_]64|wow64|win64/i.test(identity)
+  return arm ? (narrow ? 'arm' : 'arm64') : (narrow ? 'x86' : 'x64')
+}
+
+function preferredFormats(platform: Platform, ua: string) {
+  if (platform === 'Windows') return ['exe', 'msi']
+  if (platform === 'macOS') return ['dmg']
+  if (platform === 'Android') return ['apk']
+  if (/ubuntu|debian|linux mint|pop!_os/i.test(ua)) return ['deb', 'AppImage']
+  if (/fedora|centos|red hat|rhel|suse|rocky linux/i.test(ua)) return ['rpm', 'AppImage']
+  return ['AppImage']
+}
+
+export function rankInstallers(catalogue: ReturnType<typeof installerCatalogue>, device: InstallerDevice) {
+  const platform = devicePlatform(device)
+  const group = catalogue.groups.find(item => item.platform === platform)
+  const cpu = platform && deviceArchitecture(device, platform)
+  const formats = platform ? preferredFormats(platform, device.userAgent) : []
+  const compatible = group?.files.filter(file => {
+    const arch = file.arch === 'amd64' || file.arch === 'x86_64' ? 'x64' :
+      file.arch === 'aarch64' ? 'arm64' : file.arch
+    return cpu && arch === cpu
+  })
+  const recommended = formats.map(format => compatible?.find(file => file.format === format)).find(Boolean)
+  const others = catalogue.groups.filter(item => item !== group)
+  if (group) {
+    const files = group.files.filter(file => file !== recommended)
+    if (files.length) others.unshift({ ...group, files })
+  }
+  return { version: catalogue.version, recommended, groups: others }
+}

@@ -956,6 +956,7 @@
   "about.unknownVersion": "نامعلوم",
   "about.contentVersion": "نسخهٔ محتوای برنامه {version}",
   "about.updateAvailable": "به‌روزرسانی جدید",
+  "installer.suggested": "پیشنهاد برای این دستگاه",
   "installer.Android": "اندروید",
   "installer.Windows": "ویندوز",
   "installer.macOS": "مک",

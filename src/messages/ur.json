@@ -957,6 +957,7 @@
   "about.unknownVersion": "unknown",
   "about.contentVersion": "App content version {version}",
   "about.updateAvailable": "New update",
+  "installer.suggested": "اس ڈیوائس کے لیے تجویز کردہ",
   "installer.Android": "اینڈرائیڈ",
   "installer.Windows": "ونڈوز",
   "installer.macOS": "میک",

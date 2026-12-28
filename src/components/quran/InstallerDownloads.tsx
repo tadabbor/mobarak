@@ -5,7 +5,7 @@ import { ArrowUpCircle, Download, ExternalLink, Laptop, Monitor, Smartphone, Ter
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
-import { fetchInstallerRelease, installerCatalogue, INSTALLER_ARCHIVE, LATEST_INSTALLERS } from '@/lib/native-installers'
+import { fetchInstallerRelease, installerCatalogue, rankInstallers, type InstallerDevice, INSTALLER_ARCHIVE, LATEST_INSTALLERS } from '@/lib/native-installers'
 
 const icons = { Android: Smartphone, Windows: Monitor, macOS: Laptop, Linux: Terminal }
 
@@ -25,21 +25,39 @@ function InstallerLink({ file }: { file: Installer }) {
   </a>
 }
 
+async function readDevice(): Promise<InstallerDevice> {
+  const { userAgent, platform, maxTouchPoints } = navigator
+  const hints = (navigator as Navigator & { userAgentData?: {
+    platform?: string
+    getHighEntropyValues?: (keys: string[]) => Promise<Pick<InstallerDevice, 'architecture' | 'bitness' | 'wow64'>>
+  } }).userAgentData
+  const device = { userAgent, platform: hints?.platform || platform, maxTouchPoints }
+  try {
+    const cpu = await hints?.getHighEntropyValues?.(['architecture', 'bitness', 'wow64'])
+    return { ...device, ...cpu }
+  } catch {
+    // Browsers may withhold architecture information.
+    return device
+  }
+}
+
 function InstallerList() {
-  const [catalogue, setCatalogue] = useState<ReturnType<typeof installerCatalogue> | null>(null)
+  const [catalogue, setCatalogue] = useState<ReturnType<typeof rankInstallers> | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])
-    fetchInstallerRelease(signal).then(installerCatalogue).then(result => {
-      if (!controller.signal.aborted) setCatalogue(result)
+    Promise.all([fetchInstallerRelease(signal).then(installerCatalogue), readDevice()]).then(([catalogue, device]) => {
+      if (!controller.signal.aborted) setCatalogue(rankInstallers(catalogue, device))
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true)
     })
     return () => controller.abort()
   }, [attempt])
 
+  const suggested = catalogue?.recommended
+  const SuggestedIcon = suggested && icons[suggested.platform]
   return <>
     <DialogHeader>
       <DialogTitle>{t('release.installers')}</DialogTitle>
@@ -49,6 +67,12 @@ function InstallerList() {
     </DialogHeader>
     {failed && <button className="release-action release-action-secondary" type="button"
       onClick={() => { setFailed(false); setAttempt(value => value + 1) }}>{t('ui.be9b8b4f2b')}</button>}
+    {suggested && SuggestedIcon && <section className="installer-suggestion" aria-label={t('installer.suggested')}>
+      <h3><SuggestedIcon size={17} aria-hidden="true" />{t('installer.' + suggested.platform)}
+        <span>{t('installer.suggested')}</span>
+      </h3>
+      <div className="installer-files"><InstallerLink file={suggested} /></div>
+    </section>}
     {catalogue?.groups.map(({ platform, files }) => {
       const Icon = icons[platform]
       const name = t('installer.' + platform)

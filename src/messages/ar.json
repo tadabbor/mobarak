@@ -957,6 +957,7 @@
   "about.unknownVersion": "غير معروف",
   "about.contentVersion": "إصدار محتوى التطبيق {version}",
   "about.updateAvailable": "تحديث جديد",
+  "installer.suggested": "مقترح لهذا الجهاز",
   "installer.Android": "أندرويد",
   "installer.Windows": "ويندوز",
   "installer.macOS": "ماك",

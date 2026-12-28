@@ -142,6 +142,12 @@ test('About invokes the system share sheet on touch devices with Web Share', asy
 test('installer downloads are separate from web updates, recover from errors and return to the menu', async ({page}) => {
   const request = await page.request.get('/api/version');
   test.skip(!request.ok(), 'Web menu only');
+  // iPadOS desktop mode must never recommend an Intel Mac download.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator,'userAgent',{value:'Macintosh; Intel Mac OS X'});
+    Object.defineProperty(navigator,'maxTouchPoints',{value:5});
+    Object.defineProperty(navigator,'userAgentData',{value:undefined});
+  });
   let requests = 0;
   await page.route('https://api.github.com/repos/tadabbor/mobarak/releases/latest', route => {
     requests++;
@@ -166,6 +172,7 @@ test('installer downloads are separate from web updates, recover from errors and
   await dialog.getByRole('button',{name:'تلاش دوباره'}).click();
   await expect(dialog.getByRole('status')).toHaveText('نسخه ۰.۲.۲۱۴');
   await expect(dialog.getByRole('link',{name:/DEB amd64/})).toHaveAttribute('href','https://github.com/tadabbor/mobarak/releases/download/offline-2026-12-27-214/Quran.Mubarak_0.2.214_amd64.deb');
+  await expect(dialog.locator('.installer-suggestion')).toHaveCount(0);
   await expect(dialog.getByRole('heading', { level:3 })).toHaveText(['اندروید','ویندوز','مک','لینوکس']);
   await expect(dialog.getByRole('link',{name:/DEB amd64/})).toContainText('اوبونتو و دبیان');
   await expect(dialog.getByRole('link',{name:/APK arm64/})).toContainText('آرم ۶۴ بیتی');
@@ -234,4 +241,28 @@ test('narrow menu keeps the version and download accessible on one line even wit
   await expect(row.getByRole('button',{name:'دیدن تغییرات'})).toBeVisible();
   await expect(row.getByRole('button',{name:'نسخه‌های نصبی'})).toBeVisible();
   await expectOneLine();
+});
+
+
+test('the device suggestion is the first download and every other asset stays available once', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', {value:'Mozilla/5.0 (Linux; Android 10; K)'});
+    Object.defineProperty(navigator, 'userAgentData', {value:{
+      platform:'Android', getHighEntropyValues:async () => ({architecture:'arm',bitness:'64'}),
+    }});
+  });
+  const files = ['app-arm-release.apk','app-arm64-release.apk','app-x86-release.apk',
+    'Quran.Mubarak_0.2.214_x64_en-US.msi','Quran.Mubarak_0.2.214_amd64.deb'];
+  await page.route('https://api.github.com/repos/tadabbor/mobarak/releases/latest', route =>
+    route.fulfill({ json:{ tag_name:'test', assets:files.map(name=>({name,size:20000000})) } }));
+  await page.goto('/s/1');
+  await openMenu(page);
+  await page.getByRole('button',{name:'نسخه‌های نصبی'}).click();
+  const dialog = page.locator('.installer-dialog');
+  const links = dialog.locator('.installer-files a');
+  await expect(dialog.getByRole('region',{name:'پیشنهاد برای این دستگاه'})).toContainText('اندروید');
+  await expect(links.first()).toHaveAttribute('href',/\/app-arm64-release\.apk$/);
+  await expect(links.first()).toContainText('آرم ۶۴ بیتی');
+  expect(await links.evaluateAll(items=>items.map(a=>a.href.split('/').pop()).sort())).toEqual([...files].sort());
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

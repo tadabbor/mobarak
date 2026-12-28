@@ -2867,6 +2867,17 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .installer-files a > span { display: flex; flex: 1; align-items: baseline; flex-wrap: wrap; column-gap: .5rem; }
 .installer-files small, .installer-files bdi { color: var(--ink-soft); font-weight: 400; white-space: nowrap; font-size: .72rem; }
 .installer-files bdi { font-size: .68rem; }
+.installer-suggestion {
+  padding: .6rem .75rem .25rem;
+  background: color-mix(in srgb, var(--sage) 9%, var(--sheet));
+  border: 1px solid color-mix(in srgb, var(--sage) 38%, transparent);
+  border-radius: .8rem;
+}
+.installer-suggestion h3 { flex-wrap: wrap; }
+.installer-suggestion h3 span {
+  margin-inline-start: auto; font-size: .75rem; font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 70%, var(--sage));
+}
 .installer-links {
   display: flex; flex-wrap: wrap; column-gap: .5rem;
   justify-content: space-between; border-block-start: 1px solid var(--line);

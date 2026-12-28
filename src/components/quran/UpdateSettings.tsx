@@ -1,7 +1,8 @@
 'use client'
 import { t } from '@/lib/i18n'
+import { toFa } from '@/lib/quran'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BadgeCheck, CircleAlert, CloudOff, Download, History, RefreshCw, LoaderCircle } from 'lucide-react'
+import { ArrowUpCircle, Check, CircleAlert, CloudOff, FileText, History, RefreshCw, LoaderCircle } from 'lucide-react'
 import { APP_RELEASES, CURRENT_RELEASE, appUpdateStatus, checkAppUpdate, checkNativeUpdate, hasNewReleaseNotes, type AppUpdate } from '@/lib/app-releases'
 import InstallerDownloads from './InstallerDownloads'
 import ReleaseNotesDialog from './ReleaseNotesDialog'
@@ -100,6 +101,7 @@ export default function UpdateFooter({ children, onDialogOpenChange }: {
   const { status, check, pending } = useVersionCheck()
   const [refreshing, setRefreshing] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
+  const [manual, setManual] = useState(false)
   const [notes, setNotes] = useState<AppUpdate | null>(null)
   const historyButton = useRef<HTMLButtonElement>(null)
   const previewButton = useRef<HTMLButtonElement>(null)
@@ -120,43 +122,48 @@ export default function UpdateFooter({ children, onDialogOpenChange }: {
   const busy = checking || refreshing
   const failed = refreshFailed && available
   const display = refreshing ? 'refreshing' : failed ? 'failed' : status
-  const StatusIcon = busy ? LoaderCircle : display === 'available' ? Download :
-    display === 'latest' ? BadgeCheck : display === 'offline' ? CloudOff : CircleAlert
   const message = display === 'available' && pending?.latest
     ? t('ui.98e493291d', { p0: pending.latest.version })
     : t(statusMessages[display])
   const action = failed || status === 'error' ? 'ui.be9b8b4f2b' : available ? 'ui.72eadf7b16' : 'ui.20b05bf19a'
+  const ActionIcon = busy ? LoaderCircle : failed || status === 'error' ? CircleAlert :
+    available ? ArrowUpCircle : status === 'offline' ? CloudOff : manual && status === 'latest' ? Check : RefreshCw
+  const version = t('about.version', { version: installedVersion ?? t('about.unknownVersion') })
+
+  // Feedback belongs to an explicit check. Background checks leave the menu quiet.
+  useEffect(() => {
+    if (!manual || busy) return
+    const timeout = window.setTimeout(() => setManual(false), 3500)
+    return () => window.clearTimeout(timeout)
+  }, [manual, busy])
 
   return <footer className="drawer-version-footer">
     {children}
-    <section className="drawer-version-meta" aria-label={t('about.updates')} data-status={failed ? 'error' : status} data-expanded={!checking && status !== 'latest'}>
-      <div className="drawer-version-info">
-        <span className="drawer-version-symbol" aria-hidden="true">
-          <StatusIcon size={23} className={busy ? 'motion-safe:animate-spin' : undefined} />
-        </span>
-        <strong className="drawer-installed-version">
-          {t('about.version', { version: installedVersion ?? t('about.unknownVersion') })}
-        </strong>
-        <button ref={historyButton} className="drawer-history-button" type="button" aria-haspopup="dialog"
-          onClick={() => showNotes(installedHistory)}>
-          <History size={16} aria-hidden="true" />{t('ui.3a0967fbbe')}
-        </button>
-        <div className="drawer-update-status">
-          <span role="status">{message}</span>
-          {pending && <button type="button" ref={previewButton} aria-haspopup="dialog"
-            onClick={() => showNotes(pending)}>{t('ui.3234f424d7')}</button>}
-        </div>
-      </div>
-      <div className="drawer-version-actions">
-        {!(available && native) &&
-          <button type="button" className={available ? 'drawer-install' : 'drawer-check'}
-            disabled={busy} aria-busy={busy}
-            onClick={() => available ? void refresh() : void check()}>
-            {available ? <Download size={17} aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}
-            {t(action)}
-          </button>}
-        <InstallerDownloads onOpenChange={onDialogOpenChange} highlighted={native && available} />
-      </div>
+    <section className="drawer-version-meta" aria-label={t('about.updates')} data-available={available}>
+      <button ref={historyButton} type="button" className="drawer-history-button" aria-haspopup="dialog"
+        aria-label={version + ' ' + t('ui.3a0967fbbe')} title={t('ui.3a0967fbbe')}
+        onClick={() => showNotes(installedHistory)}>
+        <History size={20} aria-hidden="true" />
+        <span className="drawer-installed-version">{version}</span>
+        <span className="drawer-version-number">{installedVersion ? toFa(installedVersion) : t('about.unknownVersion')}</span>
+      </button>
+      <InstallerDownloads onOpenChange={onDialogOpenChange} highlighted={native && available} />
+      {pending && <button type="button" ref={previewButton} aria-haspopup="dialog"
+        aria-label={t('ui.3234f424d7')} title={t('ui.3234f424d7')} onClick={() => showNotes(pending)}>
+        <FileText size={18} aria-hidden="true" />
+      </button>}
+      {!(available && native) &&
+        <button type="button" className={available ? 'drawer-install' : 'drawer-check'}
+          aria-label={t(action)} title={t(action)} disabled={busy} aria-busy={busy}
+          onClick={() => {
+            setManual(true)
+            if (available) void refresh()
+            else void check()
+          }}>
+          <ActionIcon size={18} className={busy ? 'motion-safe:animate-spin' : undefined} aria-hidden="true" />
+          {available && <span>{t(action)}</span>}
+        </button>}
+      <span role="status" className={manual && display !== 'available' ? 'drawer-check-result' : 'sr-only'}>{message}</span>
     </section>
     <ReleaseNotesDialog open={!!notes} onOpenChange={open => {
       onDialogOpenChange(open)

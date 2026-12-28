@@ -15,6 +15,7 @@ test('official installer names keep the native version, package, CPU, bytes and 
     ['Android', 4], ['Windows', 2], ['macOS', 1], ['Linux', 3],
   ])
   expect(result.groups[0].files.map(file => file.arch)).toEqual(['arm','arm64','x86','x86_64'])
+  expect(result.groups[0].files.map(file => file.bits)).toEqual([32, 64, 32, 64])
   expect(result.groups[3].files[2]).toMatchObject({
     format: 'deb', arch: 'amd64', size: 16673604,
     url: 'https://github.com/tadabbor/mobarak/releases/download/offline-2026-12-27-214/Quran.Mubarak_0.2.214_amd64.deb',
@@ -26,4 +27,9 @@ test('incomplete releases only offer published files and cannot redirect to anot
   expect(installerCatalogue({tag_name:'v2', assets}).groups[0].files.map(file => file.name)).toEqual(['test.deb'])
   expect(() => installerCatalogue({tag_name:'../x', assets})).toThrow()
   expect(() => installerCatalogue({tag_name:'v2', assets:[]})).toThrow()
+})
+
+test('the installer picker never invents a bit width for an unmarked build', () => {
+  const { groups } = installerCatalogue({tag_name:'v2', assets:[{name:'universal.apk'}, {name:'app-aarch64-release.apk'}]})
+  expect(groups[0].files.map(file => file.bits)).toEqual([undefined, 64])
 })

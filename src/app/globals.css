@@ -2797,126 +2797,80 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 
 .drawer-version-footer {
   flex: none;
-  padding: .35rem 1rem .9rem;
+  padding: 0 1rem .35rem;
   border-block-start: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.drawer-footer-row {
+.drawer-footer-row, .drawer-version-meta .drawer-history-button {
   display: flex; align-items: center; gap: .7rem;
   width: 100%; padding: .7rem .75rem; min-height: 3.2rem;
   text-align: start; color: var(--ink); font-size: .9rem; font-weight: 600;
 }
 .drawer-footer-row > span { flex: 1; }
-.drawer-footer-row > svg { flex: none; color: var(--ink-soft); }
-.drawer-footer-row > svg:first-child { color: var(--sage); }
-.drawer-footer-about { border-block-start: 1px solid var(--line); }
+.drawer-footer-row > svg, .drawer-version-meta svg { flex: none; color: var(--ink-soft); }
+.drawer-footer-row > svg:first-child, .drawer-history-button > svg { color: var(--sage); }
+.drawer-footer-about, .drawer-version-meta { border-block-start: 1px solid var(--line); }
 .drawer-version-meta {
-  --accent: color-mix(in srgb, var(--ink) 57%, var(--sage));
-  margin-block-start: .45rem;
-  padding: .75rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--sage) 8%, var(--sheet));
-  border: 1px solid color-mix(in srgb, var(--sage) 17%, transparent);
-  color: var(--ink);
-  font-size: .8rem;
+  display: flex; align-items: stretch; position: relative; container-type: inline-size;
+  font-size: .82rem; color: var(--ink-soft); font-weight: 500;
 }
-.drawer-version-info {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) fit-content(44%);
-  align-items: center;
-  column-gap: .55rem;
-  line-height: 1.65;
+.drawer-version-meta button {
+  display: flex; align-items: center; justify-content: center; gap: .4rem;
+  min-inline-size: 44px; min-height: 44px; padding-inline: .5rem;
 }
-.drawer-version-symbol {
-  grid-row: 1 / 3;
-  display: grid;
-  place-items: center;
-  width: 2.45rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--sage) 14%, transparent);
-}
-.drawer-version-meta:is([data-status=error], [data-status=unknown], [data-status=offline]) .drawer-version-symbol {
-  background: var(--gold-faint);
-  color: color-mix(in srgb, var(--gold-deep) 44%, var(--ink));
-}
-.drawer-installed-version { font-size: .92rem; font-variant-numeric: tabular-nums; }
-.drawer-update-status { grid-column: 2; color: var(--ink-soft); font-size: .76rem; }
-.drawer-version-meta[data-expanded=true] .drawer-update-status {
-  grid-column: 1 / -1;
-  margin-block-start: .25rem;
-  color: var(--ink);
-}
-.drawer-version-meta[data-expanded=true] .drawer-version-symbol { grid-row: 1; }
-.drawer-version-meta :is(button, a) {
-  display: inline-flex; align-items: center; justify-content: center;
-  gap: .4rem; min-height: 44px; min-width: 0;
-  text-align: center; border-radius: .65rem;
-  font-weight: 600; cursor: pointer;
-}
-.drawer-version-meta svg { flex: none; }
 .drawer-version-meta .drawer-history-button {
-  grid-column: 3; grid-row: 1 / 3;
-  color: var(--accent);
-  font-size: .76rem;
+  flex: 1; min-inline-size: 0; justify-content: flex-start; padding-inline-end: .25rem;
 }
-.drawer-version-meta[data-expanded=true] .drawer-history-button { grid-row: 1; }
-.drawer-version-actions { margin-block-start: .65rem; display: flex; gap: .5rem; }
-.drawer-version-actions > * {
-  flex: 1;
-  padding: .35rem .35rem;
-  border: 1px solid var(--line);
-  background: var(--sheet);
+.drawer-version-meta button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.drawer-version-number { display: none; }
+.drawer-version-meta .drawer-installer-button { max-inline-size: 38%; }
+.drawer-version-meta .drawer-install { max-inline-size: 38%; color: var(--ink); font-weight: 600; }
+.drawer-version-meta .drawer-install svg { color: var(--sage); }
+.drawer-version-meta button:disabled { cursor: wait; }
+.drawer-check-result {
+  position: absolute; inset-inline-end: 0; inset-block-end: 100%; z-index: 1;
+  background: var(--ink); color: var(--sheet); padding: .45rem .8rem;
+  border-radius: .6rem; font-size: .8rem; line-height: 1.65; pointer-events: none;
 }
-.drawer-version-actions .drawer-install { background: var(--ink); color: var(--sheet); }
-.drawer-version-actions :disabled { opacity: .7; cursor: wait; }
+@container (max-width: 22rem) {
+  .drawer-version-meta[data-available=true] .drawer-installer-button:not(.drawer-install) span { display: none; }
+  .drawer-version-meta[data-available=true] .drawer-install svg { display: none; }
+}
+@container (max-width: 17rem) {
+  .drawer-version-meta:is([data-available=true], :dir(ltr)) .drawer-installed-version { display: none; }
+  .drawer-version-meta:is([data-available=true], :dir(ltr)) .drawer-version-number { display: inline; }
+  .drawer-version-meta .drawer-installer-button { padding-inline: .25rem; gap: .25rem; }
+  .drawer-version-meta .drawer-install { font-size: .75rem; padding-inline: .2rem; }
+}
 @media (hover: hover) {
-  .drawer-footer-row:hover, .drawer-history-button:hover { background: var(--word-hover); }
-  .drawer-version-actions :is(a, button):hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 2px 6px var(--line); }
+  .drawer-footer-row:hover, .drawer-version-meta button:hover:not(:disabled) { background: var(--word-hover); }
 }
 @media (max-height: 470px) {
   .drawer-tools { padding-block: .35rem; }
-  .drawer-version-footer { display: grid; grid-template-columns: 2fr 3fr; padding-block: .2rem .45rem; }
-  .drawer-footer-row { min-height: 44px; padding: .25rem; gap: .35rem; font-size: .79rem; }
-  .drawer-footer-row > svg:last-child { display: none; }
-  .drawer-footer-about { border-block-start: none; }
-  .drawer-version-footer .drawer-version-meta { grid-column: 1 / -1; }
-  .drawer-version-meta { margin-block-start: .1rem; padding-block: .4rem; }
-  .drawer-version-actions { margin-block-start: .3rem; }
-}
-.drawer-update-status:has(button) { display: flex; align-items: center; gap: .5rem; justify-content: space-between; }
-.drawer-update-status button {
-  flex: none; max-width: 45%; color: var(--accent);
-  text-decoration: underline; text-underline-offset: .23rem;
-}
-.drawer-version-meta { container-type: inline-size; }
-@container (max-width: 17rem) {
-  .drawer-version-info { column-gap: .35rem; }
-  .drawer-version-symbol { width: 2rem; }
-  .drawer-version-info .drawer-history-button svg { display: none; }
-  .drawer-version-info .drawer-installed-version { font-size: .82rem; }
-  .drawer-version-actions button { padding-inline: .25rem; font-size: .75rem; }
+  .drawer-version-footer { padding-block-end: 0; }
+  .drawer-footer-row, .drawer-version-meta .drawer-history-button { min-height: 44px; padding-block: .25rem; }
 }
 .installer-dialog {
   background: var(--paper); color: var(--ink); border-color: var(--line);
-  padding: 1.15rem; gap: .9rem; border-radius: 1.15rem; overscroll-behavior: contain;
+  padding: 1rem; gap: .68rem; border-radius: 1.15rem; overscroll-behavior: contain;
 }
 .installer-dialog [data-slot=dialog-header] { padding-inline-end: 1.5rem; gap: .25rem; }
 .installer-dialog [data-slot=dialog-description] { color: var(--ink-soft); }
 .installer-dialog h3, .installer-dialog a { display: flex; align-items: center; gap: .45rem; }
-.installer-dialog h3 { font-weight: 700; font-size: .88rem; margin-block-end: .4rem; }
+.installer-dialog h3 { font-weight: 700; font-size: .88rem; margin-block-end: .22rem; }
 .installer-dialog svg { flex: none; }
 .installer-dialog h3 svg, .installer-files svg { color: color-mix(in srgb, var(--ink) 45%, var(--sage)); }
-.installer-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); gap: .45rem; }
-.installer-files a:only-child { grid-column: 1 / -1; }
 .installer-files a {
-  justify-content: space-between; min-height: 48px; padding: .45rem .65rem;
-  background: var(--sheet); border: 1px solid var(--line); border-radius: .75rem;
-  font-size: .78rem; font-weight: 600; overflow-wrap: anywhere;
+  min-height: 44px; padding: .25rem; border-block-start: 1px solid var(--line);
+  font-size: .8rem; font-weight: 600; overflow-wrap: anywhere;
 }
-.installer-files small { display: block; color: var(--ink-soft); font-weight: 400; font-size: .7rem; }
-.installer-links { display: flex; flex-wrap: wrap; justify-content: space-between; border-block-start: 1px solid var(--line); }
+.installer-files a > span { display: flex; flex: 1; align-items: baseline; flex-wrap: wrap; column-gap: .5rem; }
+.installer-files small, .installer-files bdi { color: var(--ink-soft); font-weight: 400; white-space: nowrap; font-size: .72rem; }
+.installer-files bdi { font-size: .68rem; }
+.installer-links {
+  display: flex; flex-wrap: wrap; column-gap: .5rem;
+  justify-content: space-between; border-block-start: 1px solid var(--line);
+}
 .installer-links a { min-height: 44px; font-size: .78rem; }
 .installer-files a:hover { background: var(--word-hover); }
 .installer-links a:hover { text-decoration: underline; }

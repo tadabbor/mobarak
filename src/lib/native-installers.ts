@@ -23,7 +23,9 @@ export function installerCatalogue({ tag_name: tag, assets = [] }: Release) {
     if (!Object.hasOwn(formats, format)) return []
     const arch = /(?:^|[-_.])(x86_64|x86|amd64|x64|arm64|arm|aarch64)(?=[-_.])/.exec(name)?.[1]
     return [{
-      name, format, arch, platform: formats[format],
+      name, format, arch,
+      bits: arch ? (arch.endsWith('64') ? 64 : 32) : undefined,
+      platform: formats[format],
       size: size && size > 0 && Number.isFinite(size) ? size : undefined,
       // Never forward an arbitrary API-supplied URL to the browser.
       url: `${INSTALLER_ARCHIVE}/download/${tag}/${name}`,

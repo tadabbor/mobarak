@@ -1,13 +1,29 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, ExternalLink, Laptop, Monitor, PackageOpen, Smartphone, Terminal } from 'lucide-react'
+import { ArrowUpCircle, Download, ExternalLink, Laptop, Monitor, Smartphone, Terminal } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import { fetchInstallerRelease, installerCatalogue, INSTALLER_ARCHIVE, LATEST_INSTALLERS } from '@/lib/native-installers'
 
 const icons = { Android: Smartphone, Windows: Monitor, macOS: Laptop, Linux: Terminal }
+
+type Installer = ReturnType<typeof installerCatalogue>['groups'][number]['files'][number]
+
+function InstallerLink({ file }: { file: Installer }) {
+  const { format, arch, bits } = file
+  const code = format === 'AppImage' ? format : format.toUpperCase()
+  const processor = arch?.startsWith('arm') || arch === 'aarch64' ? 'installer.arm' : 'installer.intel'
+  const label = format === 'apk' || format === 'dmg'
+    ? bits ? t(processor) + ' ' + t('installer.bits', { bits }) : t('installer.' + file.platform)
+    : t('installer.' + format)
+  return <a href={file.url} target="_blank" rel="noreferrer" title={file.name}>
+    <span>{label} <bdi dir="ltr">{code} {arch}</bdi></span>
+    {file.size && <small>{toFa((file.size / 1048576).toFixed(1))} {t('ui.9a29784b98')}</small>}
+    <Download size={16} aria-hidden="true" />
+  </a>
+}
 
 function InstallerList() {
   const [catalogue, setCatalogue] = useState<ReturnType<typeof installerCatalogue> | null>(null)
@@ -35,16 +51,11 @@ function InstallerList() {
       onClick={() => { setFailed(false); setAttempt(value => value + 1) }}>{t('ui.be9b8b4f2b')}</button>}
     {catalogue?.groups.map(({ platform, files }) => {
       const Icon = icons[platform]
-      return <section key={platform} aria-label={platform}>
-        <h3><Icon size={17} aria-hidden="true" />{platform}</h3>
+      const name = t('installer.' + platform)
+      return <section key={platform} aria-label={name}>
+        <h3><Icon size={17} aria-hidden="true" />{name}</h3>
         <div className="installer-files">
-          {files.map(file => <a key={file.name} href={file.url} target="_blank" rel="noreferrer" title={file.name}>
-            <span>
-              <bdi dir="ltr">{file.format === 'AppImage' ? file.format : file.format.toUpperCase()} {file.arch}</bdi>
-              {file.size && <small>{toFa((file.size / 1048576).toFixed(1))} {t('ui.9a29784b98')}</small>}
-            </span>
-            <Download size={16} aria-hidden="true" />
-          </a>)}
+          {files.map(file => <InstallerLink file={file} key={file.name} />)}
         </div>
       </section>
     })}
@@ -60,8 +71,11 @@ export default function InstallerDownloads({ onOpenChange, highlighted }: {
   highlighted: boolean
 }) {
   return <Dialog onOpenChange={onOpenChange}>
-    <DialogTrigger type="button" className={highlighted ? 'drawer-install' : undefined}>
-      <PackageOpen size={17} aria-hidden="true" />{t('release.installers')}
+    <DialogTrigger type="button" className={highlighted ? 'drawer-installer-button drawer-install' : 'drawer-installer-button'}
+      aria-label={t('release.installers') + ' ' + t(highlighted ? 'ui.72eadf7b16' : 'settings.download')}
+      title={t('release.installers')}>
+      {highlighted ? <ArrowUpCircle size={18} aria-hidden="true" /> : <Download size={18} aria-hidden="true" />}
+      <span>{t(highlighted ? 'ui.72eadf7b16' : 'settings.download')}</span>
     </DialogTrigger>
     <DialogContent className="installer-dialog" dir={uiDirection()}>
       <InstallerList />

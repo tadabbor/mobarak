@@ -61,11 +61,13 @@ catalogue still arrives together for compatibility and offline history.
 
 ## Main menu and native downloads
 
-The footer keeps the installed version, release history and current check result
-together. The labeled check action becomes an update action when a build is
-available. A preview opens only for a newer public release or a nonempty beta
-note. Closing it returns focus to the trigger. The offline history has a version
-picker for jumping beyond the five initially visible entries.
+The menu ends with one unboxed row aligned with Settings and About. The
+version opens the offline release history with its version picker. Download opens
+the installer list. The refresh icon runs a manual check and briefly shows the
+result. An automatic check keeps its success message out of the visible menu.
+When a build is available the check action becomes Update. A separate preview
+opens only for a newer public release or a nonempty beta note. Closing it returns
+focus to the trigger.
 
 Design references reviewed for this change
 
@@ -83,7 +85,8 @@ The installer picker reads the public
 The web reader makes no installer request when the menu opens. The native
 reader also uses the same endpoint for its automatic installer version check.
 Only published APK, EXE, MSI, DMG, DEB, RPM and AppImage assets appear, grouped
-by platform with architecture and size where available. Downloads use the
+by platform. Localized package descriptions come first, with technical format,
+architecture and size in smaller type where available. Downloads use the
 specific tag and filename under the official repository. GitHub links to the
 latest release and the archive remain available on API failure. No binary is
 fetched until a user chooses one. Installer version numbers are independent

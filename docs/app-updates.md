@@ -22,8 +22,9 @@ first, with Later and Update now actions. Same-release technical builds remain
 available through manual checks without repeating the automatic release banner.
 A known older server release is not offered as an upgrade.
 
-The menu footer has two actions. The installed version opens offline-readable
-release history and the current runtime opens installation and offline help.
+The menu footer has two separately outlined buttons. The version opens offline
+release history. The second button names installation and offline access in
+a browser tab and shows the runtime in an installed web app or native app.
 The public release identifies the web/PWA content. In a packaged build the
 menu shows the installer version injected by the packaging workflow, while
 the notes still describe the bundled reader release.
@@ -74,15 +75,20 @@ the device to notifications or install code without user confirmation.
 
 ### Installation guide
 
-A browser tab stays labeled as a browser even if installation succeeds. Standalone
-display mode or the iOS standalone flag identifies an installed web app.
-The guide offers a captured, single-use browser installation prompt when available
-and browser-specific instructions otherwise. The offline action requests the
-existing verified `reading` pack and waits for worker completion. A shortcut
-alone cannot confirm offline readiness. Installed web apps retain the offline
-action without a second installation prompt.
+One dialog identifies the current runtime. A browser tab shows a single-use
+installation prompt if the browser supplies one, otherwise it shows instructions
+for that browser. Installing does not change the current tab into a standalone
+window. Standalone display mode or the iOS standalone flag suppresses the web
+installation offer. A short note describes the automatic [offline download](offline-data.md).
+The dialog never starts a second data transfer or claims that the download is
+complete.
 
-The installer catalogue is a secondary action in the guide. Optional public
+On supported web and standalone devices, the same dialog offers a direct link to
+the recommended native file. Other packages expand in place. On devices without
+a supported platform and in native apps, GitHub catalogue loading waits for the
+explicit expansion. Store update checks stay independent of this catalogue.
+
+Optional public
 store entries are enabled at build time with `NEXT_PUBLIC_PLAY_PACKAGE`,
 `NEXT_PUBLIC_BAZAAR_PACKAGE` (published Android app IDs) and
 `NEXT_PUBLIC_MICROSOFT_PRODUCT` (Store product ID). Leave these unset until

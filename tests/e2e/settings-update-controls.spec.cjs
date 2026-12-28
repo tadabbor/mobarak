@@ -22,10 +22,13 @@ test('About is last in the menu, the version stays at its safe bottom, and About
   await expect(row.locator('.drawer-mode-button')).toBeVisible();
   await expect(row).not.toContainText(/دانلود|بررسی به‌روزرسانی/);
   expect(await row.evaluate(element => {
-    const buttons = Array.from(element.querySelectorAll('button'), button => button.getBoundingClientRect());
+    const targets = Array.from(element.querySelectorAll('button'));
+    const buttons = targets.map(button => button.getBoundingClientRect());
+    const gap = Math.max(buttons[0].x, buttons[1].x) - Math.min(buttons[0].right, buttons[1].right);
     const rows = element.parentElement.querySelectorAll('.drawer-footer-row, .drawer-history-button');
     const edges = Array.from(rows, r => [...r.querySelectorAll('span')].find(el=>el.clientWidth).getBoundingClientRect().right);
     return Math.max(...edges) - Math.min(...edges) < 1 &&
+      gap >= 6 && targets.every(el => parseFloat(getComputedStyle(el).borderWidth) >= 1) &&
       buttons.every(box => box.height >= 44 && box.width >= 44 && Math.abs(box.y - buttons[0].y) < 1) &&
       element.scrollWidth === element.clientWidth &&
       getComputedStyle(element).backgroundColor === 'rgba(0, 0, 0, 0)';
@@ -119,9 +122,9 @@ test('the native menu identifies the installer separately and checks GitHub Rele
   await notice.locator('.app-update-later').click();
   await openMenu(page);
   await page.locator('.drawer-mode-button').click();
-  await page.getByRole('button', { name: 'نسخه‌های نصبی' }).click();
+  await page.locator('.installation-guide summary').click();
   await expect(page.getByRole('link', { name: 'دانلود از گیت‌هاب' })).toHaveAttribute('href', 'https://github.com/tadabbor/mobarak/releases/latest');
-  await expect(page.getByRole('link', { name: /MSI x64/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'دانلود برای ویندوز' })).toHaveAttribute('href',/99.0.0_x64_en-US.msi$/);
 });
 
 test('About invokes the system share sheet on touch devices with Web Share', async ({ page }) => {
@@ -167,17 +170,18 @@ test('installer downloads are separate from web updates, recover from errors and
   await footer.locator('.drawer-mode-button').click();
   const guide = page.locator('.installation-guide');
   await expect(guide).toContainText('افزودن به صفحهٔ اصلی');
-  const installers = guide.getByRole('button',{name:'نسخه‌های نصبی'});
+  const installers = guide.locator('summary');
   await expect(installers).toBeVisible();
   expect(requests).toBe(0);
   await installers.click();
-  const dialog = page.getByRole('dialog',{name:'نسخه‌های نصبی'});
+  const dialog = page.locator('.installation-guide');
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(dialog.getByRole('link',{name:'دانلود از گیت‌هاب'})).toHaveAttribute('href','https://github.com/tadabbor/mobarak/releases/latest');
   await dialog.getByRole('button',{name:'تلاش دوباره'}).click();
   await expect(dialog.getByRole('status')).toHaveText('نسخه ۰.۲.۲۱۴');
   await expect(dialog.getByRole('link',{name:/DEB amd64/})).toHaveAttribute('href','https://github.com/tadabbor/mobarak/releases/download/offline-2026-12-27-214/Quran.Mubarak_0.2.214_amd64.deb');
   await expect(dialog.locator('.installer-suggestion')).toHaveCount(0);
-  await expect(dialog.getByRole('heading', { level:3 })).toHaveText(['اندروید','ویندوز','مک','لینوکس']);
+  await expect(dialog.locator('details h3')).toHaveText(['اندروید','ویندوز','مک','لینوکس']);
   await expect(dialog.getByRole('link',{name:/DEB amd64/})).toContainText('اوبونتو و دبیان');
   await expect(dialog.getByRole('link',{name:/APK arm64/})).toContainText('آرم ۶۴ بیتی');
   await expect(dialog.getByRole('link',{name:/MSI x64/})).toContainText('نصب سازمانی');
@@ -185,8 +189,7 @@ test('installer downloads are separate from web updates, recover from errors and
   await expect(dialog.getByRole('link',{name:'نسخه‌های قدیمی‌تر'})).toHaveAttribute('href','https://github.com/tadabbor/mobarak/releases');
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.getByRole('button',{name:'بستن'}).click();
-  await expect(installers).toBeFocused();
-  await guide.locator('[data-slot=dialog-close]').click();
+  await expect(footer.locator('.drawer-mode-button')).toBeFocused();
   await footer.getByRole('button',{name:'تاریخچهٔ نسخه‌ها'}).click();
   await expect(page.locator('.release-notes-dialog')).toBeVisible();
 });
@@ -220,7 +223,17 @@ test('preview upcoming notes independently of the installed history, then retry 
 test('standalone mode remains explicit on a narrow device with a pending release', async ({page}) => {
   test.skip(!(await page.request.get('/api/version')).ok(), 'Web only');
   await page.route('**/api/version', route => route.fulfill({ json:{version:'next-beta', channel:'beta', betaNote:'آزمایش'} }));
-  await page.addInitScript(() => Object.defineProperty(navigator,'standalone',{value:true}));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator,'standalone',{value:true});
+    Object.defineProperty(navigator,'platform',{value:'Linux aarch64'});
+    Object.defineProperty(navigator,'userAgent',{value:'Android'});
+    Object.defineProperty(navigator,'userAgentData',{value:undefined});
+  });
+  await page.route('https://api.github.com/repos/tadabbor/mobarak/releases/latest', route =>
+    route.fulfill({ json:{tag_name:'fixture',assets:[
+      {name:'app-arm64-release.apk'}, {name:'app-arm-release.apk'}, {name:'app_x64-setup.exe'},
+    ]} }));
+
   await page.setViewportSize({width:320,height:680});
   await page.goto('/s/1');
   await openMenu(page);
@@ -230,7 +243,11 @@ test('standalone mode remains explicit on a narrow device with a pending release
   expect(await row.evaluate(el => [...el.querySelectorAll('span')].every(item=>item.scrollWidth<=item.clientWidth))).toBe(true);
   await row.locator('.drawer-mode-button').click();
   await expect(page.locator('.installation-guide')).not.toContainText('نصب از مرورگر');
-  await expect(page.locator('.installation-guide')).toContainText('ذخیرهٔ قرآن');
+  const guide=page.locator('.installation-guide');
+  await expect(guide).not.toContainText('ذخیرهٔ قرآن');
+  await expect(guide.getByRole('link')).toHaveCount(1);
+  await expect(guide.getByRole('link')).toHaveAttribute('href',/arm64-release.apk$/);
+  await expect(guide.locator('.web-install')).toHaveCount(0);
 });
 
 test('a deferred browser install can be used once and never relabels a browser tab as standalone',async({page})=>{
@@ -243,12 +260,14 @@ test('a deferred browser install can be used once and never relabels a browser t
     window.dispatchEvent(event);
   });
   await openMenu(page);
-  await expect(page.locator('.drawer-mode-button')).toHaveText('در مرورگر');
+  await expect(page.locator('.drawer-mode-button')).toHaveText('نصب و آفلاین');
   await page.locator('.drawer-mode-button').click();
   const guide=page.locator('.installation-guide');
-  await guide.getByRole('button',{name:'نصب از مرورگر'}).click();
+  await expect(guide).toContainText('خودکار');
+  await expect(guide).not.toContainText('ذخیرهٔ قرآن');
+  await guide.getByRole('button',{name:'نصب وب‌اپ'}).click();
   await expect(guide).toContainText('مبارک نصب شد');
-  await expect(guide.getByRole('button',{name:'نصب از مرورگر'})).toHaveCount(0);
+  await expect(guide.getByRole('button',{name:'نصب وب‌اپ'})).toHaveCount(0);
   await expect(guide).toContainText('در مرورگر');
 });
 
@@ -266,12 +285,20 @@ test('the device suggestion is the first download and every other asset stays av
   await page.goto('/s/1');
   await openMenu(page);
   await page.locator('.drawer-mode-button').click();
-  await page.getByRole('button',{name:'نسخه‌های نصبی'}).click();
-  const dialog = page.getByRole('dialog',{name:'نسخه‌های نصبی'});
+  const web = (await page.request.get('/api/version')).ok();
+  if (!web) await page.locator('.installation-guide summary').click();
+  const dialog = page.locator('.installation-guide');
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   const links = dialog.locator('.installer-files a');
   await expect(dialog.getByRole('region',{name:'پیشنهاد برای این دستگاه'})).toContainText('اندروید');
   await expect(links.first()).toHaveAttribute('href',/\/app-arm64-release\.apk$/);
   await expect(links.first()).toContainText('آرم ۶۴ بیتی');
+  if (web) {
+    await expect(dialog).toContainText('افزودن به صفحهٔ اصلی');
+    await expect(dialog.getByRole('link')).toHaveCount(1);
+    await dialog.locator('summary').click();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+  }
   expect(await links.evaluateAll(items=>items.map(a=>a.href.split('/').pop()).sort())).toEqual([...files].sort());
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

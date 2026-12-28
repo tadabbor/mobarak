@@ -56,7 +56,7 @@ export interface InstallerDevice {
 }
 
 type Platform = typeof PLATFORMS[number]
-function devicePlatform(device: InstallerDevice): Platform | undefined {
+export function devicePlatform(device: InstallerDevice): Platform | undefined {
   const identity = device.userAgent + ' ' + (device.platform ?? '')
   // iPadOS desktop mode reports a touch-capable Mac. Android UAs contain Linux.
   if (/iPad|iPhone|iPod|iOS|CrOS|Chrome OS|Windows Phone/i.test(identity)) return

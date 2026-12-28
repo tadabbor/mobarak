@@ -2801,48 +2801,69 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   border-block-start: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.drawer-footer-row, .drawer-version-meta .drawer-history-button {
+.drawer-footer-row {
   display: flex; align-items: center; gap: .7rem;
   width: 100%; padding: .7rem .75rem; min-height: 3.2rem;
   text-align: start; color: var(--ink); font-size: .9rem; font-weight: 600;
 }
 .drawer-footer-row > span { flex: 1; }
 .drawer-footer-row > svg, .drawer-version-meta svg { flex: none; color: var(--ink-soft); }
-.drawer-footer-row > svg:first-child, .drawer-history-button > svg { color: var(--sage); }
-.drawer-footer-about, .drawer-version-meta { border-block-start: 1px solid var(--line); }
+.drawer-footer-row > svg:first-child { color: var(--sage); }
+.drawer-footer-about { border-block-start: 1px solid var(--line); }
 .drawer-version-meta {
-  display: flex; align-items: stretch; position: relative; container-type: inline-size;
-  font-size: .82rem; color: var(--ink-soft); font-weight: 500;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: .5rem;
+  container-type: inline-size; padding-block: .35rem;
 }
 .drawer-version-meta button {
-  display: flex; align-items: center; justify-content: center; gap: .4rem;
-  min-inline-size: 44px; min-height: 44px; padding-inline: .5rem;
+  display: flex; align-items: center; justify-content: center; gap: .45rem;
+  min-inline-size: 0; min-height: 44px; padding: .3rem .4rem;
+  color: var(--ink); font-size: .82rem; font-weight: 500;
+  background: color-mix(in srgb, var(--sheet) 50%, transparent);
+  border: 1px solid var(--line); border-radius: .75rem;
 }
+.drawer-version-meta button:focus-visible, .installer-dialog :is(a,summary,button):focus-visible {
+  outline: 2px solid var(--sage); outline-offset: 2px;
+}
+.drawer-version-meta button:active { background:var(--word-selected); }
 .drawer-version-meta .drawer-history-button {
-  flex: 1 1 0; width: auto; min-inline-size: 0; justify-content: flex-start; padding-inline-end: .25rem;
-  font-variant-numeric: tabular-nums;
+  justify-content: flex-start; padding-inline-start: calc(.75rem - 1px);
+  gap: .7rem; font-variant-numeric: tabular-nums;
 }
+.drawer-version-meta svg { color: color-mix(in srgb, var(--sage) 70%, var(--ink)); }
 .drawer-version-meta button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.drawer-version-meta .drawer-mode-button { flex: 0 0 auto; max-inline-size: 53%; padding-inline-end: .75rem; }
-.drawer-mode-button svg:last-child:dir(ltr) { transform: scaleX(-1); }
 .drawer-version-short { display:none; }
 .drawer-update-dot { flex: none; width: .45rem; height: .45rem; border-radius: 50%; background: var(--sage); }
-@container (max-width: 17rem) {
-  .drawer-version-meta .drawer-history-button { font-size: .79rem; }
-  .drawer-version-meta .drawer-mode-button { font-size: .76rem; gap: .25rem; }
-  .drawer-mode-button svg:last-child { display: none; }
-  .drawer-version-meta:is([data-available=true],:dir(ltr),:has([data-mode=pwa])) .drawer-version-full { display:none; }
-  .drawer-version-meta:is([data-available=true],:dir(ltr),:has([data-mode=pwa])) .drawer-version-short { display:inline; }
+@container (max-width: 20rem) {
+  .drawer-version-meta button { font-size: .78rem; }
+  .drawer-version-meta .drawer-mode-button { gap: .3rem; padding-inline:.25rem; }
+  .drawer-version-meta:is([data-available=true],:dir(ltr)) .drawer-version-full { display:none; }
+  .drawer-version-meta:is([data-available=true],:dir(ltr)) .drawer-version-short { display:inline; }
 }
-.installation-guide section { border-block-start: 1px solid var(--line); padding-block-start: .8rem; }
-.installation-guide p { color: var(--ink-soft); font-size: .86rem; line-height: 1.95; }
-.installation-guide [data-slot=dialog-description], .install-option, .history-update button {
+@container (max-width: 17.5rem) {
+  .drawer-version-full { display:none; }
+  .drawer-version-short { display:inline; }
+}
+.installation-guide p { color: var(--ink-soft); font-size: .84rem; line-height: 1.9; }
+.installation-guide [data-slot=dialog-description], .install-option, .history-update button, .web-install, .install-offline-note {
   display: flex; align-items: center; gap: .45rem;
 }
-.installation-guide .release-action { width: 100%; margin-top: .6rem; }
+.installation-guide [data-slot=dialog-description] { font-size: .8rem; }
+.installation-guide [data-slot=dialog-header] { border-block-end: 1px solid var(--line); padding-block-end:.8rem; }
+.installation-guide section.web-install { flex-direction:column; align-items:stretch; gap:.1rem; }
+.installation-guide .install-offline-note { font-size:.78rem; align-items:baseline; }
+.install-offline-note svg { align-self:flex-start; margin-block-start:.2rem; }
 .install-option { min-height: 44px; width: 100%; font-size: .88rem; font-weight: 600; }
 .install-option svg { color: var(--sage); }
 .install-option:hover { background: var(--word-hover); }
+.installer-feedback { display:flex; align-items:center; justify-content:space-between; gap:.5rem; color:var(--ink-soft); font-size:.8rem; }
+.installer-others { border-block: 1px solid var(--line); }
+.installer-others summary {
+  display:flex; justify-content:space-between; align-items:center; cursor:pointer;
+  font-size:.82rem; min-height:44px; color:var(--ink-soft); list-style:none;
+}
+.installer-others summary::-webkit-details-marker { display:none; }
+.installer-others[open] summary svg { transform:rotate(180deg); }
+.installer-others section { margin-block-start:.75rem; }
 .history-update { flex: none; font-size: .8rem; text-align:center; }
 .history-update [role=status] { color:var(--ink-soft); margin-block-end:.45rem; }
 .history-update > div:last-child { display:flex; gap:.5rem; }
@@ -2859,7 +2880,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 @media (max-height: 470px) {
   .drawer-tools { padding-block: .35rem; }
   .drawer-version-footer { padding-block-end: 0; }
-  .drawer-footer-row, .drawer-version-meta .drawer-history-button { min-height: 44px; padding-block: .25rem; }
+  .drawer-footer-row { min-height: 44px; padding-block: .25rem; }
 }
 .installer-dialog {
   background: var(--paper); color: var(--ink); border-color: var(--line);
@@ -2878,17 +2899,15 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .installer-files a > span { display: flex; flex: 1; align-items: baseline; flex-wrap: wrap; column-gap: .5rem; }
 .installer-files small, .installer-files bdi { color: var(--ink-soft); font-weight: 400; white-space: nowrap; font-size: .72rem; }
 .installer-files bdi { font-size: .68rem; }
-.installer-suggestion {
-  padding: .6rem .75rem .25rem;
-  background: color-mix(in srgb, var(--sage) 9%, var(--sheet));
-  border: 1px solid color-mix(in srgb, var(--sage) 38%, transparent);
+.installer-suggestion a {
+  padding: .65rem .75rem; gap:.7rem;
+  background: color-mix(in srgb, var(--sage) 7%, var(--sheet));
+  border: 1px solid color-mix(in srgb, var(--sage) 32%, var(--line));
   border-radius: .8rem;
 }
-.installer-suggestion h3 { flex-wrap: wrap; }
-.installer-suggestion h3 span {
-  margin-inline-start: auto; font-size: .75rem; font-weight: 500;
-  color: color-mix(in srgb, var(--ink) 70%, var(--sage));
-}
+.installer-suggestion a > span { flex-direction:column; gap:.2rem; }
+.installer-suggestion strong { font-size:.88rem; }
+.installer-suggestion small { white-space:normal; }
 .installer-links {
   display: flex; flex-wrap: wrap; column-gap: .5rem;
   justify-content: space-between; border-block-start: 1px solid var(--line);

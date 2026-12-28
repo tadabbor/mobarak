@@ -1,13 +1,12 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
-import { AppWindow, ChevronLeft, ExternalLink, Globe, MonitorDown, Smartphone } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+import { AppWindow, ExternalLink, Globe, MonitorDown, Smartphone, WifiOff } from 'lucide-react'
 import { t, uiDirection } from '@/lib/i18n'
-import { browserGuide, listings } from '@/lib/native-updates'
+import { browserGuide } from '@/lib/native-updates'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { native, useAppUpdates } from './AppUpdates'
 import InstallerDownloads from './InstallerDownloads'
-import { downloadOffline } from './OfflineSettings'
 
 const displayQuery = '(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)'
 function subscribe(listener: () => void) {
@@ -27,38 +26,18 @@ function displayMode() {
   return (navigator as Navigator & {standalone?: boolean}).standalone || matchMedia(displayQuery).matches ? 'pwa' : 'web'
 }
 
-function WebInstallation({ standalone }: { standalone: boolean }) {
+function WebInstallation() {
   const { prompt, installed, clearPrompt } = useAppUpdates()
   const guide = browserGuide(navigator.userAgent, navigator.maxTouchPoints)
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const save = async () => {
-    setBusy(true)
-    setMessage(t('ui.069a6fab08'))
-    try {
-      await downloadOffline(['reading'], (done,total) => setMessage(t('ui.b33ecce1c3',{p0:done,p1:total})), AbortSignal.timeout(180000))
-      setMessage(t('ui.026091c23f'))
-    } catch { setMessage(t('ui.d5455de594')) }
-    finally { setBusy(false) }
-  }
-  return <>
-    {!standalone && <section>
-      <h3><MonitorDown size={18}/>{t('install.browser')}</h3>
-      <p>{t(installed ? 'install.done' : 'install.' + guide)}</p>
-      {prompt && !installed && <button className="release-action release-action-primary" type="button" onClick={async () => {
-        clearPrompt()
-        try { await prompt.prompt() } catch { /* The browser-specific steps stay visible. */ }
-      }}>{t('install.browser')}</button>}
-    </section>}
-    <section>
-      <h3>{t('ui.995bf8fa6b')}</h3>
-      <p>{t('install.offline')}</p>
-      <button type="button" className="release-action release-action-secondary" onClick={save} disabled={busy}>
-        {t(busy ? 'ui.80516c4adb' : 'install.prepare')}
-      </button>
-      {message && <p role="status">{message}</p>}
-    </section>
-  </>
+  if (installed) return <p role="status">{t('install.done')}</p>
+  if (prompt) return <button className="web-install release-action release-action-primary" type="button" onClick={async () => {
+    clearPrompt()
+    try { await prompt.prompt() } catch { /* Show the browser steps if the prompt is unavailable. */ }
+  }}><MonitorDown size={18}/>{t('install.browser')}</button>
+  return <section className="web-install">
+    <h3><MonitorDown size={19}/>{t('install.browser')}</h3>
+    <p>{t('install.' + guide)}</p>
+  </section>
 }
 
 export default function InstallationGuide({ onOpenChange }: {onOpenChange: (open:boolean) => void}) {
@@ -67,30 +46,27 @@ export default function InstallationGuide({ onOpenChange }: {onOpenChange: (open
   const source = installer?.source
   const store = source && source !== 'github' && source !== 'unknown'
   const Icon = mode === 'web' ? Globe : mode === 'Android' ? Smartphone : AppWindow
+  const ActionIcon = mode === 'web' ? MonitorDown : Icon
   const label = t(native ? 'install.native' : 'install.'+mode)
+  const title = t(mode === 'web' ? 'install.title' : 'release.installers')
+  const action = mode === 'web' ? t('install.menu') : label
   return <Dialog onOpenChange={onOpenChange}>
-    <DialogTrigger data-mode={mode} className="drawer-mode-button" aria-label={label + '، ' + t('install.title')} title={t('install.title')}>
-      <Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronLeft size={16} aria-hidden="true"/>
+    <DialogTrigger data-mode={mode} className="drawer-mode-button" aria-label={action + '، ' + (mode === 'web' ? label : title)} title={title}>
+      <ActionIcon size={19} aria-hidden="true"/><span>{action}</span>
     </DialogTrigger>
     <DialogContent className="installer-dialog installation-guide" dir={uiDirection()}>
       <DialogHeader>
-        <DialogTitle>{t('install.title')}</DialogTitle>
-        <DialogDescription><Icon size={17}/>{label}{native && mode !== 'native' && <> ۔ {t('installer.'+mode)}</>}{source && source !== 'unknown' && <> ۔ {t('install.'+source)}</>}</DialogDescription>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription><Icon size={16}/>{label}{native && mode !== 'native' && <> ۔ {t('installer.'+mode)}</>}{source && source !== 'unknown' && <> ۔ {t('install.'+source)}</>}</DialogDescription>
       </DialogHeader>
-      {native ? <section>
-        <p>{t('install.bundled')}</p>
-        {store && <button className="install-option" type="button" disabled={opening} onClick={openInstaller}>
-          <ExternalLink size={16}/>{t('install.'+source)}
-        </button>}
-        {failed && <p role="alert">{t('ui.0f59a42726')}</p>}
-      </section> : <WebInstallation standalone={mode === 'pwa'} />}
-      <section>
-        {(Object.keys(listings) as (keyof typeof listings)[]).map(name => listings[name] && name !== source &&
-          <a key={name} className="install-option" href={listings[name]} target="_blank" rel="noreferrer">
-            <ExternalLink size={16}/>{t('install.'+name)}
-          </a>)}
-        <InstallerDownloads />
-      </section>
+      {mode === 'web' && <WebInstallation/>}
+      {store && <button className="install-option" type="button" disabled={opening} onClick={openInstaller}>
+        <ExternalLink size={16}/>{t('install.'+source)}
+      </button>}
+      {failed && <p role="alert">{t('ui.0f59a42726')}</p>}
+      <InstallerDownloads />
+      {(native || (mode === 'web' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator)) &&
+        <p className="install-offline-note"><WifiOff size={16}/>{t(native ? 'install.bundled' : 'install.offline')}</p>}
     </DialogContent>
   </Dialog>
 }

@@ -247,6 +247,15 @@ export default function Home() {
   }, [theme, startupComplete])
 
   const curSurahN = mode === 'mushaf' ? (desktopSurah&&segs.some(segment=>segment.s===desktopSurah)?desktopSurah:segs[0]?.s??1) : surah
+  const playOpening = (s: number) => {
+    setSel(null)
+    setFlash(null)
+    setPlaybackTarget(null)
+    setDesktopSurah(s)
+    setLaunchVerse({s,a:0})
+    setAudioControlsVisible(true)
+    setAudioOpen(true)
+  }
   useEffect(() => {
     if (!meta || loadingPage) return
     setRecentSurahs(previous => { const next = rememberSurah(previous, curSurahN); writeStored('mushaf.recent-surahs', next); return next })
@@ -814,7 +823,7 @@ export default function Home() {
               selection={sel ? analysisSelection ?? sel : null}
               highlightRoot={sel ? (analysisSelection?.tab === 'root' ? analysisSelection.root : null) : comparisonRoot}
               analysisSelection={sel ? analysisSelection : audioVerse ? {...audioVerse,tab:'verse',pos:1,root:null,text:''} : null} comparisonRange={comparisonRange}
-              comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots} flash={flash} onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord} onVerseTap={tapVerse} />
+              comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots} flash={flash} onOpenSurahs={() => showSide('navigation')} onPlayOpening={playOpening} onWordTap={tapWord} onVerseTap={tapVerse} />
           ) : (
             <SurahPull key={`f-${surah}`} surah={surah} meta={meta.surahs} fontSize={flowFont} showTrans={showTrans} translator={translator}
               ready={!loadingPage && flowSurah?.n === surah}
@@ -846,7 +855,7 @@ export default function Home() {
                     comparisonRange={comparisonRange}
                     comparisonRoots={comparisonRoots} mutedComparisonRoots={mutedComparisonRoots}
                     flash={flash}
-                    onOpenSurahs={() => showSide('navigation')} onWordTap={tapWord} onVerseTap={tapVerse}
+                    onOpenSurahs={() => showSide('navigation')} onPlayOpening={playOpening} onWordTap={tapWord} onVerseTap={tapVerse}
                   />
                 )}
               </FlowSurface>
@@ -977,7 +986,8 @@ export default function Home() {
             if (!audioOpen) {
               const address = readVerseAddress(window.location.search, window.location.pathname)
               const visible = captureReadingAnchor(mainRef.current, address ?? undefined, true)?.address
-              setLaunchVerse(sel ?? visible ?? address)
+              const target = sel ?? visible ?? address
+              setLaunchVerse(!sel && !address && target?.a===1 ? {s:target.s,a:0} : target)
             }
             setAudioControlsVisible(true)
             setAudioOpen(true)
@@ -985,13 +995,21 @@ export default function Home() {
           onCollapse={() => setAudioControlsVisible(false)}
           onNativeActive={() => setAudioOpen(true)}
           surah={meta.surahs[curSurahN - 1]}
+          openingRequest={launchVerse}
           selectedAyah={sel ? (analysisSelection ?? sel).a : null}
-          onPlaying={(s, a) => { setAudioVerse({ s, a }); if (sel) setPlaybackTarget({ s, a }) }}
+          onPlaying={(s, a) => {
+            setAudioVerse({ s, a })
+            if (a===0) { setSel(null); setFlash(null); setPlaybackTarget(null) }
+            else if (sel) setPlaybackTarget({ s, a })
+          }}
           previousSurahVerses={meta.surahs[curSurahN - 2]?.vc}
-          onNextSurah={(s, a = 1) => { setAudioVerse({ s, a }); if (sel) setPlaybackTarget({ s, a }); goVerse(s, a) }}
+          onNextSurah={(s, a = 1) => { setDesktopSurah(s); setAudioVerse({ s, a }); if (sel) setPlaybackTarget({ s, a }); goVerse(s, a) }}
           startAyah={sel?.s === curSurahN ? (analysisSelection ?? sel).a : launchVerse?.s === curSurahN ? launchVerse.a : 1}
           onClose={() => { setAudioOpen(false); setAudioVerse(null); setPlaybackTarget(null); setLaunchVerse(null) }}
-          onFollow={(s, a) => goVerse(s, a)} />
+          onFollow={(s, a) => {
+            if (a) goVerse(s, a)
+            else mainRef.current?.querySelector(`[data-opening-surah="${s}"]`)?.scrollIntoView({block:'nearest'})
+          }} />
       </footer>
     </div>}
     </>

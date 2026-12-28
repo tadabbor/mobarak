@@ -124,12 +124,16 @@ positions to align both ends to MP3 frames, excluding ID3 and seek headers.
 Verify the byte response is 206, decodes by itself and ends before verse one.
 Recheck these offsets if the provider replaces its encodings.
 
-The dock shows the reciter throughout the opening. On the web, contiguous
-MP3 splits play through a single decoder. Strip the intermediate ID3v1 tag
-and remove the shared frame only on a byte match. This preserves the decay
-of the final syllable across the split in Minshawi 5 and 83. For verification,
-compare the joined opening and first 4 KiB of verse one with the MP3Quran
-read 112 chapter prefix, excluding metadata. Repeats use the original verse.
+In the web player, starting a chapter at the top includes its standalone
+opening. An explicit verse 1 address or selection starts at verse 1. The
+opening has its own highlight, picker entry, previous/next step, repeats
+and practice endpoints. Index zero stays local to playback and never
+becomes a Quran address. When a reciter has no separate opening, use
+verse 1. The native queue still owns its own opening playback.
+
+The web player loads each track independently to give the opening its
+own time line and end event. A transition may have a short gap on split
+MP3 sources. The original source files and offline cache keys are unchanged.
 
 `opening-corrections.json` replaces individual incomplete or reused splits.
 For Minshawi 52–57 the original beginning is missing. In 56 and 57 the

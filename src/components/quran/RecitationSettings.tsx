@@ -5,7 +5,7 @@ import { Play } from 'lucide-react'
 import { DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { toFa, type SurahMeta } from '@/lib/quran'
-import { PLAYBACK_SPEEDS, RECITERS, type PracticeRange } from '@/lib/recitation'
+import { hasOpening, PLAYBACK_SPEEDS, RECITERS, type PracticeRange } from '@/lib/recitation'
 import { nativeRecitationAvailable } from '@/lib/native-recitation'
 import { AddressPicker, TranslationPicker } from './PlaybackPickers'
 import { useAudioLibrary } from './AudioLibrary'
@@ -44,7 +44,7 @@ export default function RecitationSettings(props:SettingsProps) {
   return <DialogContent className="recitation-settings" dir={uiDirection()}>
     <DialogHeader>
       <DialogTitle>{t('auto.playbackSettings')}</DialogTitle>
-      <DialogDescription>{surah.fa} {toFa(ayah)}</DialogDescription>
+      <DialogDescription>{surah.fa} {ayah===0 ? t('copy.token.basmala') : toFa(ayah)}</DialogDescription>
     </DialogHeader>
     <div className="recitation-tabs">
       {sections.map((title,i)=><button type="button" key={i} aria-pressed={tab===i}
@@ -76,7 +76,7 @@ export default function RecitationSettings(props:SettingsProps) {
       </fieldset>
       <div className="voice-options">
         <div className="voice-address"><span>{t('ui.1dde68b6a8')}</span>
-          <AddressPicker label={t('ui.1dde68b6a8')} s={surah.n} ayah={ayah} onChange={props.onMove}/>
+          <AddressPicker label={t('ui.1dde68b6a8')} s={surah.n} ayah={ayah || 1} opening={!native && hasOpening(surah.n,reciter) ? ayah===0 : undefined} onChange={props.onMove}/>
         </div>
         <PlaybackSwitch label={t('ui.e3bdacb9c9')} checked={props.follow} onChange={props.onFollow}/>
         <PlaybackSwitch label={t('ui.f357dd405c')} checked={props.background} onChange={props.onBackground}/>
@@ -84,7 +84,7 @@ export default function RecitationSettings(props:SettingsProps) {
       <CarStudyControls s={surah.n} a={ayah} onNormal={()=>{onSpeed(1);onRepeat('verseRepeats',1);onRepeat('surahRepeats',1)}}/>
     </div>}
     {tab===1 && <div className="recitation-group practice-controls">
-      <PracticeControls surah={surah.n} native={native} total={surah.vc} ayah={ayah} range={range ?? null} onRange={setRange}
+      <PracticeControls reciter={reciter} surah={surah.n} native={native} total={surah.vc} ayah={ayah} range={range ?? null} onRange={setRange}
         verseRepeats={props.verseRepeats} surahRepeats={props.surahRepeats} onRepeat={onRepeat}/>
       {(range||practice) && <button type="button" className="recitation-apply" onClick={()=>{onPractice(range ?? null);props.onDone()}}>
         {range && <Play size={16} fill="currentColor"/>}{t(range?'ui.1f7cc9473a':'auto.normalPlayback')}

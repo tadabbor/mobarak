@@ -8,7 +8,7 @@ import MushafPage from './MushafPage'
 import { translationDirection, translationLanguage } from '@/lib/translations'
 
 
-type ReadingProps = Pick<ComponentProps<typeof MushafPage>, 'selection' | 'highlightRoot' | 'analysisSelection' | 'comparisonRange' | 'comparisonRoots' | 'mutedComparisonRoots' | 'flash' | 'onWordTap' | 'onVerseTap' | 'onOpenSurahs'>
+type ReadingProps = Pick<ComponentProps<typeof MushafPage>, 'selection' | 'highlightRoot' | 'analysisSelection' | 'comparisonRange' | 'comparisonRoots' | 'mutedComparisonRoots' | 'flash' | 'onWordTap' | 'onVerseTap' | 'onOpenSurahs' | 'onPlayOpening'>
 type Bundle = { data: Map<number, SurahData>; translations: Map<number, Translations> }
 const bundles = new Map<string, Bundle>()
 const totalPages = 604

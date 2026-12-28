@@ -43,12 +43,12 @@ export function ChapterSearch({query,setQuery}:{query:string;setQuery:(q:string)
 }
 export const matchingChapters=(query:string)=>searchSurahs(meta as unknown as Meta,query)
 
-export function AddressPicker({s,ayah,label,onChange}:{s:number;ayah?:number;label:string;onChange:(n:number)=>void}){
+export function AddressPicker({s,ayah,label,opening,onChange}:{opening?:boolean;s:number;ayah?:number;label:string;onChange:(n:number)=>void}){
   const [open,setOpen]=useState(false)
   const [query,setQuery]=useState('')
   const [verses,setVerses]=useState<string[]>([])
   const chapter=meta.surahs[s-1]
-  const current=ayah ?? s
+  const current=opening ? 0 : ayah ?? s
   useEffect(()=>{
     if(!open || !ayah)return
     let active=true
@@ -63,13 +63,15 @@ export function AddressPicker({s,ayah,label,onChange}:{s:number;ayah?:number;lab
     : matchingChapters(query).map(item=>({n:item.n,text:item.fa}))
   return <Dialog open={open} onOpenChange={next=>{setQuery('');setVerses([]);setOpen(next)}}>
     <DialogTrigger className="address-trigger" aria-label={label}>
-      <span>{chapter.fa}{ayah && ' '+toFa(ayah)}</span><ChevronDown size={16}/>
+      <span>{chapter.fa}{opening ? ' '+t('copy.token.basmala') : ayah && ' '+toFa(ayah)}</span><ChevronDown size={16}/>
     </DialogTrigger>
     <DialogContent className="resource-picker-dialog audio-picker" dir={uiDirection()} aria-describedby={undefined}>
       <DialogHeader><DialogTitle>{label}{ayah && ' · '+chapter.fa}</DialogTitle></DialogHeader>
       {ayah ? <div className="resource-picker-search"><Search size={16}/><input type="search" aria-label={t('ui.d1400e3d47')} placeholder={t('ui.d1400e3d47')} value={query} onChange={e=>setQuery(e.target.value)}/></div>
         : <ChapterSearch query={query} setQuery={setQuery}/>}
       <div className="resource-picker-results nice-scroll" key={query}>
+        {opening !== undefined && !q && <button type="button" className="opening-option" aria-pressed={opening}
+          onClick={()=>{onChange(0);setOpen(false)}}>{t('copy.token.basmala')}{opening && <Check size={16}/>}</button>}
         {rows.length===0 && <p role="status">{t('ui.b548ad6007')}</p>}
         {rows.map(({n,text})=><button type="button" className="address-option" key={n}
           ref={n===current&&!query?node=>{node?.scrollIntoView({block:'center'})}:undefined}

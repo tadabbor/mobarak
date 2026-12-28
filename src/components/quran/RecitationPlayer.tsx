@@ -9,10 +9,9 @@ import { Dialog } from '@/components/ui/dialog'
 import { toFa, type SurahMeta } from '@/lib/quran'
 import {
   RECITER, RECITERS, AUDIO_TRANSLATIONS, PLAYBACK_SPEEDS, REPEAT_OPTIONS,
-  nextRecitation, needsOpeningBasmalah, hasOpening, type PlaybackPosition, type PracticeRange,
+  nextRecitation, hasOpening, type PlaybackPosition, type PracticeRange,
 } from '@/lib/recitation'
 import { nextPractice } from '@/lib/practice-range'
-import { getOpeningAudio } from '@/lib/recitation-opening'
 import { cleanAudioCache, getVerseAudio } from '@/lib/recitation-storage'
 
 export type RecitationTransportStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error'
@@ -20,6 +19,7 @@ interface Props {
   open: boolean
   controlsVisible: boolean
   surah: SurahMeta
+  openingRequest?: {s:number;a:number} | null
   startAyah: number
   selectedAyah?: number | null
   previousSurahVerses?: number
@@ -34,7 +34,7 @@ interface Props {
 const initial = (ayah: number): PlaybackPosition => ({ ayah, verseRound: 1, surahRound: 1 })
 
 export default function RecitationPlayer({
-  onNativeActive, controlsVisible, open, surah, startAyah, onOpen, onCollapse, onClose, onFollow,
+  onNativeActive, controlsVisible, open, surah, startAyah, openingRequest, onOpen, onCollapse, onClose, onFollow,
   selectedAyah, onPlaying, onNextSurah, previousSurahVerses,
 }: Props) {
   const audio = useRef<HTMLAudioElement|null>(null)
@@ -72,7 +72,7 @@ export default function RecitationPlayer({
   const [countdown, setCountdown] = useState(0)
   const [gapPaused, setGapPaused] = useState(false)
   const [position, setPosition] = useState(() => initial(startAyah))
-  const [positionSurah, setPositionSurah] = useState(surah.n)
+  const [positionSurah, setPositionSurah] = useState(0)
   const pendingSurah = useRef<number | null>(null)
   const pendingAutoplay = useRef(true)
   const pendingRound = useRef(1)
@@ -89,9 +89,9 @@ export default function RecitationPlayer({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [loadPaused,setLoadPaused]=useState(false)
-  const [atOpening,setAtOpening]=useState(false)
-  const openingBasmalah = atOpening && hasOpening(surah.n,reciter)
-  const includesVerse=useRef(false)
+  // Zero is a web recording, never a Quran verse address or native queue item.
+  const firstTrack = !nativeRecitationAvailable() && hasOpening(surah.n,reciter) ? 0 : 1
+  const requestedOpening = openingRequest?.s === surah.n && openingRequest.a === 0 ? openingRequest : null
   const pendingAudio=useRef<AbortController|null>(null)
   const transportStatus: RecitationTransportStatus = !open ? 'idle' : error ? 'error'
     : loadPaused || (countdown && gapPaused) ? 'paused' : !ready ? 'loading' : playing || countdown ? 'playing' : 'paused'
@@ -127,23 +127,25 @@ export default function RecitationPlayer({
   }),[])
   useEffect(() => { if(nativeAudio.current&&(!nativeOptions.current||nativeOptions.current.speed===speed))return;if (audio.current) audio.current.playbackRate = speed }, [speed])
   useEffect(() => {
-    const starting=open && !wasOpen.current
+    const starting=open && (!wasOpen.current || !!requestedOpening)
     wasOpen.current=open
     const continuing=open && pendingSurah.current===surah.n
     if(nativeAudio.current?.state.item&&open&&(!starting||nativeAudio.current.state.playing)){
       const item=nativeAudio.current.state.item.split('/')
       if(Number(item[2])===surah.n||starting&&nativeAudio.current.state.playing){if(starting&&nativeAudio.current.state.playing)nativeAdopting.current={r:item[1],s:Number(item[2]),a:Number(item[3])};intent.current=nativeAudio.current.state.playWhenReady;setPosition(initial(Number(item[3])));setPositionSurah(Number(item[2]));return}
     }
-    if(open)nativeAudio.current?.expect({r:reciter.id,s:surah.n,a:continuing?pendingAyah.current:Math.max(1,Math.min(surah.vc,start.current))})
+    if(open)nativeAudio.current?.expect({r:reciter.id,s:surah.n,a:Math.max(1,continuing?pendingAyah.current:Math.min(surah.vc,start.current))})
     intent.current=(starting || continuing && pendingAutoplay.current) && (background || !document.hidden);pendingSurah.current=null;if(!nativeAudio.current||!open)audio.current?.pause();setPlaying(false); setSettings(false); setError(''); setNotice('')
-    setPosition(continuing ? {...initial(pendingAyah.current),surahRound:pendingRound.current} : initial(Math.max(1,Math.min(surah.vc,start.current))))
+    const requested = continuing ? pendingAyah.current : start.current
+    const track = Math.max(firstTrack, Math.min(surah.vc, requested))
+    setPosition({...initial(track),surahRound:continuing ? pendingRound.current : 1})
     pendingRound.current=1
-    setPositionSurah(surah.n);setTranslationPhase(false)
+    setPositionSurah(open ? surah.n : 0);setTranslationPhase(false)
     setLoadPaused(false)
-    setAtOpening(needsOpeningBasmalah(surah.n,continuing?pendingAyah.current:start.current))
+    if (open && requestedOpening) setRetry(value=>value+1)
     if (!continuing) setPractice(null)
     setCountdown(0)
-  }, [open, surah.n, surah.vc])
+  }, [open, surah.n, surah.vc, requestedOpening])
 
   useEffect(() => {
     const element = audio.current
@@ -164,12 +166,9 @@ export default function RecitationPlayer({
     }
     setReady(false); setError(''); element.pause(); setPlaying(false)
     let objectUrl = ''
-    const media = openingBasmalah
-      ? getOpeningAudio(surah.n,controller.signal,reciter)
-      : getVerseAudio(surah.n,position.ayah,controller.signal,false,recording)
+    const media = getVerseAudio(surah.n,position.ayah,controller.signal,false,recording)
     media.then(result => {
       if (controller.signal.aborted) return
-      includesVerse.current = 'includesVerse' in result && result.includesVerse === true
       objectUrl = URL.createObjectURL(result.blob); source.current = objectUrl
       element.src = objectUrl; element.playbackRate = currentSpeed.current; setReady(true)
       if (!result.saved) setNotice(t("ui.dfc48e5fbf"))
@@ -178,7 +177,7 @@ export default function RecitationPlayer({
       if (!controller.signal.aborted) { intent.current = false; setError(t("ui.823d089129")) }
     })
     return () => { controller.abort(); element.pause(); element.removeAttribute('src'); element.load(); if (objectUrl) URL.revokeObjectURL(objectUrl); source.current = '' }
-  }, [open, surah.n, positionSurah, position.ayah, retry,reciter.id,recording,openingBasmalah,loadPaused])
+  }, [open, surah.n, positionSurah, position.ayah, retry,reciter.id,recording,loadPaused])
   // Same verse repeats do not reload or download its audio.
   useEffect(()=>{const o=nativeOptions.current;if(o&&(o.verse!==verseRepeats||o.surah!==surahRepeats))nativeAudio.current?.configure(verseRepeats,surahRepeats)},[verseRepeats,surahRepeats])
   const travel = (s:number,a:number,round=1) => {
@@ -187,22 +186,19 @@ export default function RecitationPlayer({
     pendingRound.current=round
     pendingAutoplay.current=intent.current
     setReady(false)
-    onNextSurah(s,a)
+    onNextSurah(s,a || 1)
   }
   const advance = (next: PlaybackPosition & {s?:number}) => {
-    if(next.s && next.s!==surah.n) return travel(next.s,next.ayah,next.surahRound)
-    const opening = next.surahRound !== position.surahRound && needsOpeningBasmalah(surah.n, next.ayah)
+    if(next.s && next.s!==surah.n) return travel(next.s,next.ayah===1 && next.s>surah.n ? 0 : next.ayah,next.surahRound)
     setTranslationPhase(false)
-    setAtOpening(opening)
     setPosition(next)
-    if (openingBasmalah && opening && next.ayah===position.ayah) setRetry(value=>value+1)
-    if (!openingBasmalah && !translationPhase && !(opening && hasOpening(surah.n,reciter)) && next.ayah === position.ayah && audio.current) {
+    if (!translationPhase && next.ayah === position.ayah && audio.current) {
       audio.current.currentTime = 0
       if (intent.current) void audio.current.play().catch(() => { intent.current = false; setError(t("ui.4a08c7828a")) })
     }
   }
   const nextPosition = () => practice ? nextPractice(surah.n,position,practice)
-    : nextRecitation(position,surah.vc,verseRepeats,surahRepeats)
+    : nextRecitation(position,surah.vc,verseRepeats,surahRepeats,firstTrack)
   const finishGap = useEffectEvent(() => {
     const next = nextPosition()
     if (next && intent.current && open && practice) advance(next)
@@ -217,9 +213,8 @@ export default function RecitationPlayer({
   }, [countdown, gapPaused])
   const ended = () => {
     if (nativeAudio.current) return
-    if (openingBasmalah && !includesVerse.current) { setAtOpening(false); return }
     if (!background && document.hidden) { intent.current = false; setPlaying(false); return }
-    if (translation && !translationPhase) { setAtOpening(false); setTranslationPhase(true); return }
+    if (position.ayah !== 0 && translation && !translationPhase) { setTranslationPhase(true); return }
     const next = nextPosition()
     if (next) {
       if (practice?.pause && intent.current) { setGapPaused(false); setCountdown(practice.pause); return }
@@ -232,7 +227,7 @@ export default function RecitationPlayer({
       if(practice.fromS!==surah.n) travel(practice.fromS,practice.from)
       else { move(practice.from); setPosition(initial(practice.from)) }
     } else if (surah.n < 114) {
-      pendingAyah.current = 1
+      pendingAyah.current = 0
       pendingAutoplay.current = true
       pendingSurah.current = surah.n + 1
       intent.current = true
@@ -255,10 +250,9 @@ export default function RecitationPlayer({
     void element.play().catch(() => { intent.current = false; setError(t("ui.e3832a276d")) })
   }
   const move = (a: number) => {
-    if (a < 1 || a > surah.vc) return
+    if (a < firstTrack || a > surah.vc) return
     setCountdown(0)
     if (practice && ((surah.n===practice.fromS && a < practice.from) || (surah.n===practice.toS && a > practice.to))) setPractice(null)
-    setAtOpening(needsOpeningBasmalah(surah.n,a))
     setTranslationPhase(false);setPosition({...initial(a),surahRound:practice ? position.surahRound : 1});onPlaying(surah.n,a)
     if (follow) onFollow(surah.n,a)
     if (a === position.ayah && audio.current) audio.current.currentTime = 0
@@ -279,11 +273,11 @@ export default function RecitationPlayer({
   const skipNext = () => {
     if (practice && surah.n===practice.toS && position.ayah >= practice.to) return
     if(position.ayah<surah.vc)move(position.ayah+1)
-    else if(surah.n<114)travel(surah.n+1,1,position.surahRound)
+    else if(surah.n<114)travel(surah.n+1,0,position.surahRound)
   }
   const skipPrevious = () => {
     if (practice && surah.n===practice.fromS && position.ayah <= practice.from) return
-    if(position.ayah>1)move(position.ayah-1)
+    if(position.ayah>firstTrack)move(position.ayah-1)
     else if(surah.n>1 && previousSurahVerses)travel(surah.n-1,previousSurahVerses,position.surahRound)
   }
   useEffect(()=>{
@@ -293,7 +287,7 @@ export default function RecitationPlayer({
   },[background])
   useRecitationMediaSession({
     audio, active:open, playing: playing || (!!countdown && !gapPaused),
-    title:t('ui.cb282cb444', {p0:surah.fa, p1:toFa(position.ayah)}), artist:recording.name,
+    title:position.ayah===0 ? surah.fa+' '+t('copy.token.basmala') : t('ui.cb282cb444', {p0:surah.fa, p1:toFa(position.ayah)}), artist:recording.name,
     surah:surah.n, onPlay:resume, onPause:pause, onNext:skipNext, onPrevious:skipPrevious, onStop:() => { pause(); onClose() },
   })
 
@@ -303,7 +297,11 @@ export default function RecitationPlayer({
       if (id === reciter.id) return
       setCountdown(0)
       setTranslationPhase(false)
-      setAtOpening(needsOpeningBasmalah(surah.n,position.ayah))
+      const next = RECITERS.find(item=>item.id===id)
+      if (next && !hasOpening(surah.n,next)) {
+        if (position.ayah===0) move(1)
+        if (practice && (!practice.from || !practice.to)) setPractice(null)
+      }
       setReciterId(id)
       saveSetting('reciter', id)
     },
@@ -319,6 +317,8 @@ export default function RecitationPlayer({
   }
   const changePractice = (next: PracticeRange | null) => {
     if (next) {
+      if (!next.from && !hasOpening(next.fromS,reciter)) next = {...next,from:1}
+      if (!next.to && !hasOpening(next.toS,reciter)) next = {...next,to:1}
       intent.current = true
       setLoadPaused(false)
       setError('')
@@ -336,7 +336,8 @@ export default function RecitationPlayer({
     else setSurahRepeats(value)
     saveSetting(kind, value)
   }
-  const repeat = practice ? (practice.fromS===practice.toS ? toFa(practice.from) + '–' + toFa(practice.to) : t('auto.setting_range'))
+  const trackLabel = (n: number) => n ? toFa(n) : t('copy.token.basmala')
+  const repeat = practice ? (practice.fromS===practice.toS ? trackLabel(practice.from) + '–' + trackLabel(practice.to) : t('auto.setting_range'))
     : verseRepeats !== 1 ? toFa(verseRepeats || '∞') : surahRepeats !== 1 ? toFa(surahRepeats || '∞') : ''
   return <>
     <audio ref={attachAudio} preload="none" onCanPlay={()=>setReady(true)} onLoadStart={()=>setReady(false)} onRateChange={()=>{if(nativeAudio.current)setSpeed(nativeAudio.current.playbackRate)}} onEnded={ended} onPlay={() => {

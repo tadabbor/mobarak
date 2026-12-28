@@ -25,7 +25,7 @@ export interface Selection {
 
 type LineItem =
   | { kind: 'band'; sm: SurahMeta }
-  | { kind: 'bism' }
+  | { kind: 'bism'; s: number }
   | { kind: 'division'; hizb: number; quarter: number }
   | { kind: 'word'; s: number; a: number; pos: number; t: string; r: string | null; form?: string; wa?: boolean }
   | { kind: 'marker'; s: number; verse: Verse }
@@ -42,12 +42,13 @@ interface Props {
   analysisSelection?: AnalysisSelection | null
   highlightRoot: string | null
   flash: { s: number; a: number; pos: number } | null
+  onPlayOpening?: (s: number) => void
   onOpenSurahs?: () => void
   onVerseTap?: (s: number, verse: Verse) => void
   onWordTap: (sel: Selection) => void
 }
 
-export default function MushafPage({ meta, page, pageData, preview, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onOpenSurahs }: Props) {
+export default function MushafPage({ meta, page, pageData, preview, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onPlayOpening, onOpenSurahs }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => {
     const map = new Map<number, LineItem[]>()
@@ -70,7 +71,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
           // Some Madani pages start their text on line 2: the surah band
           // occupies the slot above the numbered text lines (slot 0).
           if (headerLine >= 0) push(headerLine, { kind: 'band', sm })
-          if (sm.b && headerLine + 1 >= 1) push(headerLine + 1, { kind: 'bism' })
+          if (sm.b && headerLine + 1 >= 1) push(headerLine + 1, { kind: 'bism', s: seg.s })
         }
         const start = divisionStart(seg.s, v.n)
         if (start) push(vLines[0], { kind: 'division', ...start })
@@ -253,7 +254,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
         if (items.length === 1 && items[0].kind === 'band')
           return <SurahBand key={ln} sm={items[0].sm} onNavigate={onOpenSurahs} />
         if (items.length === 1 && items[0].kind === 'bism')
-          return <Bismillah key={ln} />
+          return <Bismillah key={ln} surah={items[0].s} active={analysisSelection?.s===items[0].s && analysisSelection.a===0} onPlay={onPlayOpening} />
         return (
           <div key={ln} data-line={ln} className="mushaf-line">
             {items.map((it, i) => {

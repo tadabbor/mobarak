@@ -23,3 +23,10 @@ test('crossing chapters preserves range rounds, repeating and then finishing at 
   expect(nextPractice(2,{...p,ayah:1},r)).toEqual({s:1,ayah:7,verseRound:1,surahRound:2})
   expect(nextPractice(2,{...p,ayah:1,surahRound:2},r)).toBeNull()
 })
+
+test('an opening-only range repeats and stops before the first numbered verse',()=>{
+  const range={unit:'verse' as const,fromS:2,toS:2,from:0,to:0,verse:2,rounds:1,pause:0}
+  const first={ayah:0,verseRound:1,surahRound:1}
+  expect(nextPractice(2,first,range)).toEqual({...first,s:2,verseRound:2})
+  expect(nextPractice(2,{...first,verseRound:2},range)).toBeNull()
+})

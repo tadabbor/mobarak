@@ -81,10 +81,16 @@ export function SurahBand({ sm, onNavigate }: { sm: SurahMeta; onNavigate?: () =
   )
 }
 
-export function Bismillah({ size = '1em' }: { size?: string }) {
-  return (
-    <div className="bismillah-line" lang="ar" dir="rtl" style={{ fontSize: size }}><QuranText text={readerArabic.bismillah} /></div>
-  )
+export function Bismillah({ size = '1em', surah, active, onPlay }: {
+  size?: string; surah: number; active?: boolean; onPlay?: (s: number) => void
+}) {
+  const Tag = onPlay ? 'button' : 'span'
+  return <div className="bismillah-line" data-opening-surah={surah} lang="ar" dir="rtl" style={{ fontSize: size }}>
+    <Tag type={onPlay ? 'button' : undefined} onClick={onPlay && (()=>onPlay(surah))}
+      aria-current={active || undefined} className={active ? 'analysis-range' : undefined}>
+      <QuranText text={readerArabic.bismillah} />
+    </Tag>
+  </div>
 }
 
 /** faint 8-point star lattice */

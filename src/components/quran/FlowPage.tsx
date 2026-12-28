@@ -27,6 +27,7 @@ interface Props {
   analysisSelection?: AnalysisSelection | null
   highlightRoot: string | null
   flash: { s: number; a: number; pos: number } | null
+  onPlayOpening?: (s: number) => void
   onOpenSurahs?: () => void
   onVerseTap?: (s: number, verse: Verse) => void
   onWordTap: (sel: Selection) => void
@@ -38,7 +39,7 @@ export function FlowSurface({ children }: { children: ReactNode }) {
 }
 
 /** Continuous, flowing surah view (متن پیوسته) */
-export default function FlowPage({ sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onOpenSurahs }: Props) {
+export default function FlowPage({ sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onPlayOpening, onOpenSurahs }: Props) {
   const textRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const text = textRef.current
@@ -49,7 +50,7 @@ export default function FlowPage({ sm, surah, trans, showTrans, translator, font
     <div>
       <div style={{ fontSize: fontSize * 1.12 }}>
         <SurahBand sm={sm} onNavigate={onOpenSurahs} />
-        {sm.b && <Bismillah size={`${fontSize}px`} />}
+        {sm.b && <Bismillah surah={sm.n} active={analysisSelection?.s===sm.n && analysisSelection.a===0} onPlay={onPlayOpening} size={`${fontSize}px`} />}
       </div>
       <div ref={textRef} data-quran-copy-surface className="font-quran flow-quran mt-2 relative" dir="rtl" lang="ar"
         style={{ fontSize, lineHeight: 2.05, color: 'var(--ink)' }}>

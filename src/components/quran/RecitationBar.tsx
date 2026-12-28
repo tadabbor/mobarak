@@ -106,7 +106,7 @@ export default function RecitationBar({
     <button type="button" className="recitation-location" onClick={onFollow} title={t('ui.edcffc5849')}>
       <b dir="rtl">{status === 'playing' && !countdown && <span className="recitation-activity" aria-hidden="true">
           {[0,1,2,3].map(i => <i key={i} style={{animationDelay:i * -.15 + 's'}} />)}
-        </span>}{surah.fa} {toFa(ayah)}</b>
+        </span>}{surah.fa} {ayah===0 ? t('copy.token.basmala') : toFa(ayah)}</b>
       <small>
         {translated && <IconTranslate size={13} />}
         {countdown ? t('auto.secondsCount',{count:countdown}) : voice}

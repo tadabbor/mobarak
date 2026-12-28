@@ -311,6 +311,7 @@ body {
 }
 [data-theme='night'] .surah-band .band-name { color: var(--gold); }
 
+.bismillah-line button { cursor: pointer; padding-inline: .2em; }
 .bismillah-line {
   padding-block-start: 0.35em;
   text-align: center;
@@ -1936,7 +1937,7 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .voice-field { position:relative; display:grid; gap:6px; min-width:0; font-size:13px; }
 .voice-field .resource-picker-trigger { display:block; }
 .voice-field .reciter-name small { display:inline; }
-.voice-address,.address-trigger,.address-option { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+.voice-address,.address-trigger,.address-option,.opening-option { display:flex; align-items:center; gap:8px; justify-content:space-between; }
 .address-trigger { font-weight:600; background:var(--paper); border:1px solid var(--line); padding:7px 12px; min-height:42px; border-radius:11px; }
 .voice-address { padding-bottom:7px; }
 .voice-address .address-trigger { min-width:35%; }
@@ -1944,11 +1945,11 @@ button.surah-band:focus-visible { outline: 2px solid var(--sage); outline-offset
 .audio-picker .resource-picker-search,.audio-library .resource-picker-search { margin:0; min-height:42px; }
 .audio-picker input[type=search],.audio-library input[type=search] { font-size:16px; }
 .audio-picker .resource-picker-results { overscroll-behavior:contain; }
-.address-option { position:relative; padding:8px; width:100%; min-height:48px; text-align:start; border-radius:10px; }
+.address-option,.opening-option { position:relative; padding:8px; width:100%; min-height:48px; text-align:start; border-radius:10px; }
 .address-option b { min-width:34px; font-size:13px; text-align:center; color:var(--ink-soft); }
 .address-option .address-text { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .address-option .font-quran { font-size:22px; line-height:2; }
-.address-option[aria-pressed=true],.address-option:hover { background:var(--word-root); }
+:is(.address-option,.opening-option)[aria-pressed=true],:is(.address-option,.opening-option):hover { background:var(--word-root); }
 .range-editor,.range-end { display:grid; gap:8px; min-width:0; }
 .range-editor .practice-buttons button { font-size:13px; }
 .range-editor small { text-align:center; font-size:13px; }

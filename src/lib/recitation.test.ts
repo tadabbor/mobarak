@@ -95,3 +95,15 @@ test('Minshawi opening and verse one share exactly one frame, never a second TAG
    expect(await joinOpening(new Blob(['RIFF']),verse)).toBeNull()
  }
 })
+
+test('a separate opening repeats as its own track before verse one and on chapter restart',()=>{
+  let position = {ayah:0,verseRound:1,surahRound:1}
+  const played:number[]=[]
+  for(let i=0;i<8;i++){
+    played.push(position.ayah)
+    const next=nextRecitation(position,1,2,2,0)
+    if(!next)break
+    position=next
+  }
+  expect(played).toEqual([0,0,1,1,0,0,1,1])
+})

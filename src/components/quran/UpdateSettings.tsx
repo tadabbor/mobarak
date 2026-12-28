@@ -1,8 +1,9 @@
 'use client'
-import {t} from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowUpToLine, History, RefreshCw } from 'lucide-react'
-import { APP_RELEASES,CURRENT_RELEASE,NATIVE_RELEASES,appUpdateStatus,checkAppUpdate,checkNativeUpdate,type AppUpdate } from '@/lib/app-releases'
+import { BadgeCheck, CircleAlert, CloudOff, Download, History, RefreshCw, LoaderCircle } from 'lucide-react'
+import { APP_RELEASES, CURRENT_RELEASE, appUpdateStatus, checkAppUpdate, checkNativeUpdate, hasNewReleaseNotes, type AppUpdate } from '@/lib/app-releases'
+import InstallerDownloads from './InstallerDownloads'
 import ReleaseNotesDialog from './ReleaseNotesDialog'
 
 export async function refreshApplication(onProgress?: (done:number,total:number)=>void) {
@@ -40,11 +41,19 @@ const installedVersion = native ? nativeVersion : CURRENT_RELEASE
 const installedHistory: AppUpdate = { build: build || 'local', releases: APP_RELEASES, latest: APP_RELEASES[0] }
 
 type CheckStatus = 'idle' | 'checking' | 'latest' | 'available' | 'unknown' | 'error' | 'offline'
+const statusMessages = {
+  idle: 'ui.25384e5227', checking: 'ui.25384e5227', latest: 'ui.e7ae3ec09b',
+  available: 'about.updateReady', unknown: 'about.updateUnknown', offline: 'about.updateOffline',
+  error: 'ui.3da752b258', failed: 'ui.bfa8430237', refreshing: 'ui.15f33a75a4',
+}
+
 function useVersionCheck() {
   const [status, setStatus] = useState<CheckStatus>('idle')
+  const [pending, setPending] = useState<AppUpdate | null>(null)
   const request = useRef<AbortController | null>(null)
   const check = useCallback(async () => {
     request.current?.abort()
+    setPending(null)
     if (!navigator.onLine) {
       request.current = null
       setStatus('offline')
@@ -62,7 +71,9 @@ function useVersionCheck() {
       } else {
         const info = await checkAppUpdate(signal)
         if (controller.signal.aborted) return
-        setStatus(appUpdateStatus(info, build))
+        const result = appUpdateStatus(info, build)
+        if (result === 'available' && hasNewReleaseNotes(info)) setPending(info)
+        setStatus(result)
       }
     } catch {
       if (request.current === controller && (!signal.aborted || signal.reason === 'timeout')) setStatus(navigator.onLine ? 'error' : 'offline')
@@ -79,59 +90,84 @@ function useVersionCheck() {
       window.removeEventListener('offline', check)
     }
   }, [check])
-  return { status, check }
+  return { status, check, pending }
 }
 
-export default function UpdateFooter({ children, historyOpen, onHistoryOpenChange }: {
+export default function UpdateFooter({ children, onDialogOpenChange }: {
   children: React.ReactNode
-  historyOpen: boolean
-  onHistoryOpenChange: (open: boolean) => void
+  onDialogOpenChange: (open: boolean) => void
 }) {
-  const { status, check } = useVersionCheck()
+  const { status, check, pending } = useVersionCheck()
   const [refreshing, setRefreshing] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
-  const [manual, setManual] = useState(false)
+  const [notes, setNotes] = useState<AppUpdate | null>(null)
   const historyButton = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!manual || status === 'checking') return
-    const timer = window.setTimeout(() => setManual(false), 4000)
-    return () => window.clearTimeout(timer)
-  }, [manual, status])
-
+  const previewButton = useRef<HTMLButtonElement>(null)
+  const history = !notes || notes === installedHistory
+  const showNotes = (update: AppUpdate) => {
+    // Keep an open dialog stable even if the connection changes.
+    setNotes(update)
+    onDialogOpenChange(true)
+  }
   const refresh = async () => {
     setRefreshing(true)
     setRefreshFailed(false)
     try { await refreshApplication() }
     catch { setRefreshing(false); setRefreshFailed(true) }
   }
-  const checking = status === 'checking'
+  const available = status === 'available'
+  const checking = status === 'idle' || status === 'checking'
+  const busy = checking || refreshing
+  const failed = refreshFailed && available
+  const display = refreshing ? 'refreshing' : failed ? 'failed' : status
+  const StatusIcon = busy ? LoaderCircle : display === 'available' ? Download :
+    display === 'latest' ? BadgeCheck : display === 'offline' ? CloudOff : CircleAlert
+  const message = display === 'available' && pending?.latest
+    ? t('ui.98e493291d', { p0: pending.latest.version })
+    : t(statusMessages[display])
+  const action = failed || status === 'error' ? 'ui.be9b8b4f2b' : available ? 'ui.72eadf7b16' : 'ui.20b05bf19a'
+
   return <footer className="drawer-version-footer">
-    {status === 'available' && <div className="drawer-update-notice">
-      <ArrowUpToLine size={18} aria-hidden="true" />
-      <strong>{t('about.updateReady')}</strong>
-      {native ? <a href={NATIVE_RELEASES} target="_blank" rel="noreferrer">{t('about.installers')}</a> :
-        <button type="button" disabled={refreshing} onClick={() => void refresh()}>{t(refreshing ? 'ui.15f33a75a4' : 'ui.72eadf7b16')}</button>}
-    </div>}
     {children}
-    <div className="drawer-version-meta">
-      <span className="drawer-installed-version" dir="auto">{t('about.version', { version: installedVersion ?? t('about.unknownVersion') })}</span>
-      <button ref={historyButton} className="drawer-history-button" type="button" title={t('ui.3a0967fbbe')} onClick={() => onHistoryOpenChange(true)}>
-        <History size={16} aria-hidden="true" /><span>{t('ui.3a0967fbbe')}</span>
-      </button>
-      <button type="button" className="icon-btn" disabled={checking || refreshing} aria-busy={checking}
-        title={t('ui.20b05bf19a')} aria-label={t('ui.20b05bf19a')}
-        onClick={() => { setRefreshFailed(false); setManual(true); void check() }}>
-        <RefreshCw size={16} className={checking ? 'animate-spin' : ''} aria-hidden="true" />
-      </button>
-    </div>
-    <p role="status" className="drawer-update-status">{refreshFailed ? t('ui.3da752b258') :
-      manual && status === 'error' ? t('ui.3da752b258') :
-      manual && status === 'offline' ? t('about.updateOffline') :
-      manual && status === 'unknown' ? t('about.updateUnknown') :
-      manual && status === 'latest' ? t('ui.e7ae3ec09b') : ''}</p>
-    <ReleaseNotesDialog open={historyOpen} onOpenChange={open => {
-      onHistoryOpenChange(open)
-      if (!open) requestAnimationFrame(() => historyButton.current?.focus())
-    }} update={installedHistory} history />
+    <section className="drawer-version-meta" aria-label={t('about.updates')} data-status={failed ? 'error' : status} data-expanded={!checking && status !== 'latest'}>
+      <div className="drawer-version-info">
+        <span className="drawer-version-symbol" aria-hidden="true">
+          <StatusIcon size={23} className={busy ? 'motion-safe:animate-spin' : undefined} />
+        </span>
+        <strong className="drawer-installed-version">
+          {t('about.version', { version: installedVersion ?? t('about.unknownVersion') })}
+        </strong>
+        <button ref={historyButton} className="drawer-history-button" type="button" aria-haspopup="dialog"
+          onClick={() => showNotes(installedHistory)}>
+          <History size={16} aria-hidden="true" />{t('ui.3a0967fbbe')}
+        </button>
+        <div className="drawer-update-status">
+          <span role="status">{message}</span>
+          {pending && <button type="button" ref={previewButton} aria-haspopup="dialog"
+            onClick={() => showNotes(pending)}>{t('ui.3234f424d7')}</button>}
+        </div>
+      </div>
+      <div className="drawer-version-actions">
+        {!(available && native) &&
+          <button type="button" className={available ? 'drawer-install' : 'drawer-check'}
+            disabled={busy} aria-busy={busy}
+            onClick={() => available ? void refresh() : void check()}>
+            {available ? <Download size={17} aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}
+            {t(action)}
+          </button>}
+        <InstallerDownloads onOpenChange={onDialogOpenChange} highlighted={native && available} />
+      </div>
+    </section>
+    <ReleaseNotesDialog open={!!notes} onOpenChange={open => {
+      onDialogOpenChange(open)
+      if (open) return
+      setNotes(null)
+      requestAnimationFrame(() => {
+        const trigger = history ? historyButton.current : previewButton.current
+        if (trigger) trigger.focus()
+        else historyButton.current?.focus()
+      })
+    }} update={notes} history={history} busy={refreshing} error={!history && failed}
+      onUpdate={notes && !history && pending?.build === notes.build ? refresh : undefined} />
   </footer>
 }

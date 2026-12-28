@@ -957,6 +957,7 @@
   "about.unknownVersion": "غير معروف",
   "about.contentVersion": "إصدار محتوى التطبيق {version}",
   "about.updateAvailable": "تحديث جديد",
+  "release.installers": "ملفات التثبيت",
   "about.installers": "تنزيل المثبّت من GitHub",
   "about.updateOffline": "أنت غير متصل. اتصل بالإنترنت للتحقق من التحديثات.",
   "about.updateUnknown": "حالة التحديث غير معروفة.",

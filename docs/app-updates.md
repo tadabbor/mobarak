@@ -58,3 +58,33 @@ behavior, not internal implementation. It renders five versions initially and
 loads five more when the list's end enters its scroll viewport, with a manual
 older-versions button as fallback. This paginates rendering; the small version API
 catalogue still arrives together for compatibility and offline history.
+
+## Main menu and native downloads
+
+The footer keeps the installed version, release history and current check result
+together. The labeled check action becomes an update action when a build is
+available. A preview opens only for a newer public release or a nonempty beta
+note. Closing it returns focus to the trigger. The offline history has a version
+picker for jumping beyond the five initially visible entries.
+
+Design references reviewed for this change
+
+- [Firefox](https://github.com/mozilla-firefox/firefox/blob/main/browser/base/content/aboutDialog.xhtml)
+  pairs the version and release notes and reserves a place for update states.
+- [GitHub Desktop](https://github.com/desktop/desktop/blob/development/app/src/ui/about/about.tsx)
+  separates the installed version, update feedback and manual action.
+- [VS Code](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/update/browser/update.ts)
+  changes its update command with availability and offers notes before installation.
+  Its [Linux guidance](https://github.com/microsoft/vscode-docs/blob/main/docs/setup/linux.md)
+  distinguishes distribution-specific packages.
+
+The installer picker reads the public
+[latest release](https://github.com/tadabbor/mobarak/releases/latest) on demand.
+The web reader makes no installer request when the menu opens. The native
+reader also uses the same endpoint for its automatic installer version check.
+Only published APK, EXE, MSI, DMG, DEB, RPM and AppImage assets appear, grouped
+by platform with architecture and size where available. Downloads use the
+specific tag and filename under the official repository. GitHub links to the
+latest release and the archive remain available on API failure. No binary is
+fetched until a user chooses one. Installer version numbers are independent
+of the bundled reading app's release notes.

@@ -1,3 +1,5 @@
+import { fetchInstallerRelease, installerVersion } from './native-installers'
+
 export const RELEASE_CHANGE_KINDS=['feature','improvement','fix','security','removed'] as const
 export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
@@ -596,19 +598,22 @@ export function appUpdateStatus(update: AppUpdate, installedBuild?: string) {
   return installedBuild ? 'available' : 'unknown'
 }
 
-export const NATIVE_RELEASES = 'https://github.com/MohsenIT/mobarak/releases/latest'
+// A technical rebuild can be installed without announcing the current notes again.
+export function hasNewReleaseNotes(update: AppUpdate) {
+  return update.channel === 'beta'
+    ? Boolean(update.betaNote)
+    : !!update.latest && compareRelease(update.latest.version, CURRENT_RELEASE) > 0
+}
 
 export function nativeReleaseStatus(installed: string, assets: readonly string[]) {
   // The installer workflow publishes the same version on desktop and Android.
-  const latest = assets.map(name => /_(\d+\.\d+\.\d+)_.*\.msi$/.exec(name)?.[1]).find(Boolean)
+  const latest = installerVersion(assets)
   if (!parts(installed) || !latest || !assets.some(name => name.endsWith('.apk'))) return 'unknown'
   const order = compareRelease(latest, installed)
   return order > 0 ? 'available' : order === 0 ? 'latest' : 'unknown'
 }
 
 export async function checkNativeUpdate(installed: string, signal: AbortSignal) {
-  const response = await fetch('https://api.github.com/repos/MohsenIT/mobarak/releases/latest', { signal, cache: 'no-store' })
-  if (!response.ok) throw new Error('native-release')
-  const { assets } = await response.json() as { assets?: { name: string }[] }
+  const { assets } = await fetchInstallerRelease(signal)
   return nativeReleaseStatus(installed, assets?.map(asset => asset.name) ?? [])
 }

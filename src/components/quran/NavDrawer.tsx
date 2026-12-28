@@ -73,7 +73,7 @@ export default function NavDrawer(props: Props) {
   const sectionRef = useRef(section)
   const sectionHref = useRef<string | null>(null)
   const aboutButton = useRef<HTMLButtonElement>(null)
-  const [historyOpen, setHistoryOpen] = useState(false)
+  const [versionDialogOpen, setVersionDialogOpen] = useState(false)
   const openAbout = () => {
     const next = 'about'
     if (sectionRef.current) return
@@ -100,7 +100,7 @@ export default function NavDrawer(props: Props) {
     return () => window.removeEventListener('popstate', restore, true)
   }, [props.view])
   const desktop = useReaderDesktop()
-  const drawerRef = useDismissiblePanel<HTMLElement>(!desktop && !section && !historyOpen, onClose)
+  const drawerRef = useDismissiblePanel<HTMLElement>(!desktop && !section && !versionDialogOpen, onClose)
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('surah')
   const [pageInput, setPageInput] = useState('')
   const q = pageInput
@@ -181,7 +181,7 @@ export default function NavDrawer(props: Props) {
             <StudyEntry number={currentSurah} className="drawer-tool-row" />
           </section>
           </div>
-          <UpdateFooter historyOpen={historyOpen} onHistoryOpenChange={setHistoryOpen}>
+          <UpdateFooter onDialogOpenChange={setVersionDialogOpen}>
             <button type="button" className="drawer-footer-row" onClick={props.onOpenSettings}>
               <Settings size={18} aria-hidden="true" /><span>{t('ui.6badcac8c1')}</span><ChevronLeft size={16} aria-hidden="true" />
             </button>

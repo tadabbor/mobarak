@@ -957,6 +957,7 @@
   "about.unknownVersion": "unknown",
   "about.contentVersion": "App content version {version}",
   "about.updateAvailable": "New update",
+  "release.installers": "ഇൻസ്റ്റാളറുകൾ",
   "about.installers": "Get an installer on GitHub",
   "about.updateOffline": "You are offline. Connect to the internet to check for updates.",
   "about.updateUnknown": "Update status is unknown.",

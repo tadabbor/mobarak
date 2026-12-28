@@ -1,5 +1,5 @@
 import {describe,expect,test} from 'bun:test'
-import {APP_RELEASES,CURRENT_RELEASE,shouldShowUpdateBanner,appUpdateStatus,nativeReleaseStatus,compareRelease,missedReleases,parseAppUpdate} from './app-releases'
+import {APP_RELEASES,CURRENT_RELEASE,hasNewReleaseNotes,shouldShowUpdateBanner,appUpdateStatus,nativeReleaseStatus,compareRelease,missedReleases,parseAppUpdate} from './app-releases'
 describe('release history',()=>{
  test('every skipped release is retained, newest first, with numeric semver order',()=>{
   const releases=Array.from({length:6},(_,i)=>({version:`0.3.${i+1}`,date:'2026-10-25',title:`test ${i}`,changes:[`change ${i}`]}))
@@ -52,4 +52,14 @@ test('automatic banner skips same-release rebuilds but keeps beta and newer rele
   expect(appUpdateStatus(update, 'old')).toBe('available')
   expect(shouldShowUpdateBanner({...update, latest: {...update.latest, version: '99.0.0'}}, 'old')).toBe(true)
   expect(shouldShowUpdateBanner({build: 'new', channel: 'beta', releases: []}, 'old')).toBe(true)
+})
+
+test('the menu previews only upcoming notes, including a beta note when supplied', () => {
+  const update = { build: 'new', releases: APP_RELEASES, latest: APP_RELEASES[0] }
+  expect(hasNewReleaseNotes(update)).toBe(false)
+  expect(hasNewReleaseNotes({ ...update, latest: APP_RELEASES[1] })).toBe(false)
+  expect(hasNewReleaseNotes({ ...update, latest: { ...update.latest, version: '99.0.0' } })).toBe(true)
+  expect(hasNewReleaseNotes(parseAppUpdate({ version: 'new' }))).toBe(false)
+  expect(hasNewReleaseNotes(parseAppUpdate({ version: 'new', channel: 'beta', betaNote: ' ' }))).toBe(false)
+  expect(hasNewReleaseNotes(parseAppUpdate({ version: 'new', channel: 'beta', betaNote: 'test' }))).toBe(true)
 })

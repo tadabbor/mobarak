@@ -956,6 +956,7 @@
   "about.unknownVersion": "نامعلوم",
   "about.contentVersion": "نسخهٔ محتوای برنامه {version}",
   "about.updateAvailable": "به‌روزرسانی جدید",
+  "release.installers": "نسخه‌های نصبی",
   "about.installers": "دریافت نصب‌کننده از گیت‌هاب",
   "about.updateOffline": "آفلاین هستید. برای بررسی نسخه به اینترنت وصل شوید.",
   "about.updateUnknown": "وضعیت به‌روزرسانی مشخص نیست.",

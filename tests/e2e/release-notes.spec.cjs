@@ -46,6 +46,15 @@ test('release history paginates and restarts from the top when reopened',async({
  await dialog.getByRole('button',{name:'نسخه‌های قدیمی‌تر'}).evaluate((el)=>el.click());
  await expect.poll(async()=>dialog.locator('.release-notes-list > section').count()).toBe(Math.min(firstOpenCount+5,78));
 
+ // The picker reaches entries beyond the rendered page, including offline.
+ const picker=dialog.getByRole('combobox',{name:'نسخه',exact:true});
+ const oldest=await picker.locator('option').last().getAttribute('value');
+ await page.context().setOffline(true);
+ await picker.selectOption(oldest);
+ await expect(entries).toHaveCount(1);
+ await expect(entries.first()).toHaveAttribute('aria-label','نسخه '+oldest.replace(/\d/g,n=>'۰۱۲۳۴۵۶۷۸۹'[n]));
+ await expect(dialog.getByRole('button',{name:'نسخه‌های قدیمی‌تر'})).toHaveCount(0);
+
  // Close the dialog (the version panel stays open underneath), then reopen:
  // the list is back at its fresh first-open count, not the grown one.
  await dialog.locator('.release-action-secondary').click();
@@ -54,5 +63,6 @@ test('release history paginates and restarts from the top when reopened',async({
  await expect(dialog).toBeVisible({timeout:20000});
  await expect(entries.first()).toBeVisible();
  await page.waitForTimeout(800);
+ await expect(picker).toHaveValue('');
  await expect(entries).toHaveCount(firstOpenCount);
 });

@@ -7,7 +7,7 @@ import {CURRENT_RELEASE,compareRelease,missedReleases,type AppUpdate,type Releas
 import {toFa} from '@/lib/quran'
 import {useCalendar} from '@/lib/use-calendar'
 const ICONS={feature:Lightbulb,improvement:Wrench,fix:Bug,security:ShieldCheck,removed:MinusCircle}
-export default function ReleaseNotesDialog({open,onOpenChange,update,onUpdate,onLater,busy=false,error=false,history=false}:{open:boolean;onOpenChange:(open:boolean)=>void;update:AppUpdate|null;onUpdate?:()=>void;onLater?:()=>void;busy?:boolean;error?:boolean;history?:boolean}){
+export default function ReleaseNotesDialog({open,onOpenChange,update,onUpdate,onLater,busy=false,error=false,history=false,controls}:{controls?:React.ReactNode;open:boolean;onOpenChange:(open:boolean)=>void;update:AppUpdate|null;onUpdate?:()=>void;onLater?:()=>void;busy?:boolean;error?:boolean;history?:boolean}){
  const {formatDate}=useCalendar()
  const [version,setVersion]=useState('')
  const releases=update?.releases??[]
@@ -54,6 +54,7 @@ export default function ReleaseNotesDialog({open,onOpenChange,update,onUpdate,on
    {visible<entries.length&&<div ref={setSentinel} className="release-notes-more"><button className="chip" type="button" onClick={()=>setVisible(value=>Math.min(value+5,entries.length))}>{t('release.more')}</button></div>}
   </div>
   {error&&<p role="alert" className="text-xs">{t('ui.bfa8430237')}</p>}
+  {controls}
   <div className="release-notes-actions" data-double={!!onUpdate}><button type="button" className="release-action release-action-secondary" disabled={busy} onClick={()=>{onOpenChange(false);onLater?.()}}>{onUpdate?t('ui.bae3fdab58'):t('ui.313cbecb4d')}</button>{onUpdate&&<button type="button" className="release-action release-action-primary" disabled={busy} onClick={onUpdate}>{busy?t('ui.80516c4adb'):t('ui.2a9c64792a')}</button>}</div>
  </DialogContent></Dialog>
 }

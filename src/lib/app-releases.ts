@@ -1,4 +1,4 @@
-import { fetchInstallerRelease, installerVersion } from './native-installers'
+import { installerVersion } from './native-installers'
 
 export const RELEASE_CHANGE_KINDS=['feature','improvement','fix','security','removed'] as const
 export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
@@ -611,9 +611,4 @@ export function nativeReleaseStatus(installed: string, assets: readonly string[]
   if (!parts(installed) || !latest || !assets.some(name => name.endsWith('.apk'))) return 'unknown'
   const order = compareRelease(latest, installed)
   return order > 0 ? 'available' : order === 0 ? 'latest' : 'unknown'
-}
-
-export async function checkNativeUpdate(installed: string, signal: AbortSignal) {
-  const { assets } = await fetchInstallerRelease(signal)
-  return nativeReleaseStatus(installed, assets?.map(asset => asset.name) ?? [])
 }

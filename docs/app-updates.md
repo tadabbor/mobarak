@@ -22,12 +22,11 @@ first, with Later and Update now actions. Same-release technical builds remain
 available through manual checks without repeating the automatic release banner.
 A known older server release is not offered as an upgrade.
 
-The main menu footer contains update controls and opens offline-readable
-release history. On Web and PWA, the installed public version comes from the
-bundled catalogue and update checks compare build IDs from `/api/version`.
-The shared Tauri frontend for Desktop and Android also shows the installer
-version injected from the packaging workflow. It checks GitHub Releases for
-a newer installer and links to the downloads. Installing it is a manual step.
+The menu footer has two actions. The installed version opens offline-readable
+release history and the current runtime opens installation and offline help.
+The public release identifies the web/PWA content. In a packaged build the
+menu shows the installer version injected by the packaging workflow, while
+the notes still describe the bundled reader release.
 
 Verification: numeric version sorting, six skipped releases, legacy API compatibility,
 malformed/duplicate history, mobile banner geometry, popup contents and actions,
@@ -61,13 +60,34 @@ catalogue still arrives together for compatibility and offline history.
 
 ## Main menu and native downloads
 
-The menu ends with one unboxed row aligned with Settings and About. The
-version opens the offline release history with its version picker. Download opens
-the installer list. The refresh icon runs a manual check and briefly shows the
-result. An automatic check keeps its success message out of the visible menu.
-When a build is available the check action becomes Update. A separate preview
-opens only for a newer public release or a nonempty beta note. Closing it returns
-focus to the trigger.
+The history dialog owns the manual check, retry, new notes and update actions.
+A small dot next to the version remains available after the top strip is
+dismissed. A new public release or beta note can be previewed from history.
+Closing the preview returns to history. Closing history restores menu focus.
+
+`AppUpdates` lives at the layout level, so opening the menu does not start
+another check. The web checks on load, focus, reconnection and every visible
+minute. Native checks run on startup, reconnection, foregrounding (five-minute
+cooldown) and every visible hour. Native results come from the installer alone.
+The slim banner is in-app and requires an open session. It does not subscribe
+the device to notifications or install code without user confirmation.
+
+### Installation guide
+
+A browser tab stays labeled as a browser even if installation succeeds. Standalone
+display mode or the iOS standalone flag identifies an installed web app.
+The guide offers a captured, single-use browser installation prompt when available
+and browser-specific instructions otherwise. The offline action requests the
+existing verified `reading` pack and waits for worker completion. A shortcut
+alone cannot confirm offline readiness. Installed web apps retain the offline
+action without a second installation prompt.
+
+The installer catalogue is a secondary action in the guide. Optional public
+store entries are enabled at build time with `NEXT_PUBLIC_PLAY_PACKAGE`,
+`NEXT_PUBLIC_BAZAAR_PACKAGE` (published Android app IDs) and
+`NEXT_PUBLIC_MICROSOFT_PRODUCT` (Store product ID). Leave these unset until
+the corresponding app is published. Store-owned installation updates do not
+depend on these public links. See [native release channels](native-releases.md).
 
 Design references reviewed for this change
 
@@ -82,8 +102,8 @@ Design references reviewed for this change
 
 The installer picker reads the public
 [latest release](https://github.com/tadabbor/mobarak/releases/latest) on demand.
-The web reader makes no installer request when the menu opens. The native
-reader also uses the same endpoint for its automatic installer version check.
+The web reader makes no installer request when the menu opens. Direct installs
+use the same endpoint for their automatic installer version check.
 Only published APK, EXE, MSI, DMG, DEB, RPM and AppImage assets appear, grouped
 by platform. Localized package descriptions come first, with technical format,
 architecture and size in smaller type where available. Downloads use the

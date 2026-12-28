@@ -51,7 +51,10 @@ export async function configureAndroidAuto(root=repo,android=path.join(root,'src
   for(const surah of surahs){const name=String(surah.n).padStart(3,'0')+'.png';await mkdir(path.join(main,'assets/surah-artwork'),{recursive:true});await copyFile(path.join(root,'public/images/surahs',name),path.join(main,'assets/surah-artwork',name))}
   await writeFile(path.join(main,'assets/quran-auto.json'),JSON.stringify({reciters,translationAudio,surahs,labels,numberingSystems:JSON.parse(await readFile(path.join(root,'src/messages/numbering-systems.json'),'utf8')).languages}))
   const java=path.join(main,'java/app/quranmubarak/reader/auto');await mkdir(java,{recursive:true})
-  for(const file of ['QuranCarService.java','QuranAudioBridge.java','QuranArtworkProvider.java','QuranCarLibrary.java','QuranVerseMediaSourceFactory.java','QuranSystemBars.java','QuranSpeechBridge.java','QuranDictationActivity.java'])await copyFile(path.join(root,'android-auto',file),path.join(java,file))
+  const aidl=path.join(main,'aidl/com/farsitel/bazaar')
+  await mkdir(aidl,{recursive:true})
+  await copyFile(path.join(root,'android-auto/IUpdateCheckService.aidl'),path.join(aidl,'IUpdateCheckService.aidl'))
+  for(const file of ['QuranUpdateBridge.java','QuranCarService.java','QuranAudioBridge.java','QuranArtworkProvider.java','QuranCarLibrary.java','QuranVerseMediaSourceFactory.java','QuranSystemBars.java','QuranSpeechBridge.java','QuranDictationActivity.java'])await copyFile(path.join(root,'android-auto',file),path.join(java,file))
   const activity=path.join(main,'java/app/quranmubarak/reader/MainActivity.kt')
   let kotlin=await readFile(activity,'utf8')
   kotlin=kotlin.replace(/\s*\/\/ quran-audio:start[\s\S]*?\/\/ quran-audio:end/g,'')
@@ -66,6 +69,7 @@ export async function configureAndroidAuto(root=repo,android=path.join(root,'src
         app.quranmubarak.reader.auto.QuranSystemBars.restore(this)
         quranAudioBridge?.close()
         if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            app.quranmubarak.reader.auto.QuranUpdateBridge.install(this, webView)
             quranAudioBridge = app.quranmubarak.reader.auto.QuranAudioBridge(this, webView)
         }
     }
@@ -87,6 +91,7 @@ export async function configureAndroidAuto(root=repo,android=path.join(root,'src
   m=m.replace(/\s*<!-- quran-auto:start -->[\s\S]*?<!-- quran-auto:end -->/g,'')
   if(!m.includes('</application>'))throw Error('Generated Android manifest has no application')
   if(!m.includes('android.speech.RecognitionService'))m=m.replace(/<application\b/,'<queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>\n    <application')
+  if(!m.includes('com.farsitel.bazaar'))m=m.replace('<queries>','<queries><package android:name="com.farsitel.bazaar"/><package android:name="com.android.vending"/>')
   m=m.replace(/\s*<\/application>/,`\n        <!-- quran-auto:start -->
         <activity android:name="app.quranmubarak.reader.auto.QuranDictationActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:configChanges="orientation|screenSize"/>
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc"/>
@@ -103,8 +108,8 @@ export async function configureAndroidAuto(root=repo,android=path.join(root,'src
   await writeFile(manifest,m)
   const gradle=path.join(app,'build.gradle.kts')
   let g=await readFile(gradle,'utf8')
-  g=g.replace(/\n?\/\/ quran-auto:start[\s\S]*?\/\/ quran-auto:end\n?/g,'\n')
-  g+='\n// quran-auto:start\ndependencies {\n    implementation("androidx.media3:media3-exoplayer:1.5.1")\n    implementation("androidx.media3:media3-session:1.5.1")\n    implementation("androidx.webkit:webkit:1.12.1")\n}\n// quran-auto:end\n'
+  g=g.replace(/\n?\/\/ quran-auto:start[\s\S]*?\/\/ quran-auto:end\n?/g,'')
+  g+='\n// quran-auto:start\nandroid { buildFeatures { aidl = true } }\ndependencies {\n    implementation("com.google.android.play:app-update:2.1.0")\n    implementation("androidx.media3:media3-exoplayer:1.5.1")\n    implementation("androidx.media3:media3-session:1.5.1")\n    implementation("androidx.webkit:webkit:1.12.1")\n}\n// quran-auto:end\n'
   await writeFile(gradle,g)
   return {reciters:reciters.length,surahs:surahs.length,verses:6236}
 }

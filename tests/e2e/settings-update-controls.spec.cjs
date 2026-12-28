@@ -18,11 +18,13 @@ test('About is last in the menu, the version stays at its safe bottom, and About
   await expect(footer).toContainText(/نسخه [۰-۹.]+/);
   const row = footer.locator('.drawer-version-meta');
   await expect(row.getByRole('button', { name: 'تاریخچهٔ نسخه‌ها' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'نسخه‌های نصبی' })).toBeVisible();
+  await expect(row.getByRole('button')).toHaveCount(2);
+  await expect(row.locator('.drawer-mode-button')).toBeVisible();
+  await expect(row).not.toContainText(/دانلود|بررسی به‌روزرسانی/);
   expect(await row.evaluate(element => {
     const buttons = Array.from(element.querySelectorAll('button'), button => button.getBoundingClientRect());
     const rows = element.parentElement.querySelectorAll('.drawer-footer-row, .drawer-history-button');
-    const edges = Array.from(rows, r => r.querySelector('span').getBoundingClientRect().right);
+    const edges = Array.from(rows, r => [...r.querySelectorAll('span')].find(el=>el.clientWidth).getBoundingClientRect().right);
     return Math.max(...edges) - Math.min(...edges) < 1 &&
       buttons.every(box => box.height >= 44 && box.width >= 44 && Math.abs(box.y - buttons[0].y) < 1) &&
       element.scrollWidth === element.clientWidth &&
@@ -79,31 +81,22 @@ test('version history opens from the menu and update status distinguishes succes
   await openMenu(page);
   const footer = page.locator('.drawer-version-footer');
   await expect(footer).not.toContainText('به‌روزرسانی جدید');
-  await expect(footer.getByRole('status')).toHaveText('برنامه به‌روز است.');
   await footer.getByRole('button', { name: 'تاریخچهٔ نسخه‌ها' }).click();
   const notes = page.locator('.release-notes-dialog');
-  await expect(notes).toBeVisible();
   await expect(notes.locator('.release-notes-list section').first()).toBeVisible();
-  await notes.locator('.release-action-secondary').click();
-  const check = footer.getByRole('button', { name: 'بررسی به‌روزرسانی' });
-  await expect(check).toHaveAttribute('title', 'بررسی به‌روزرسانی');
-  await expect(check).toHaveText('');
-  await expect(footer.locator('.drawer-check-result')).toHaveCount(0);
+  const check = notes.getByRole('button', { name: 'بررسی به‌روزرسانی' });
   await check.click();
-  await expect(footer.locator('.drawer-check-result')).toHaveText('برنامه به‌روز است.');
-  await expect(footer.locator('.drawer-check-result')).toHaveCount(0);
+  await expect(notes.getByRole('status')).toHaveText('برنامه به‌روز است.');
   update = 'error';
   await check.click();
-  await expect(footer.getByRole('status')).toContainText('بررسی یا دریافت انجام نشد');
+  await expect(notes.getByRole('status')).toContainText('بررسی یا دریافت انجام نشد');
   update = 'new';
-  await footer.getByRole('button', { name: 'تلاش دوباره' }).click();
-  await expect(footer).toContainText('نسخهٔ جدید آماده است');
-  await expect(footer.getByText('دیدن تغییرات')).toHaveCount(0);
-  await expect(footer.getByRole('button', { name: 'به‌روزرسانی', exact: true })).toBeVisible();
+  await notes.getByRole('button', { name: 'تلاش دوباره' }).click();
+  await expect(notes).toContainText('نسخهٔ جدید آماده است');
+  await expect(notes.getByText('دیدن تغییرات')).toHaveCount(0);
+  await expect(notes.getByRole('button', { name: 'به‌روزرسانی', exact: true })).toBeVisible();
   await page.context().setOffline(true);
-  await expect(footer.locator('.drawer-install')).toHaveCount(0);
-  await check.click();
-  await expect(footer.getByRole('status')).toContainText('آفلاین هستید');
+  await expect(notes.getByRole('status')).toContainText('آفلاین هستید');
 });
 
 test('the native menu identifies the installer separately and checks GitHub Releases', async ({ page }) => {
@@ -114,11 +107,19 @@ test('the native menu identifies the installer separately and checks GitHub Rele
       { name: 'app-arm64-release.apk' },
       { name: 'Quran.Mubarak_99.0.0_x64_en-US.msi' },
     ] } }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator,'userAgent',{value:'Windows NT 10.0; Win64; x64'});
+    window.open = url => { window.externalUpdate = url; };
+  });
   await page.goto('/s/1');
+  const notice = page.locator('.app-update-notice');
+  await expect(notice).toContainText('نسخهٔ جدید آماده است');
+  await notice.locator('.app-update-button').click();
+  await expect.poll(() => page.evaluate(() => window.externalUpdate)).toMatch(/github.com.*msi$/);
+  await notice.locator('.app-update-later').click();
   await openMenu(page);
-  const footer = page.locator('.drawer-version-footer');
-  await expect(footer).toContainText('نسخهٔ جدید آماده است');
-  await footer.getByRole('button', { name: 'نسخه‌های نصبی' }).click();
+  await page.locator('.drawer-mode-button').click();
+  await page.getByRole('button', { name: 'نسخه‌های نصبی' }).click();
   await expect(page.getByRole('link', { name: 'دانلود از گیت‌هاب' })).toHaveAttribute('href', 'https://github.com/tadabbor/mobarak/releases/latest');
   await expect(page.getByRole('link', { name: /MSI x64/ })).toBeVisible();
 });
@@ -163,7 +164,10 @@ test('installer downloads are separate from web updates, recover from errors and
   await page.goto('/s/1');
   await openMenu(page);
   const footer = page.locator('.drawer-version-footer');
-  const installers = footer.getByRole('button',{name:'نسخه‌های نصبی'});
+  await footer.locator('.drawer-mode-button').click();
+  const guide = page.locator('.installation-guide');
+  await expect(guide).toContainText('افزودن به صفحهٔ اصلی');
+  const installers = guide.getByRole('button',{name:'نسخه‌های نصبی'});
   await expect(installers).toBeVisible();
   expect(requests).toBe(0);
   await installers.click();
@@ -182,6 +186,7 @@ test('installer downloads are separate from web updates, recover from errors and
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.getByRole('button',{name:'بستن'}).click();
   await expect(installers).toBeFocused();
+  await guide.locator('[data-slot=dialog-close]').click();
   await footer.getByRole('button',{name:'تاریخچهٔ نسخه‌ها'}).click();
   await expect(page.locator('.release-notes-dialog')).toBeVisible();
 });
@@ -195,54 +200,57 @@ test('preview upcoming notes independently of the installed history, then retry 
   await page.goto('/s/1');
   await openMenu(page);
   const footer = page.locator('.drawer-version-footer');
-  await expect(footer.getByRole('status')).toHaveText('برنامه به‌روز است.');
+  await footer.locator('.drawer-history-button').click();
+  const notes = page.locator('.release-notes-dialog');
+  await expect(notes.getByRole('status')).toHaveText('برنامه به‌روز است.');
   const release = {version:'99.0.0', date:'2026-12-27', title:'عنوان آزمایشی', changes:['تغییر آزمایشی']};
   payload = {version:'test-release',releases:[release]};
-  await footer.getByRole('button',{name:'بررسی به‌روزرسانی'}).click();
-  const preview = footer.getByRole('button',{name:'دیدن تغییرات'});
-  await preview.click();
-  const notes = page.locator('.release-notes-dialog');
+  await notes.getByRole('button',{name:'بررسی به‌روزرسانی'}).click();
+  await notes.getByRole('button',{name:'دیدن تغییرات'}).click();
   await expect(notes).toContainText('تغییر آزمایشی');
   await expect(notes.locator('.release-notes-list section')).toHaveCount(1);
   await notes.locator('.release-action-secondary').click();
-  await expect(preview).toBeFocused();
-  await footer.getByRole('button',{name:'تاریخچهٔ نسخه‌ها'}).click();
   await expect(notes.locator('.release-notes-list section').first()).toBeVisible();
   await expect(notes).not.toContainText('تغییر آزمایشی');
-  await notes.locator('.release-action-secondary').click();
-  await footer.getByRole('button',{name:'به‌روزرسانی',exact:true}).click();
-  await expect(footer.getByRole('status')).toContainText('دریافت نسخه انجام نشد');
-  await expect(footer.getByRole('button',{name:'تلاش دوباره'})).toBeVisible();
+  await notes.getByRole('button',{name:'به‌روزرسانی',exact:true}).click();
+  await expect(notes.getByRole('status')).toContainText('دریافت نسخه انجام نشد');
+  await expect(notes.getByRole('button',{name:'تلاش دوباره'})).toBeVisible();
 });
 
-test('narrow menu keeps the version and download accessible on one line even with pending notes', async ({page}) => {
-  const request = await page.request.get('/api/version');
-  test.skip(!request.ok(), 'Web menu only');
-  let payload = await request.json();
-  await page.route('**/api/version', route => route.fulfill({ json:payload }));
+test('standalone mode remains explicit on a narrow device with a pending release', async ({page}) => {
+  test.skip(!(await page.request.get('/api/version')).ok(), 'Web only');
+  await page.route('**/api/version', route => route.fulfill({ json:{version:'next-beta', channel:'beta', betaNote:'آزمایش'} }));
+  await page.addInitScript(() => Object.defineProperty(navigator,'standalone',{value:true}));
   await page.setViewportSize({width:320,height:680});
   await page.goto('/s/1');
   await openMenu(page);
   const row = page.locator('.drawer-version-meta');
-  const expectOneLine = async () => {
-    const version = row.locator('.drawer-history-button span:visible');
-    await expect(version).toHaveText(/[۰-۹.]+/);
-    expect(await version.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    expect(await row.evaluate(el => {
-      const buttons = Array.from(el.querySelectorAll('button'), b => b.getBoundingClientRect());
-      return el.scrollWidth === el.clientWidth && buttons.every(b =>
-        b.width >= 44 && b.height >= 44 && Math.abs(b.top - buttons[0].top) < 1);
-    })).toBe(true);
-  };
-  await expect(row.getByRole('status')).toHaveText('برنامه به‌روز است.');
-  await expectOneLine();
-  payload = { version:'next-beta', channel:'beta', betaNote:'آزمایش' };
-  await row.getByRole('button',{name:'بررسی به‌روزرسانی'}).click();
-  await expect(row.getByRole('button',{name:'دیدن تغییرات'})).toBeVisible();
-  await expect(row.getByRole('button',{name:'نسخه‌های نصبی'})).toBeVisible();
-  await expectOneLine();
+  await expect(row.locator('.drawer-update-dot')).toBeVisible();
+  await expect(row.locator('.drawer-mode-button')).toHaveText('وب‌اپ نصب‌شده');
+  expect(await row.evaluate(el => [...el.querySelectorAll('span')].every(item=>item.scrollWidth<=item.clientWidth))).toBe(true);
+  await row.locator('.drawer-mode-button').click();
+  await expect(page.locator('.installation-guide')).not.toContainText('نصب از مرورگر');
+  await expect(page.locator('.installation-guide')).toContainText('ذخیرهٔ قرآن');
 });
 
+test('a deferred browser install can be used once and never relabels a browser tab as standalone',async({page})=>{
+  test.skip(!(await page.request.get('/api/version')).ok(), 'Web only');
+  await page.goto('/s/1');
+  await expect(page.locator('.reader-toolbar')).toBeVisible();
+  await page.evaluate(()=>{
+    const event = new Event('beforeinstallprompt',{cancelable:true});
+    event.prompt=async()=>{window.prompted=true;window.dispatchEvent(new Event('appinstalled'));};
+    window.dispatchEvent(event);
+  });
+  await openMenu(page);
+  await expect(page.locator('.drawer-mode-button')).toHaveText('در مرورگر');
+  await page.locator('.drawer-mode-button').click();
+  const guide=page.locator('.installation-guide');
+  await guide.getByRole('button',{name:'نصب از مرورگر'}).click();
+  await expect(guide).toContainText('مبارک نصب شد');
+  await expect(guide.getByRole('button',{name:'نصب از مرورگر'})).toHaveCount(0);
+  await expect(guide).toContainText('در مرورگر');
+});
 
 test('the device suggestion is the first download and every other asset stays available once', async ({page}) => {
   await page.addInitScript(() => {
@@ -257,12 +265,62 @@ test('the device suggestion is the first download and every other asset stays av
     route.fulfill({ json:{ tag_name:'test', assets:files.map(name=>({name,size:20000000})) } }));
   await page.goto('/s/1');
   await openMenu(page);
+  await page.locator('.drawer-mode-button').click();
   await page.getByRole('button',{name:'نسخه‌های نصبی'}).click();
-  const dialog = page.locator('.installer-dialog');
+  const dialog = page.getByRole('dialog',{name:'نسخه‌های نصبی'});
   const links = dialog.locator('.installer-files a');
   await expect(dialog.getByRole('region',{name:'پیشنهاد برای این دستگاه'})).toContainText('اندروید');
   await expect(links.first()).toHaveAttribute('href',/\/app-arm64-release\.apk$/);
   await expect(links.first()).toContainText('آرم ۶۴ بیتی');
   expect(await links.evaluateAll(items=>items.map(a=>a.href.split('/').pop()).sort())).toEqual([...files].sort());
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+for(const [source,label] of [['play','گوگل‌پلی'],['bazaar','بازار'],['microsoft','فروشگاه مایکروسافت']]){
+  test('automatic update stays with '+source+' and never polls GitHub',async({page})=>{
+    test.skip((await page.request.get('/api/version')).ok(), 'Static client only');
+    let github=0;
+    await page.route('https://api.github.com/**',r=>{ github++; return r.abort() });
+    await page.addInitScript(source=>{
+      window.commands=[];
+      const respond=cmd=>{window.commands.push(cmd.op);return {id:cmd.id,source,status:'available'}};
+      if(source==='microsoft')window.__TAURI_INTERNALS__={invoke:async(name,cmd)=>respond(cmd)};
+      else {
+        Object.defineProperty(navigator,'userAgent',{value:'Android'});
+        window.QuranNativeUpdates={postMessage(data){
+          const result=respond(JSON.parse(data));
+          queueMicrotask(()=>this.onmessage({data:JSON.stringify(result)}));
+        }};
+      }
+    },source);
+    await page.goto('/s/1');
+    const notice=page.locator('.app-update-notice');
+    await expect(notice).toContainText(label);
+    await notice.locator('.app-update-button').click();
+    expect(await page.evaluate(()=>window.commands)).toEqual(['check','open']);
+    await notice.locator('.app-update-later').click();
+    await openMenu(page);
+    await page.locator('.drawer-mode-button').click();
+    await expect(page.locator('.installation-guide')).toContainText(label);
+    expect(github).toBe(0);
+  });
+}
+
+test('direct APK updates use the native ABI and open the matching GitHub asset', async ({page})=>{
+  test.skip((await page.request.get('/api/version')).ok(), 'Static client only');
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'userAgent',{value:'Android'});
+    window.QuranNativeUpdates={postMessage(data){
+      const {id,url}=JSON.parse(data);
+      if (url) window.updateUrl=url;
+      this.onmessage({data:JSON.stringify({id,source:'github',abi:'arm',status:'unknown'})});
+    }};
+  });
+  await page.route('https://api.github.com/repos/tadabbor/mobarak/releases/latest', route =>
+    route.fulfill({ json:{tag_name:'fixture',assets:[
+      {name:'app-arm64-release.apk'},{name:'app-arm-release.apk'},{name:'Quran.Mubarak_99.0.0_x64_en-US.msi'},
+    ]} }));
+  await page.goto('/s/1');
+  await page.locator('.app-update-button').click();
+  expect(await page.evaluate(()=>window.updateUrl)).toBe('https://github.com/tadabbor/mobarak/releases/download/fixture/app-arm-release.apk');
 });

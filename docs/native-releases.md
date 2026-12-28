@@ -70,3 +70,30 @@ Request to resume: «ادامهٔ ریلیز چندسکویی قرآن؛ ثبت 
 Publication can be retried without recompiling through `.github/workflows/publish-native.yml`: dispatch with the original successful build run ID, or push a tag `publish-native-<run_id>`. The workflow verifies all platform build conclusions and the main-branch source, downloads only installer artifacts, flattens their bundle subdirectories, generates checksums, and publishes against the original source commit. The initial run completed all builds but its publication step failed on nested artifact directories; `scripts/publish-native.sh` fixes that layout.
 
 Publication succeeded using a verified existing tag, avoiding the release API's retargeting permission error. The normal publisher creates the source tag through the Git refs API when missing, then uses `--verify-tag`. It checks any existing tag/release against the original source and never force-moves tags. Installer filenames are normalized before hashing so the checksum filenames match the assets actually served by GitHub.
+
+## Installation source and updates
+
+The bundled frontend checks the native owner before requesting updates.
+An available update opens its distribution channel on a user gesture.
+The system or store handles download, signing checks and installation.
+The release workflow still produces GitHub installers only. Shipping a store
+build requires the store's own packaging, signing and listing.
+
+- Android generation registers the main-frame, local-origin `QuranNativeUpdates`
+  listener. The package manager identifies Google Play or Bazaar. Play uses
+  AppUpdateManager. Bazaar uses its version-code service with a timeout.
+  Both open the current package in the owning store. Unknown third-party
+  installers never fall through to GitHub. Android cannot recover the download
+  URL of a sideload. Direct APK installs via the system installer or adb are
+  treated as the project's GitHub channel and use the running ABI.
+- Windows checks for package identity and a Store signature. Store packages
+  query StoreContext and open the Microsoft Store updates page. Unpackaged
+  EXE and MSI builds use GitHub. Other packaged identities return unknown.
+- The current Linux and macOS builds are direct GitHub releases. The action
+  launches the matched official release asset externally. A missing matching
+  file is never replaced with an update for a different platform.
+
+The release history uses the same check as the banner. A failed store check
+is not evidence that the program is up to date. Before releasing through a
+store, test an older signed build from its test track with a newer version
+available to that account, then verify the handoff and a subsequent clean check.

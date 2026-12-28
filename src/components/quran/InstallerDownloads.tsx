@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowUpCircle, Download, ExternalLink, Laptop, Monitor, Smartphone, Terminal } from 'lucide-react'
+import { Download, ExternalLink, Laptop, Monitor, Smartphone, Terminal } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { t, uiDirection } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
-import { fetchInstallerRelease, installerCatalogue, rankInstallers, type InstallerDevice, INSTALLER_ARCHIVE, LATEST_INSTALLERS } from '@/lib/native-installers'
+import { fetchInstallerRelease, installerCatalogue, rankInstallers, readDevice, INSTALLER_ARCHIVE, LATEST_INSTALLERS } from '@/lib/native-installers'
 
 const icons = { Android: Smartphone, Windows: Monitor, macOS: Laptop, Linux: Terminal }
 
@@ -23,22 +23,6 @@ function InstallerLink({ file }: { file: Installer }) {
     {file.size && <small>{toFa((file.size / 1048576).toFixed(1))} {t('ui.9a29784b98')}</small>}
     <Download size={16} aria-hidden="true" />
   </a>
-}
-
-async function readDevice(): Promise<InstallerDevice> {
-  const { userAgent, platform, maxTouchPoints } = navigator
-  const hints = (navigator as Navigator & { userAgentData?: {
-    platform?: string
-    getHighEntropyValues?: (keys: string[]) => Promise<Pick<InstallerDevice, 'architecture' | 'bitness' | 'wow64'>>
-  } }).userAgentData
-  const device = { userAgent, platform: hints?.platform || platform, maxTouchPoints }
-  try {
-    const cpu = await hints?.getHighEntropyValues?.(['architecture', 'bitness', 'wow64'])
-    return { ...device, ...cpu }
-  } catch {
-    // Browsers may withhold architecture information.
-    return device
-  }
 }
 
 function InstallerList() {
@@ -90,16 +74,10 @@ function InstallerList() {
   </>
 }
 
-export default function InstallerDownloads({ onOpenChange, highlighted }: {
-  onOpenChange: (open: boolean) => void
-  highlighted: boolean
-}) {
-  return <Dialog onOpenChange={onOpenChange}>
-    <DialogTrigger type="button" className={highlighted ? 'drawer-installer-button drawer-install' : 'drawer-installer-button'}
-      aria-label={t('release.installers') + ' ' + t(highlighted ? 'ui.72eadf7b16' : 'settings.download')}
-      title={t('release.installers')}>
-      {highlighted ? <ArrowUpCircle size={18} aria-hidden="true" /> : <Download size={18} aria-hidden="true" />}
-      <span>{t(highlighted ? 'ui.72eadf7b16' : 'settings.download')}</span>
+export default function InstallerDownloads() {
+  return <Dialog>
+    <DialogTrigger type="button" className="install-option">
+      <Download size={18} aria-hidden="true" />{t('release.installers')}
     </DialogTrigger>
     <DialogContent className="installer-dialog" dir={uiDirection()}>
       <InstallerList />

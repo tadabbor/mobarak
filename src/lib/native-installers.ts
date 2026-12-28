@@ -110,3 +110,19 @@ export function rankInstallers(catalogue: ReturnType<typeof installerCatalogue>,
   }
   return { version: catalogue.version, recommended, groups: others }
 }
+
+export async function readDevice(): Promise<InstallerDevice> {
+  const { userAgent, platform, maxTouchPoints } = navigator
+  const hints = (navigator as Navigator & { userAgentData?: {
+    platform?: string
+    getHighEntropyValues?: (keys: string[]) => Promise<Pick<InstallerDevice, 'architecture' | 'bitness' | 'wow64'>>
+  } }).userAgentData
+  const device = { userAgent, platform: hints?.platform || platform, maxTouchPoints }
+  try {
+    const cpu = await hints?.getHighEntropyValues?.(['architecture', 'bitness', 'wow64'])
+    return { ...device, ...cpu }
+  } catch {
+    // Browsers may withhold architecture information.
+    return device
+  }
+}

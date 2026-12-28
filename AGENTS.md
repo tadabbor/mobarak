@@ -389,6 +389,11 @@ to be written.
   repo's standard dev environment — do not change the JS-side message shape
   without manually checking (or asking a maintainer to check) the
   corresponding Java/Kotlin handler. See `docs/android-auto.md`.
+- **Install and update channels**: `AppUpdates.tsx` owns the shared foreground
+  and manual checks. `native-updates.ts` routes packaged builds through the
+  local `QuranNativeUpdates` Android bridge or Tauri's `installer_update`.
+  Preserve source ownership, see `docs/native-releases.md` and
+  `docs/app-updates.md`. Cover both builds with `settings-update-controls`.
 - **Tauri desktop**: `src-tauri/`, `NEXT_PUBLIC_DESKTOP` env flag gates
   desktop-only behavior across several files (e.g. `/study/taha.html` vs
   `/study/taha`). There is no automated test coverage for the desktop shell in

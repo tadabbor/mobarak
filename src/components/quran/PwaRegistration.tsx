@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { downloadOffline } from './OfflineSettings'
 import { refreshApplication } from './UpdateSettings'
 import ReleaseNotesDialog from './ReleaseNotesDialog'
-import { checkAppUpdate,shouldShowUpdateBanner,type AppUpdate } from '@/lib/app-releases'
+import { useAppUpdates, build, native } from './AppUpdates'
+import { shouldShowUpdateBanner } from '@/lib/app-releases'
 import { toFa } from '@/lib/quran'
 import { APP_NAME } from '@/lib/branding'
 import { Download,X } from 'lucide-react'
@@ -33,13 +34,15 @@ export default function PwaRegistration() {
     window.addEventListener('mobarak:reader-ready', saveReader)
     return () => { live = false; window.removeEventListener('mobarak:reader-ready', saveReader) }
   },[language])
-  const [available, setAvailable] = useState<string | null>(null)
+  const {web:update, installer, status, openInstaller, opening, failed} = useAppUpdates()
+  const [dismissed,setDismissed] = useState<string | null>(null)
+  const offer = native ? installer?.version ?? installer?.source :
+    update && shouldShowUpdateBanner(update,build) ? update.build : undefined
+  const available = status === 'available' && offer !== dismissed ? offer : null
   const [refreshing, setRefreshing] = useState(false)
   const [progress,setProgress]=useState<number|null>(null)
   const [updateError, setUpdateError] = useState(false)
-  const [update,setUpdate]=useState<AppUpdate|null>(null)
   const [notesOpen,setNotesOpen]=useState(false)
-  const dismissed = useRef<string | null>(null)
   const banner=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     const element=banner.current
@@ -87,43 +90,28 @@ export default function PwaRegistration() {
       if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', download)
       window.addEventListener('online', download)
     }
-    let pending = false
-    const controller = new AbortController()
-    const check = async () => {
-      if (pending || document.visibilityState === 'hidden') return
-      pending = true
-      try {
-        const info=await checkAppUpdate(AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
-        if(!live)return
-        if(!shouldShowUpdateBanner(info,process.env.NEXT_PUBLIC_APP_VERSION)){setAvailable(null);setNotesOpen(false);setUpdate(null);return}
-        if(info.build!==dismissed.current){setUpdate(info);setAvailable(info.build)}
-      } catch {
-        // Offline reading should not be interrupted by update checks.
-      } finally { pending = false }
-    }
-    void check()
-    const timer = setInterval(check, 60_000)
-    window.addEventListener('online', check)
-    window.addEventListener('focus', check)
-    document.addEventListener('visibilitychange', check)
     return () => {
       window.clearTimeout(retryReading)
       navigator.serviceWorker?.removeEventListener('controllerchange', download)
       window.removeEventListener('online', download)
-      live = false; controller.abort(); clearInterval(timer)
-      window.removeEventListener('online', check)
-      window.removeEventListener('focus', check)
-      document.removeEventListener('visibilitychange', check)
+      live = false
     }
   }, [])
 
-  const dismiss=()=>{dismissed.current=available;setAvailable(null);setNotesOpen(false)}
+  const dismiss=()=>{setDismissed(available ?? null);setNotesOpen(false)}
   const refresh=async()=>{setRefreshing(true);setProgress(null);setUpdateError(false);try{await refreshApplication((done,total)=>setProgress(Math.round(done/total*100)))}catch{setRefreshing(false);setUpdateError(true)}}
   if (!available) return null
+  if (native && installer) return <div ref={banner} className="app-update-notice" dir="rtl" role="status">
+    <div className="app-update-title"><div className="app-update-copy">
+      <span>{t('about.updateReady')}</span><span className="app-update-brand">{t('install.'+installer.source)}</span>
+    </div>{failed && <small>{t('ui.0f59a42726')}</small>}</div>
+    <button type="button" className="app-update-button" disabled={opening} onClick={openInstaller}>{t('ui.72eadf7b16')}</button>
+    <button type="button" className="app-update-later" aria-label={t('ui.e862c63e41')} onClick={dismiss}><X size={14}/></button>
+  </div>
   return <><div ref={banner} className="app-update-notice" dir="rtl" role="status" aria-live="polite">
     <div className="app-update-title min-w-0"><div className="app-update-copy">{update?.channel==='beta'&&!update.betaNote?<span>{t("ui.953819a315")} {t("ui.7b2b35c950")}</span>:<button type="button" className="app-update-version" aria-haspopup="dialog" aria-expanded={notesOpen} aria-label={t("ui.7aee767160")} onClick={()=>setNotesOpen(true)}>{t("ui.953819a315")}{' '}{update?.latest?toFa(update.latest.version):t("ui.7b2b35c950")}</button>}<span className="app-update-brand">{update?.channel==='beta'?APP_NAME+' Beta':APP_NAME}</span><span className="app-update-arrival">{t("ui.5e29284308")}.</span></div>{updateError&&<small className="block">{t("ui.0f59a42726")}</small>}</div>
     <button type="button" className="app-update-button" disabled={refreshing} aria-busy={refreshing} aria-label={refreshing?t("ui.3c067a3db0"):t("ui.72eadf7b16")} onClick={()=>void refresh()}><Download size={14} aria-hidden="true"/>{refreshing?t("ui.14a687003e"):t("ui.72eadf7b16")}{refreshing&&progress!==null&&<span className="app-update-percent">{toFa(progress)}٪</span>}</button>
     <button type="button" className="app-update-later" disabled={refreshing} aria-label={t("ui.e862c63e41")} onClick={dismiss}><X size={14} aria-hidden="true"/></button>
     {refreshing&&<progress className="app-update-progress" max={100} value={progress??undefined} aria-label={t("ui.3c067a3db0")}/> }
-  </div><ReleaseNotesDialog open={notesOpen} onOpenChange={setNotesOpen} update={update} onUpdate={()=>void refresh()} onLater={dismiss} busy={refreshing} error={updateError}/></>
+  </div><ReleaseNotesDialog open={notesOpen} onOpenChange={setNotesOpen} update={update ?? null} onUpdate={()=>void refresh()} onLater={dismiss} busy={refreshing} error={updateError}/></>
 }

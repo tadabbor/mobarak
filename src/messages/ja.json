@@ -983,6 +983,7 @@
   "install.first": "{browser} · {action}",
   "install.file": "ファイル",
   "install.dock": "Dockに追加",
+  "install.share": "共有",
   "install.home": "ホーム画面に追加",
   "install.app": "アプリをインストール",
   "install.page": "アプリをインストール",

@@ -981,6 +981,7 @@
   "install.edge": "Edge",
   "install.safari": "Safari",
   "install.first": "{browser} · {action}",
+  "install.share": "مشاركة",
   "install.home": "إضافة إلى الشاشة الرئيسية",
   "install.file": "ملف",
   "install.dock": "إضافة إلى شريط الأيقونات",

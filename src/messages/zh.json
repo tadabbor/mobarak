@@ -983,6 +983,7 @@
   "install.first": "{browser} · {action}",
   "install.file": "文件",
   "install.dock": "添加到程序坞",
+  "install.share": "分享",
   "install.home": "添加到主屏幕",
   "install.app": "安装应用",
   "install.page": "安装应用",

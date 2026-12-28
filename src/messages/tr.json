@@ -983,6 +983,7 @@
   "install.first": "{browser} · {action}",
   "install.file": "Dosya",
   "install.dock": "Dock’a ekle",
+  "install.share": "Paylaş",
   "install.home": "Ana ekrana ekle",
   "install.app": "Uygulamayı yükle",
   "install.page": "Uygulamayı yükle",

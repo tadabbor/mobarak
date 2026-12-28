@@ -153,6 +153,7 @@ test('installer downloads are separate from web updates, recover from errors and
   // iPadOS desktop mode must never recommend an Intel Mac download.
   await page.addInitScript(() => {
     Object.defineProperty(navigator,'userAgent',{value:'Macintosh; Intel Mac OS X'});
+    Object.defineProperty(navigator,'language',{value:'en-US'});
     Object.defineProperty(navigator,'maxTouchPoints',{value:5});
     Object.defineProperty(navigator,'userAgentData',{value:undefined});
   });
@@ -174,6 +175,7 @@ test('installer downloads are separate from web updates, recover from errors and
   await footer.locator('.drawer-mode-button').click();
   const guide = page.locator('.installation-guide');
   await expect(guide.locator('ol li')).toHaveText([/اشتراک‌گذاری در سافاری/, /افزودن به صفحهٔ اصلی/, /افزودن/]);
+  await expect(guide.locator('ol small')).toHaveText(['Share','Add to Home Screen','Add']);
   const installers = guide.locator('.installer-others summary');
   await expect(installers).toBeVisible();
   expect(requests).toBe(0);

@@ -980,6 +980,7 @@
   "install.edge": "Edge",
   "install.safari": "Safari",
   "install.first": "{browser} · {action}",
+  "install.share": "Share",
   "install.home": "Add to Home Screen",
   "install.file": "File",
   "install.dock": "Add to Dock",

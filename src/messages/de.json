@@ -983,6 +983,7 @@
   "install.first": "{browser} · {action}",
   "install.file": "Ablage",
   "install.dock": "Zum Dock hinzufügen",
+  "install.share": "Teilen",
   "install.home": "Zum Home-Bildschirm",
   "install.app": "App installieren",
   "install.page": "App installieren",

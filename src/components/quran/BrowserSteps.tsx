@@ -47,7 +47,7 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
   }, [language])
 
   const steps: [typeof Share, string][] = ios ? [
-    [Share, 'ui.f910f3eee6'], [SquarePlus, 'install.home'], [Check, 'install.add'],
+    [Share, 'install.share'], [SquarePlus, 'install.home'], [Check, 'install.add'],
   ] : mac ? [
     [File, 'install.file'], [AppWindow, 'install.dock'], [Check, 'install.add'],
   ] : guide === 'android' ? [

@@ -983,6 +983,7 @@
   "install.first": "{browser} · {action}",
   "install.file": "파일",
   "install.dock": "Dock에 추가",
+  "install.share": "공유",
   "install.home": "홈 화면에 추가",
   "install.app": "앱 설치",
   "install.page": "앱 설치",

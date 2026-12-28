@@ -173,7 +173,7 @@ test('installer downloads are separate from web updates, recover from errors and
   const footer = page.locator('.drawer-version-footer');
   await footer.locator('.drawer-mode-button').click();
   const guide = page.locator('.installation-guide');
-  await expect(guide).toContainText('افزودن به صفحهٔ اصلی');
+  await expect(guide.locator('ol li')).toHaveText([/اشتراک‌گذاری در سافاری/, /افزودن به صفحهٔ اصلی/, /افزودن/]);
   const installers = guide.locator('.installer-others summary');
   await expect(installers).toBeVisible();
   expect(requests).toBe(0);
@@ -267,7 +267,8 @@ test('a deferred browser install can be used once and never relabels a browser t
   await expect(page.locator('.drawer-mode-button')).toHaveText('نصب مبارک');
   await page.locator('.drawer-mode-button').click();
   const guide=page.locator('.installation-guide');
-  await expect(guide).toContainText('خودکار');
+  await expect(guide).toContainText('به‌روزرسانی آسان');
+  await expect(guide.locator('.install-offline-note')).toHaveCount(0);
   await expect(guide).not.toContainText('ذخیرهٔ قرآن');
   await guide.getByRole('button',{name:'نصب وب‌اپ'}).click();
   await expect(guide).toContainText('مبارک نصب شد');
@@ -297,7 +298,7 @@ for (const granted of [true, false]) {
     if (granted) await expect(guide).toContainText('مبارک نصب شد');
     else {
       await expect(guide).not.toContainText('مبارک نصب شد');
-      await expect(guide.locator('.web-install p')).toBeVisible();
+      await expect(guide.locator('.web-install ol')).toBeVisible();
     }
   });
 }
@@ -326,10 +327,17 @@ test('the device suggestion is the first download and every other asset stays av
   await expect(links.first()).toContainText('آرم ۶۴ بیتی');
   if (web) {
     await expect(dialog.locator('.install-or')).toHaveText('یا');
-    await expect(dialog.locator('.web-install p')).toBeHidden();
-    await dialog.locator('.web-install summary').click();
-    await expect(dialog.locator('.web-install p')).toContainText('افزودن به صفحهٔ اصلی');
-    await expect(dialog.locator('.web-install p')).toBeVisible();
+    const steps=dialog.locator('.web-install ol');
+    await expect(steps).toBeVisible();
+    await expect(steps.locator('li')).toHaveCount(3);
+    await expect(steps).toContainText('افزودن به صفحهٔ اصلی');
+    await expect(dialog.locator('.install-tradeoffs')).toHaveCount(2);
+    await expect(dialog.locator('.installer-suggestion')).toContainText('قرآن آفلاین از اولین اجرا');
+    await expect(dialog.locator('.installer-suggestion')).toContainText('دانلود فایل برای هر به‌روزرسانی');
+    await dialog.locator('.web-choice').click();
+    await expect(steps).toBeHidden();
+    await dialog.locator('.web-choice').click();
+    await expect(steps).toBeVisible();
     await expect(dialog.getByRole('link')).toHaveCount(1);
     await dialog.locator('.installer-others summary').click();
     await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -385,4 +393,33 @@ test('direct APK updates use the native ABI and open the matching GitHub asset',
   await page.goto('/s/1');
   await page.locator('.app-update-button').click();
   expect(await page.evaluate(()=>window.updateUrl)).toBe('https://github.com/tadabbor/mobarak/releases/download/fixture/app-arm-release.apk');
+});
+
+test('web guide shows the Chrome menu path and a fallback for embedded browsers', async ({page})=>{
+  test.skip(!(await page.request.get('/api/version')).ok(), 'Web only');
+  await page.addInitScript(()=>{
+    window.addEventListener('beforeinstallprompt',event=>event.stopImmediatePropagation());
+    Object.defineProperty(navigator,'install',{value:undefined});
+    Object.defineProperty(navigator,'language',{value:'en-US'});
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>{window.copiedURL=url;}}});
+  });
+  await page.route('https://api.github.com/repos/tadabbor/mobarak/releases/latest',r=>r.abort());
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/s/20/a/1');
+  await openMenu(page);
+  await page.locator('.drawer-mode-button').click();
+  const dialog=page.locator('.installation-guide');
+  await expect(dialog.locator('ol li')).toHaveText([/سه‌نقطه در کروم/, /ارسال محتوا، ذخیره و هم‌رسانی/, /نصب صفحه به‌عنوان برنامه/]);
+  await expect(dialog.locator('ol small')).toHaveText(['Cast, save, and share','Install page as app']);
+  await expect(dialog.locator('.step-symbol').first()).toHaveCSS('animation-name','none');
+  await dialog.locator('.install-missing summary').click();
+  await dialog.getByRole('button',{name:'کپی لینک'}).click();
+  await expect(dialog.getByText('لینک کپی شد')).toBeVisible();
+  expect(await page.evaluate(()=>window.copiedURL)).toBe(new URL(page.url()).origin+new URL(page.url()).pathname);
+  await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'Linux; Android; wv) Chrome/133 Mobile Safari'}));
+  await page.reload();
+  await openMenu(page);
+  await page.locator('.drawer-mode-button').click();
+  await expect(dialog.getByRole('button',{name:'کپی لینک'})).toBeVisible();
+  await expect(dialog.locator('.install-missing')).toHaveCount(0);
 });

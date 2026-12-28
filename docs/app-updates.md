@@ -82,9 +82,21 @@ once, or navigator.install() when supported. Cancellation and unsupported
 browsers have browser-specific instructions. Only appinstalled or a successful
 Web Install API result confirms installation. Installing does not change the current tab into a standalone
 window. Standalone display mode or the iOS standalone flag suppresses the web
-installation offer. A short note describes the automatic [offline download](offline-data.md).
-The dialog never starts a second data transfer or claims that the download is
-complete.
+installation offer.
+
+When a browser prompt is unavailable, the illustrated three-step guide opens
+inline. When the browser and app languages differ, it also shows the menu
+names in the supported browser language. It follows Chrome, Edge, Android, iOS
+or Safari menus. In embedded
+browsers and desktop Firefox the link to copy appears immediately. Elsewhere
+the missing-option help exposes it. Copying retains the origin and reader path
+and omits query parameters and fragments. The short highlight sequence respects
+reduced motion. The menu paths follow the device-specific pattern used by
+[PWA Install](https://github.com/khmyznikov/pwa-install).
+
+The web and direct-file choices each show a benefit and limitation. The native
+file includes the Quran. Web [offline preparation](offline-data.md) remains
+automatic and independent of installation.
 
 On supported web and standalone devices, the same dialog offers a direct link to
 the recommended native file. Other packages expand in place. On devices without

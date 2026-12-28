@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { AppWindow, ChevronDown, Download, ExternalLink, Globe, MonitorDown, Smartphone, WifiOff } from 'lucide-react'
 import { t, uiDirection } from '@/lib/i18n'
 import { browserGuide } from '@/lib/native-updates'
+import { BrowserSteps, InstallTradeoffs } from './BrowserSteps'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { native, useAppUpdates } from './AppUpdates'
 import InstallerDownloads from './InstallerDownloads'
@@ -56,15 +57,18 @@ function WebInstallation() {
 
   const direct = pending || prompt || (!manual && typeof browser.install === 'function')
   return <section className="web-install">
-    {direct ? <button type="button" disabled={pending} onClick={install}>
-      <MonitorDown size={21}/><strong>{t('install.browser')}</strong><Download size={17}/>
-    </button> : <details open={manual || guide === 'ios'}>
-      <summary>
-        <MonitorDown size={21}/>
-        <span><strong>{t('install.browser')}</strong><small>{t('install.guide')}</small></span>
-        <ChevronDown size={17}/>
+    {direct ? <>
+      <button type="button" className="web-choice" disabled={pending} onClick={install}>
+        <MonitorDown size={21}/><strong>{t('install.browser')}</strong><Download size={17}/>
+      </button>
+      <InstallTradeoffs method="web"/>
+    </> : <details open>
+      <summary className="web-choice">
+        <MonitorDown size={21}/><strong>{t('install.browser')}</strong>
+        <small>{t('install.guide')}</small><ChevronDown size={17}/>
       </summary>
-      <p>{t('install.' + guide)}</p>
+      <InstallTradeoffs method="web"/>
+      <BrowserSteps guide={guide}/>
     </details>}
   </section>
 }
@@ -94,8 +98,7 @@ export default function InstallationGuide({ onOpenChange }: {onOpenChange: (open
       </button>}
       {failed && <p role="alert">{t('ui.0f59a42726')}</p>}
       <InstallerDownloads showWeb={mode === 'web'} />
-      {(native || (mode === 'web' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator)) &&
-        <p className="install-offline-note"><WifiOff size={16}/>{t(native ? 'install.bundled' : 'install.offline')}</p>}
+      {native && <p className="install-offline-note"><WifiOff size={16}/>{t('install.bundled')}</p>}
     </DialogContent>
   </Dialog>
 }

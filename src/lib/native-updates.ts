@@ -4,9 +4,17 @@ import { fetchInstallerRelease, installerCatalogue, installerVersion, rankInstal
 export function browserGuide(ua: string, touches: number) {
   if (/iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touches > 1)) return 'ios'
   if (/Android/i.test(ua)) return 'android'
+  if (/Edg\//i.test(ua)) return 'edge'
   if (/Firefox/i.test(ua)) return 'firefox'
   if (/Safari/i.test(ua) && !/Chrom|Edg/i.test(ua)) return 'safari'
   return 'desktop'
+}
+
+// Embedded browsers often include Chrome or Safari in their user agent,
+// but cannot expose the system browser's install menu.
+export function embeddedBrowser(ua: string) {
+  return /; wv\)|FBAN|FBAV|Instagram|Telegram|Line\/|MicroMessenger|\bBale\//i.test(ua) ||
+    (/iPhone|iPad|iPod/i.test(ua) && /AppleWebKit/i.test(ua) && !/Safari/i.test(ua))
 }
 
 type Store = 'play' | 'bazaar' | 'microsoft'

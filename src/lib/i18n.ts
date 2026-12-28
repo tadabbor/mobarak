@@ -26,10 +26,16 @@ export function t(key:string,values:Record<string,string|number|undefined>={}){
  const text=catalogue[id]??(fa as Record<string,string>)[id]??key
  return formatDigits(text.replace(/\{(\w+)\}/g,(match,name)=>Object.hasOwn(values,name)?String(values[name]??''):match),locale)
 }
+// Read translated menu names without changing the active app language.
+export async function readUiCatalogue(language:string):Promise<Record<string,string>|null>{
+ if(!UI_LANGUAGES.includes(language))return null
+ if(language===locale)return catalogue
+ if(language==='fa')return fa
+ return import(`../messages/${language}.json`).then(module=>module.default).catch(()=>null)
+}
 export async function setUiLanguage(next:string,persist=true){
- if(!UI_LANGUAGES.includes(next))return false
- let messages:Record<string,string>
- try{messages=next==='fa'?fa:await import(`../messages/${next}.json`).then(module=>module.default)}catch{return false}
+ const messages=next==='fa'?fa:await readUiCatalogue(next)
+ if(!messages)return false
  catalogue=messages;locale=next
  if(typeof document!=='undefined'){document.documentElement.lang=next;document.documentElement.dir=uiDirection(next)}
  if(persist)try{localStorage.setItem(KEY,next)}catch{}

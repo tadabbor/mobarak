@@ -2864,18 +2864,80 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   display: flex; align-items: center; gap: .45rem;
 }
 .installation-guide [data-slot=dialog-description] { font-size: .85rem; }
-.web-install :is(summary,button) {
-  display:flex; align-items:center; width:100%; min-height:3.85rem; gap:.7rem; padding:.65rem .75rem;
-  font-size:.88rem; text-align:start; list-style:none; cursor:pointer; border-radius:.8rem;
+.installation-guide .web-install {
+  background:color-mix(in srgb,var(--sage) 6%,var(--sheet));
+  border:1px solid color-mix(in srgb,var(--sage) 45%,var(--line)); border-radius:.85rem;
 }
+.web-install summary { list-style:none; cursor:pointer; }
 .web-install summary::-webkit-details-marker { display:none; }
-.web-install summary span { display:grid; gap:.2rem; }
-.web-install small { color:var(--ink-soft); font-size:.72rem; }
-.web-install svg { color:color-mix(in srgb, var(--ink) 45%, var(--sage)); }
-.web-install svg:last-child { margin-inline-start:auto; }
-.web-install details[open] summary svg:last-child { transform:rotate(180deg); }
-.web-install p { border-block-start:1px solid var(--line); padding:.55rem .75rem; }
-.web-install :is(summary,button):hover { background:var(--word-hover); }
+.web-install .web-choice {
+  display:flex; align-items:center; gap:.55rem; width:100%; min-height:44px;
+  padding:.65rem .75rem; text-align:start; border-radius:.8rem; cursor:pointer;
+  font-size:.9rem; color:var(--ink);
+}
+.web-choice strong { flex:1; }
+.web-choice small { font-size:.73rem; color:var(--ink-soft); }
+.web-choice svg, .install-browser-link button, .install-missing summary {
+  color:color-mix(in srgb, var(--ink) 55%, var(--sage));
+}
+.web-install button.web-choice { background:var(--ink); color:var(--paper); border-radius:.8rem .8rem 0 0; }
+.web-install button.web-choice svg { color:inherit; }
+.web-install details[open] > summary > svg:last-child { transform:rotate(180deg); }
+.install-tradeoffs { display:flex; gap:.3rem .9rem; flex-wrap:wrap; padding:0 .75rem .65rem; }
+button + .install-tradeoffs { padding-top:.55rem; }
+.install-tradeoffs > span {
+  display:inline-flex; gap:.28rem; align-items:center;
+  font-size:.75rem; line-height:1.55; color:var(--ink-soft);
+}
+.install-tradeoffs > span:first-child { color:var(--ink); }
+.install-tradeoffs > span:first-child svg { color:color-mix(in srgb,var(--sage) 72%,var(--ink)); }
+.install-tradeoffs > span:last-child svg { color:var(--gold-deep); }
+.browser-steps { border-block-start:1px solid var(--line); padding:.45rem .75rem .1rem; }
+.browser-steps ol { margin:0; list-style:none; padding:0; }
+.browser-steps li {
+  display:grid; grid-template-columns:1.35rem minmax(0,1fr) auto; align-items:center;
+  gap:.55rem; position:relative; font-size:.81rem; line-height:1.65; min-height:2.65rem; padding-block:.2rem;
+}
+.step-number {
+  display:grid; place-items:center; width:1.35rem; height:1.35rem; background:var(--paper);
+  color:var(--ink); font-size:.72rem; font-weight:600; border:1px solid var(--line-strong); border-radius:50%;
+}
+.browser-steps li + li::before {
+  content:""; position:absolute; inset-inline-start:.675rem; inset-block-end:calc(50% + .675rem);
+  height:calc(100% - 1.35rem); border-inline-start:1px solid var(--line-strong);
+}
+.browser-steps li small { display:block; font-size:.71rem; line-height:1.55; color:var(--ink-soft); }
+.address-install-tip { display:flex; align-items:center; gap:.6rem; font-size:.8rem; }
+.address-install-tip .browser-address { max-width:100%; }
+.address-install-tip svg:last-child { color:var(--ink); margin-inline-start:.5rem; }
+.step-picture,.browser-address,.step-symbol { display:flex; align-items:center; }
+.step-picture { gap:.45rem; }
+.browser-address { gap:.35rem; max-width:9rem; overflow:hidden; background:var(--paper); color:var(--ink-soft); padding:.2rem .55rem; border-radius:1rem; border:1px solid var(--line); font-size:.68rem; }
+.step-symbol {
+  width:1.7rem; height:1.7rem; justify-content:center; border-radius:.45rem;
+  color:color-mix(in srgb,var(--ink) 60%,var(--sage)); background:color-mix(in srgb,var(--sage) 16%,transparent);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .web-install > details[open] .step-symbol { animation:install-hint 1.15s ease-out both; }
+  .web-install li:nth-child(2) .step-symbol { animation-delay:1.15s; }
+  .web-install li:nth-child(3) .step-symbol { animation-delay:2.3s; }
+}
+@keyframes install-hint {
+  0%,100% { box-shadow:0 0 0 0 transparent; }
+  30% { box-shadow:0 0 0 4px color-mix(in srgb,var(--sage) 24%,transparent); background:var(--ink); color:var(--paper); }
+}
+.install-missing summary, .install-browser-link button { display:flex; gap:.35rem; align-items:center; font-size:.77rem; min-height:42px; }
+.install-missing summary svg:last-child { margin-inline-start:auto; }
+.install-browser-link { padding-block:.3rem; }
+.install-browser-link p { font-size:.78rem; }
+.install-browser-link button { font-weight:600; }
+.install-browser-link input { width:100%; font-size:.8rem; user-select:text; }
+.web-install summary:hover, .install-browser-link button:hover { background:var(--word-hover); }
+@media (max-width:480px) {
+  .step-picture .browser-address { display:none; }
+  .browser-steps li { gap:.35rem; }
+  .web-choice small { max-width:42%; }
+}
 .install-or { display:flex; gap:.75rem; align-items:center; color:var(--ink-soft); font-size:.8rem; line-height:1; }
 .install-or::before, .install-or::after { content:""; flex:1; border-block-start:1px solid var(--line); }
 .installation-guide .install-offline-note { font-size:.78rem; align-items:baseline; }
@@ -2939,11 +3001,11 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .installer-files small, .installer-files bdi { color: var(--ink-soft); font-weight: 400; white-space: nowrap; font-size: .72rem; }
 .installer-files bdi { font-size: .68rem; }
 .installer-suggestion a {
-  padding: .65rem .75rem; gap:.7rem;
+  padding: .65rem .75rem; gap:.7rem; border:0; border-radius:.8rem;
 }
-.web-install, .installer-suggestion a {
-  background: color-mix(in srgb, var(--sage) 5%, var(--sheet));
-  border: 1px solid color-mix(in srgb, var(--sage) 32%, var(--line));
+.installer-suggestion {
+  background:var(--sheet);
+  border:1px solid var(--line);
   border-radius: .8rem;
 }
 .installer-suggestion a > span { flex-direction:column; gap:.2rem; }

@@ -1,7 +1,7 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
-import { AppWindow, ExternalLink, Globe, MonitorDown, Smartphone, WifiOff } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
+import { AppWindow, ChevronDown, Download, ExternalLink, Globe, MonitorDown, Smartphone, WifiOff } from 'lucide-react'
 import { t, uiDirection } from '@/lib/i18n'
 import { browserGuide } from '@/lib/native-updates'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -27,16 +27,45 @@ function displayMode() {
 }
 
 function WebInstallation() {
-  const { prompt, installed, clearPrompt } = useAppUpdates()
+  const { prompt, installed, clearPrompt, confirmInstall } = useAppUpdates()
   const guide = browserGuide(navigator.userAgent, navigator.maxTouchPoints)
+  const [pending, setPending] = useState(false)
+  const [manual, setManual] = useState(false)
+  const browser = navigator as Navigator & { install?: () => Promise<unknown> }
   if (installed) return <p role="status">{t('install.done')}</p>
-  if (prompt) return <button className="web-install release-action release-action-primary" type="button" onClick={async () => {
-    clearPrompt()
-    try { await prompt.prompt() } catch { /* Show the browser steps if the prompt is unavailable. */ }
-  }}><MonitorDown size={18}/>{t('install.browser')}</button>
+
+  // Both APIs require a user gesture. Never open a second prompt on dismissal.
+  async function install() {
+    setPending(true)
+    try {
+      if (prompt) {
+        clearPrompt()
+        await prompt.prompt()
+        // The prompt may have been dismissed. Only appinstalled confirms success.
+        setManual(true)
+      } else if (browser.install) {
+        await browser.install()
+        confirmInstall()
+      }
+    } catch {
+      setManual(true)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const direct = pending || prompt || (!manual && typeof browser.install === 'function')
   return <section className="web-install">
-    <h3><MonitorDown size={19}/>{t('install.browser')}</h3>
-    <p>{t('install.' + guide)}</p>
+    {direct ? <button type="button" disabled={pending} onClick={install}>
+      <MonitorDown size={21}/><strong>{t('install.browser')}</strong><Download size={17}/>
+    </button> : <details open={manual || guide === 'ios'}>
+      <summary>
+        <MonitorDown size={21}/>
+        <span><strong>{t('install.browser')}</strong><small>{t('install.guide')}</small></span>
+        <ChevronDown size={17}/>
+      </summary>
+      <p>{t('install.' + guide)}</p>
+    </details>}
   </section>
 }
 
@@ -49,22 +78,22 @@ export default function InstallationGuide({ onOpenChange }: {onOpenChange: (open
   const ActionIcon = mode === 'web' ? MonitorDown : Icon
   const label = t(native ? 'install.native' : 'install.'+mode)
   const title = t(mode === 'web' ? 'install.title' : 'release.installers')
-  const action = mode === 'web' ? t('install.menu') : label
+  const action = mode === 'web' ? title : label
   return <Dialog onOpenChange={onOpenChange}>
     <DialogTrigger data-mode={mode} className="drawer-mode-button" aria-label={action + '، ' + (mode === 'web' ? label : title)} title={title}>
       <ActionIcon size={19} aria-hidden="true"/><span>{action}</span>
     </DialogTrigger>
-    <DialogContent className="installer-dialog installation-guide" dir={uiDirection()}>
+    <DialogContent className="installer-dialog installation-guide nice-scroll" dir={uiDirection()}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription><Icon size={16}/>{label}{native && mode !== 'native' && <> ۔ {t('installer.'+mode)}</>}{source && source !== 'unknown' && <> ۔ {t('install.'+source)}</>}</DialogDescription>
+        <DialogDescription><Icon size={16}/>{mode === 'web' ? t('install.current') : label}{native && mode !== 'native' && <> ۔ {t('installer.'+mode)}</>}{source && source !== 'unknown' && <> ۔ {t('install.'+source)}</>}</DialogDescription>
       </DialogHeader>
       {mode === 'web' && <WebInstallation/>}
       {store && <button className="install-option" type="button" disabled={opening} onClick={openInstaller}>
         <ExternalLink size={16}/>{t('install.'+source)}
       </button>}
       {failed && <p role="alert">{t('ui.0f59a42726')}</p>}
-      <InstallerDownloads />
+      <InstallerDownloads showWeb={mode === 'web'} />
       {(native || (mode === 'web' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator)) &&
         <p className="install-offline-note"><WifiOff size={16}/>{t(native ? 'install.bundled' : 'install.offline')}</p>}
     </DialogContent>

@@ -2004,7 +2004,26 @@ html[data-app-update] .quran-search-page { top:var(--app-update-height); height:
 .release-notes-dialog[data-slot=dialog-content] [data-slot=dialog-header] { padding-inline-end:0; border-block-end:1px solid var(--line); padding-block-end:.6rem; }
 .release-notes-dialog [data-slot=dialog-title] { padding-inline-end:1.6rem; }
 .release-notes-navigation { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem; }
-.release-notes-navigation select { max-inline-size:100%; min-height:44px; padding-inline:.55rem; background:var(--sheet); color:var(--ink); font-size:.8rem; border:1px solid var(--line); border-radius:.6rem; }
+.release-picker {
+  position:relative; display:inline-flex; align-items:center; gap:.45rem;
+  padding-inline:.55rem; min-height:32px; max-inline-size:100%;
+  border:1px solid var(--line); border-radius:.6rem; background:var(--sheet);
+  font-size:.8rem; line-height:1.5; color:var(--ink);
+}
+.release-picker select { position:absolute; inset:0; inline-size:100%; block-size:100%; opacity:0; cursor:pointer; }
+.release-picker:focus-within { border-color:var(--sage); }
+.release-picker:has(:focus-visible) { outline:2px solid var(--sage); outline-offset:2px; }
+.release-notes-list { overscroll-behavior:contain; }
+.release-notes-dialog [data-slot=dialog-title]:focus { outline:none; }
+@supports not selector(::-webkit-scrollbar) {
+  .release-notes-dialog, .release-notes-list { scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
+}
+@media (max-width:510px), (max-height:680px) {
+  .release-notes-list[data-preview=true] .release-change + .release-change { display:none; }
+}
+@media (max-height:610px) {
+  .release-notes-list[data-preview=true] ul { display:none; }
+}
 .release-notes-list h3 small { font-weight:400; font-size:12px; color:var(--ink-soft); margin-inline-start:6px; }
 .release-notes-list section>p { font-size:14px; line-height:1.8; margin-block:6px 12px; font-weight:600; }
 .release-notes-list ul { list-style:none; padding-inline-start:0; font-size:13px; line-height:1.9; }
@@ -2124,7 +2143,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .release-change { display:grid; grid-template-columns:18px minmax(0,1fr); gap:8px; align-items:start; }
 .release-change-icon { display:inline-flex; padding-top:4px; color:var(--sage); }
 .release-change[data-change-kind="fix"] .release-change-icon { color:var(--gold-deep); }
-.release-notes-more { padding-block:14px; text-align:center; }
+.release-notes-more { padding-block-start:.7rem; text-align:center; }
 .language-actions button { justify-content:center; text-align:center; }
 
 .release-notes-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
@@ -2809,33 +2828,30 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .drawer-footer-row > span { flex: 1; }
 .drawer-footer-row > svg, .drawer-version-meta svg { flex: none; color: var(--ink-soft); }
 .drawer-footer-row > svg:first-child { color: var(--sage); }
-.drawer-footer-about { border-block-start: 1px solid var(--line); }
-.drawer-version-meta {
+.drawer-info-actions, .drawer-version-meta {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: .5rem;
-  container-type: inline-size; padding-block: .35rem;
+  container-type: inline-size; padding-block-end: .5rem;
 }
-.drawer-version-meta button {
-  display: flex; align-items: center; justify-content: center; gap: .45rem;
-  min-inline-size: 0; min-height: 44px; padding: .3rem .4rem;
+.drawer-info-actions > *, .drawer-version-meta button {
+  display:flex; align-items:center; gap:.7rem;
+  min-inline-size:0; min-height:44px; padding:.3rem .4rem;
+  padding-inline-start:calc(.75rem - 1px); font-variant-numeric:tabular-nums;
   color: var(--ink); font-size: .82rem; font-weight: 500;
   background: color-mix(in srgb, var(--sheet) 50%, transparent);
   border: 1px solid var(--line); border-radius: .75rem;
 }
-.drawer-version-meta button:focus-visible, .installer-dialog :is(a,summary,button):focus-visible {
+.drawer-info-actions > :focus-visible, .drawer-version-meta button:focus-visible, .installer-dialog :is(a,summary,button):focus-visible {
   outline: 2px solid var(--sage); outline-offset: 2px;
 }
-.drawer-version-meta button:active { background:var(--word-selected); }
-.drawer-version-meta .drawer-history-button {
-  justify-content: flex-start; padding-inline-start: calc(.75rem - 1px);
-  gap: .7rem; font-variant-numeric: tabular-nums;
-}
-.drawer-version-meta svg { color: color-mix(in srgb, var(--sage) 70%, var(--ink)); }
+.drawer-info-actions > :active, .drawer-version-meta button:active { background:var(--word-selected); }
+.drawer-info-actions svg, .drawer-version-meta svg { flex:none; color: color-mix(in srgb, var(--sage) 70%, var(--ink)); }
 .drawer-version-meta button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .drawer-version-short { display:none; }
 .drawer-update-dot { flex: none; width: .45rem; height: .45rem; border-radius: 50%; background: var(--sage); }
 @container (max-width: 20rem) {
-  .drawer-version-meta button { font-size: .78rem; }
-  .drawer-version-meta .drawer-mode-button { gap: .3rem; padding-inline:.25rem; }
+  .drawer-info-actions > *, .drawer-version-meta button { font-size: .78rem; }
+  .drawer-info-actions > a, .drawer-version-meta .drawer-mode-button { gap:.45rem; }
+  .drawer-version-meta .drawer-mode-button[data-mode=pwa] { padding-inline:.3rem; gap:.3rem; }
   .drawer-version-meta:is([data-available=true],:dir(ltr)) .drawer-version-full { display:none; }
   .drawer-version-meta:is([data-available=true],:dir(ltr)) .drawer-version-short { display:inline; }
 }
@@ -2844,12 +2860,24 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   .drawer-version-short { display:inline; }
 }
 .installation-guide p { color: var(--ink-soft); font-size: .84rem; line-height: 1.9; }
-.installation-guide [data-slot=dialog-description], .install-option, .history-update button, .web-install, .install-offline-note {
+.installation-guide [data-slot=dialog-description], .install-option, .history-update button, .install-offline-note {
   display: flex; align-items: center; gap: .45rem;
 }
-.installation-guide [data-slot=dialog-description] { font-size: .8rem; }
-.installation-guide [data-slot=dialog-header] { border-block-end: 1px solid var(--line); padding-block-end:.8rem; }
-.installation-guide section.web-install { flex-direction:column; align-items:stretch; gap:.1rem; }
+.installation-guide [data-slot=dialog-description] { font-size: .85rem; }
+.web-install :is(summary,button) {
+  display:flex; align-items:center; width:100%; min-height:3.85rem; gap:.7rem; padding:.65rem .75rem;
+  font-size:.88rem; text-align:start; list-style:none; cursor:pointer; border-radius:.8rem;
+}
+.web-install summary::-webkit-details-marker { display:none; }
+.web-install summary span { display:grid; gap:.2rem; }
+.web-install small { color:var(--ink-soft); font-size:.72rem; }
+.web-install svg { color:color-mix(in srgb, var(--ink) 45%, var(--sage)); }
+.web-install svg:last-child { margin-inline-start:auto; }
+.web-install details[open] summary svg:last-child { transform:rotate(180deg); }
+.web-install p { border-block-start:1px solid var(--line); padding:.55rem .75rem; }
+.web-install :is(summary,button):hover { background:var(--word-hover); }
+.install-or { display:flex; gap:.75rem; align-items:center; color:var(--ink-soft); font-size:.8rem; line-height:1; }
+.install-or::before, .install-or::after { content:""; flex:1; border-block-start:1px solid var(--line); }
 .installation-guide .install-offline-note { font-size:.78rem; align-items:baseline; }
 .install-offline-note svg { align-self:flex-start; margin-block-start:.2rem; }
 .install-option { min-height: 44px; width: 100%; font-size: .88rem; font-weight: 600; }
@@ -2875,7 +2903,7 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   .history-update + .release-notes-actions { display:none; }
 }
 @media (hover: hover) {
-  .drawer-footer-row:hover, .drawer-version-meta button:hover:not(:disabled) { background: var(--word-hover); }
+  .drawer-info-actions > :hover, .drawer-footer-row:hover, .drawer-version-meta button:hover:not(:disabled) { background: var(--word-hover); }
 }
 @media (max-height: 470px) {
   .drawer-tools { padding-block: .35rem; }
@@ -2901,7 +2929,9 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 .installer-files bdi { font-size: .68rem; }
 .installer-suggestion a {
   padding: .65rem .75rem; gap:.7rem;
-  background: color-mix(in srgb, var(--sage) 7%, var(--sheet));
+}
+.web-install, .installer-suggestion a {
+  background: color-mix(in srgb, var(--sage) 5%, var(--sheet));
   border: 1px solid color-mix(in srgb, var(--sage) 32%, var(--line));
   border-radius: .8rem;
 }

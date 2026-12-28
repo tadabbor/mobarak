@@ -25,7 +25,7 @@ import type { Meta, Translator } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
 import { destinationSuggestions, NAVIGATION_HELP, type Destination } from '@/lib/navigation'
 import { IconClose, IconStar, IconBook, IconSortIndex } from './Ornaments'
-import { ArrowLeft, ArrowRight, ChevronLeft, GitCompareArrows, Info, Settings } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, GitCompareArrows, Headset, Info, Settings } from 'lucide-react'
 import { AdvancedSearchIcon } from './ReaderSearchIcon'
 
 export type { Translator } from '@/lib/quran'
@@ -185,9 +185,14 @@ export default function NavDrawer(props: Props) {
             <button type="button" className="drawer-footer-row" onClick={props.onOpenSettings}>
               <Settings size={20} aria-hidden="true" /><span>{t('ui.6badcac8c1')}</span><ChevronLeft size={17} aria-hidden="true" />
             </button>
-            <button ref={aboutButton} type="button" className="drawer-footer-row drawer-footer-about" onClick={openAbout}>
-              <Info size={20} aria-hidden="true" /><span>{t('about.menu')}</span><ChevronLeft size={17} aria-hidden="true" />
-            </button>
+            <div className="drawer-info-actions">
+              <button ref={aboutButton} type="button" className="drawer-footer-about" onClick={openAbout}>
+                <Info size={20} aria-hidden="true" /><span>{t('about.menu')}</span>
+              </button>
+              <a href="https://ble.ir/mobarak_bot" target="_blank" rel="noopener noreferrer">
+                <Headset size={19} aria-hidden="true" /><span>{t('about.help')}</span>
+              </a>
+            </div>
           </UpdateFooter>
         </>}
         {props.view !== 'tools'  && <>

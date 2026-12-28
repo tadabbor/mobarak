@@ -1,13 +1,4 @@
 const {test,expect}=require('@playwright/test');
-// Characterization coverage for the release-history dialog pagination.
-//
-// The dialog shows releases incrementally: an initial page, a "older
-// releases" button that grows the list, and an infinite-fill observer that can
-// top the list up when the dialog is tall. What is pinned here is the reset:
-// after closing, reopening the dialog starts from a fresh page again instead
-// of continuing where the expanded list left off. The reset is implemented
-// during render, so these tests pin it through the real UI.
-
 async function setup(page){
  await page.addInitScript(()=>{
   localStorage.setItem('mubarak.ui-language.v1','fa');
@@ -33,18 +24,21 @@ test('release history paginates and restarts from the top when reopened',async({
  await expect(dialog).toBeVisible({timeout:20000});
  const entries=dialog.locator('.release-notes-list > section');
  await expect(entries.first()).toBeVisible();
- // Let the incremental fill settle: a tall dialog tops the list up beyond the
- // first page, so the steady first-open count is viewport-dependent.
- await page.waitForTimeout(800);
- const firstOpenCount=await entries.count();
- expect(firstOpenCount).toBeGreaterThanOrEqual(5);
- expect(firstOpenCount).toBeLessThan(78); // 78 known releases bundled
-
- // The "older releases" button grows the list beyond the settled page. Drive
- // the click programmatically: scrolling the button into view exposes the
- // sentinel, which makes the fill observer race the click.
- await dialog.getByRole('button',{name:'نسخه‌های قدیمی‌تر'}).evaluate((el)=>el.click());
- await expect.poll(async()=>dialog.locator('.release-notes-list > section').count()).toBe(Math.min(firstOpenCount+5,78));
+ await expect(entries).toHaveCount(1);
+ const list=dialog.locator('.release-notes-list');
+ const more=dialog.getByRole('button',{name:'بیشتر',exact:true});
+ await expect(more).toBeInViewport();
+ expect(await list.evaluate(el=>el.scrollHeight<=el.clientHeight)).toBe(true);
+ const filter=dialog.locator('.release-picker');
+ const current=dialog.locator('[data-slot=dialog-description]');
+ const box=await filter.boundingBox(), label=await current.boundingBox();
+ expect(box.width).toBeLessThan(90);
+ expect(Math.abs((box.y+box.height/2)-(label.y+label.height/2))).toBeLessThan(2);
+ await more.click();
+ await expect(entries).toHaveCount(6);
+ expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+ await dialog.getByRole('button',{name:'نسخه‌های قدیمی‌تر'}).click();
+ await expect(entries).toHaveCount(11);
 
  // The picker reaches entries beyond the rendered page, including offline.
  const picker=dialog.getByRole('combobox',{name:'نسخه',exact:true});
@@ -62,7 +56,7 @@ test('release history paginates and restarts from the top when reopened',async({
  await screen.getByRole('button',{name:'تاریخچهٔ نسخه‌ها'}).click();
  await expect(dialog).toBeVisible({timeout:20000});
  await expect(entries.first()).toBeVisible();
- await page.waitForTimeout(800);
+
  await expect(picker).toHaveValue('');
- await expect(entries).toHaveCount(firstOpenCount);
+ await expect(entries).toHaveCount(1);
 });

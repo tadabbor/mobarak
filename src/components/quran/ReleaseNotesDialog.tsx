@@ -1,6 +1,6 @@
 'use client'
-import {useEffect,useRef,useState} from 'react'
-import {Lightbulb,Wrench,Bug,ShieldCheck,MinusCircle} from 'lucide-react'
+import {useRef,useState} from 'react'
+import {Lightbulb,Wrench,Bug,ChevronDown,ShieldCheck,MinusCircle} from 'lucide-react'
 import {t,uiDirection} from '@/lib/i18n'
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog'
 import {CURRENT_RELEASE,compareRelease,missedReleases,type AppUpdate,type ReleaseChangeKind} from '@/lib/app-releases'
@@ -9,13 +9,16 @@ import {useCalendar} from '@/lib/use-calendar'
 const ICONS={feature:Lightbulb,improvement:Wrench,fix:Bug,security:ShieldCheck,removed:MinusCircle}
 export default function ReleaseNotesDialog({open,onOpenChange,update,onUpdate,onLater,busy=false,error=false,history=false,controls}:{controls?:React.ReactNode;open:boolean;onOpenChange:(open:boolean)=>void;update:AppUpdate|null;onUpdate?:()=>void;onLater?:()=>void;busy?:boolean;error?:boolean;history?:boolean}){
  const {formatDate}=useCalendar()
+ const title=useRef<HTMLHeadingElement>(null)
  const [version,setVersion]=useState('')
  const releases=update?.releases??[]
  const missed=missedReleases(releases,CURRENT_RELEASE)
  const entries=history
   ? version ? releases.filter(release=>release.version===version) : releases
   : missed.length ? missed : update?.latest&&compareRelease(update.latest.version,CURRENT_RELEASE)===0 ? [update.latest] : []
- const [visible,setVisible]=useState(5),list=useRef<HTMLDivElement>(null),[sentinel,setSentinel]=useState<HTMLDivElement|null>(null)
+ // Keep the first view short even when many releases are bundled offline.
+ const [visible,setVisible]=useState(history?1:5)
+ const preview=history && !version && visible===1 && entries.length>1
  // Reset the page when the dialog context changes (opening it, or switching
  // to a different history/update view) adjusted here during render instead of
  // in an effect, so the dialog never paints one frame of the previously
@@ -24,34 +27,57 @@ export default function ReleaseNotesDialog({open,onOpenChange,update,onUpdate,on
  const [seenNotesContext,setSeenNotesContext]=useState(notesContext)
  if(seenNotesContext!==notesContext){
   setSeenNotesContext(notesContext)
-  if(open){setVisible(5);setVersion('')}
+  if(open){setVisible(history?1:5);setVersion('')}
  }
- useEffect(()=>{
-  if(!open||visible>=entries.length||!sentinel||!('IntersectionObserver' in window))return
-  const observer=new IntersectionObserver(items=>{if(items.some(item=>item.isIntersecting))setVisible(value=>Math.min(value+5,entries.length))},{root:list.current,rootMargin:'80px'})
-  observer.observe(sentinel);return()=>observer.disconnect()
- },[open,visible,entries.length,sentinel])
- return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="release-notes-dialog" dir={uiDirection()}>
+ return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="release-notes-dialog nice-scroll" dir={uiDirection()}
+  onOpenAutoFocus={event=>{
+   if(history && title.current){event.preventDefault();title.current.focus()}
+  }}>
   <DialogHeader>
-   <DialogTitle>{history?t('ui.3a0967fbbe'):t('ui.20245d9e19')}</DialogTitle>
+   <DialogTitle ref={title} tabIndex={-1}>{history?t('ui.3a0967fbbe'):t('ui.20245d9e19')}</DialogTitle>
    <div className="release-notes-navigation">
     <DialogDescription>
      {update?.channel==='beta'?'Beta':t('ui.457dafcc7b')+' '+toFa(CURRENT_RELEASE)}
      {!history&&missed.length>1?t('ui.449d089d40',{p0:toFa(missed.length)}):''}
     </DialogDescription>
-    {history && releases.length>1 && <select aria-label={t('ui.e1280ac99b')} value={version}
-     onChange={event=>setVersion(event.target.value)}>
+    {history && releases.length>1 && <label className="release-picker">
+     <span aria-hidden="true">{version?t('about.version',{version}):t('settings.all')}</span>
+     <ChevronDown size={15} aria-hidden="true"/>
+     <select aria-label={t('ui.e1280ac99b')} value={version}
+     onChange={event=>{setVersion(event.target.value);setVisible(1)}}>
      <option value="">{t('settings.all')}</option>
      {releases.map(release=><option key={release.version} value={release.version}>
       {t('about.version',{version:release.version})}
      </option>)}
-    </select>}
+    </select></label>}
    </div>
   </DialogHeader>
-  <div className="release-notes-list" ref={list} key={version}>
+  <div className="release-notes-list nice-scroll" data-preview={preview} key={version}>
    {!entries.length&&<p className="text-sm leading-7">{update?.betaNote||t('ui.177aa250df')}</p>}
-   {entries.slice(0,visible).map(release=><section key={release.version} aria-label={t('ui.bb810c0981',{p0:release.version})}><h3>{t('ui.953819a315')}{' '}{toFa(release.version)} <small><time dateTime={release.date}>{formatDate(release.date)}</time></small></h3><p>{toFa(release.title)}</p><ul>{release.changes.map((change,i)=>{const kind:ReleaseChangeKind=release.changeKinds?.[i]??'improvement',Icon=ICONS[kind];return <li key={i} className="release-change" data-change-kind={kind}><span className="release-change-icon" title={t(`release.${kind}`)}><Icon size={16} aria-hidden="true"/><span className="release-change-label">{t(`release.${kind}`)}</span></span><span>{toFa(change)}</span></li>})}</ul></section>)}
-   {visible<entries.length&&<div ref={setSentinel} className="release-notes-more"><button className="chip" type="button" onClick={()=>setVisible(value=>Math.min(value+5,entries.length))}>{t('release.more')}</button></div>}
+   {entries.slice(0,visible).map(release=>{
+    const changes=preview?release.changes.slice(0,2):release.changes
+    return <section key={release.version} aria-label={t('ui.bb810c0981',{p0:release.version})}>
+     <h3>{t('ui.953819a315')}{' '}{toFa(release.version)}
+      <small><time dateTime={release.date}>{formatDate(release.date)}</time></small>
+     </h3>
+     <p>{toFa(release.title)}</p>
+     <ul>{changes.map((change,i)=>{
+      const kind:ReleaseChangeKind=release.changeKinds?.[i]??'improvement',Icon=ICONS[kind]
+      return <li key={i} className="release-change" data-change-kind={kind}>
+       <span className="release-change-icon" title={t(`release.${kind}`)}>
+        <Icon size={16} aria-hidden="true"/>
+        <span className="release-change-label">{t(`release.${kind}`)}</span>
+       </span>
+       <span>{toFa(change)}</span>
+      </li>
+     })}</ul>
+    </section>
+   })}
+   {visible<entries.length&&<div className="release-notes-more">
+    <button className="chip" type="button" onClick={()=>setVisible(value=>Math.min(value+5,entries.length))}>
+     {t(preview?'ui.d239a47f24':'release.more')}<ChevronDown size={14} aria-hidden="true"/>
+    </button>
+   </div>}
   </div>
   {error&&<p role="alert" className="text-xs">{t('ui.bfa8430237')}</p>}
   {controls}

@@ -36,8 +36,8 @@ function InstallerLink({ file, suggested = false }: { file: Installer; suggested
   </a>
 }
 
-export default function InstallerDownloads() {
-  const { installer } = useAppUpdates()
+export default function InstallerDownloads({ showWeb }: { showWeb: boolean }) {
+  const { installer, installed } = useAppUpdates()
   const platform = devicePlatform(navigator)
   // Web readers see the matching file immediately. Store installs stay with
   // their distributor and only request GitHub on explicit catalogue access.
@@ -73,6 +73,7 @@ export default function InstallerDownloads() {
     <ExternalLink size={16}/>{t('install.'+name)}
   </a>
   return <>
+    {suggest && suggested && !installed && showWeb && <div className="install-or">{t('install.or')}</div>}
     {stores.filter(matchesDevice).map(storeLink)}
     {suggest && (recommendation || feedback)}
     <details className="installer-others" onToggle={event => { if (event.currentTarget.open) setRequested(true) }}>

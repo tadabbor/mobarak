@@ -20,6 +20,8 @@ function useUpdates() {
   const [failed, setFailed] = useState(false)
   const request = useRef<AbortController | null>(null)
 
+  const confirmInstall = useCallback(() => { setInstalled(true); setPrompt(undefined) }, [])
+
   // Capture the one-shot event before the drawer mounts. An installed app can
   // still be visited in a normal tab, so keep this separate from display-mode.
   useEffect(() => {
@@ -29,14 +31,13 @@ function useUpdates() {
       setInstalled(false)
       setPrompt(event as InstallPrompt)
     }
-    const finish = () => { setInstalled(true); setPrompt(undefined) }
     window.addEventListener('beforeinstallprompt', capture)
-    window.addEventListener('appinstalled', finish)
+    window.addEventListener('appinstalled', confirmInstall)
     return () => {
       window.removeEventListener('beforeinstallprompt', capture)
-      window.removeEventListener('appinstalled', finish)
+      window.removeEventListener('appinstalled', confirmInstall)
     }
-  }, [])
+  }, [confirmInstall])
 
   const check = useCallback(async (manual = false) => {
     if (request.current && !manual && navigator.onLine) return
@@ -100,7 +101,7 @@ function useUpdates() {
     catch { setFailed(true) }
     finally { setOpening(false) }
   }
-  return { ...result, check, prompt, installed, clearPrompt: () => setPrompt(undefined), opening, failed, openInstaller }
+  return { ...result, check, prompt, installed, confirmInstall, clearPrompt: () => setPrompt(undefined), opening, failed, openInstaller }
 }
 
 export function AppUpdates({ children }: { children: React.ReactNode }) {

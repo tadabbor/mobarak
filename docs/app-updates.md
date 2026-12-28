@@ -22,9 +22,9 @@ first, with Later and Update now actions. Same-release technical builds remain
 available through manual checks without repeating the automatic release banner.
 A known older server release is not offered as an upgrade.
 
-The menu footer has two separately outlined buttons. The version opens offline
-release history. The second button names installation and offline access in
-a browser tab and shows the runtime in an installed web app or native app.
+The menu footer pairs About with support via the Mobarak bot on Bale. The
+next row pairs offline release history with installation options. The latter
+shows the current runtime in an installed web app or native app.
 The public release identifies the web/PWA content. In a packaged build the
 menu shows the installer version injected by the packaging workflow, while
 the notes still describe the bundled reader release.
@@ -54,10 +54,10 @@ Release rows keep the backward-compatible `changes: string[]` payload and may
 supply parallel `changeKinds` values (feature, improvement, fix, security, removed).
 Unknown/legacy kinds default to improvement. The dialog shows a distinct icon and
 localized accessible label instead of a bullet. Public notes describe user
-behavior, not internal implementation. It renders five versions initially and
-loads five more when the list's end enters its scroll viewport, with a manual
-older-versions button as fallback. This paginates rendering; the small version API
-catalogue still arrives together for compatibility and offline history.
+behavior, not internal implementation. History opens with a short preview of the latest
+entry. More expands it and adds five older versions per click. Choosing any
+version in the picker shows its complete notes, even offline. Selecting All
+or reopening history resets the preview. The API still sends the full catalogue.
 
 ## Main menu and native downloads
 
@@ -75,9 +75,11 @@ the device to notifications or install code without user confirmation.
 
 ### Installation guide
 
-One dialog identifies the current runtime. A browser tab shows a single-use
-installation prompt if the browser supplies one, otherwise it shows instructions
-for that browser. Installing does not change the current tab into a standalone
+One dialog shows the current runtime and separates web installation from
+the device download. A user click invokes the captured beforeinstallprompt
+once, or navigator.install() when supported. Cancellation and unsupported
+browsers have browser-specific instructions. Only appinstalled or a successful
+Web Install API result confirms installation. Installing does not change the current tab into a standalone
 window. Standalone display mode or the iOS standalone flag suppresses the web
 installation offer. A short note describes the automatic [offline download](offline-data.md).
 The dialog never starts a second data transfer or claims that the download is

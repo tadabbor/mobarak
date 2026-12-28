@@ -8,13 +8,17 @@ function openMenu(page) {
   return page.getByRole('button', { name: 'منوی برنامه', exact: true }).click();
 }
 
-test('About is last in the menu, the version stays at its safe bottom, and About returns to the menu', async ({ page }) => {
+test('About and Bale support share a row, the version stays at its safe bottom, and About returns to the menu', async ({ page }) => {
   await page.goto('/s/1');
   await openMenu(page);
   const menu = page.locator('.drawer');
   const about = menu.locator('.drawer-footer-about');
   const footer = menu.locator('.drawer-version-footer');
-  await expect(footer.locator('.drawer-footer-row')).toHaveText(['تنظیمات', 'درباره قرآن مبارک']);
+  await expect(footer.locator('.drawer-footer-row')).toHaveText(['تنظیمات']);
+  await expect(about).toHaveText('درباره مبارک');
+  const help = footer.getByRole('link', {name:'پشتیبانی مبارک'});
+  await expect(help).toHaveAttribute('href','https://ble.ir/mobarak_bot');
+  expect(Math.abs((await help.boundingBox()).y - (await about.boundingBox()).y)).toBeLessThan(1);
   await expect(footer).toContainText(/نسخه [۰-۹.]+/);
   const row = footer.locator('.drawer-version-meta');
   await expect(row.getByRole('button', { name: 'تاریخچهٔ نسخه‌ها' })).toBeVisible();
@@ -25,7 +29,7 @@ test('About is last in the menu, the version stays at its safe bottom, and About
     const targets = Array.from(element.querySelectorAll('button'));
     const buttons = targets.map(button => button.getBoundingClientRect());
     const gap = Math.max(buttons[0].x, buttons[1].x) - Math.min(buttons[0].right, buttons[1].right);
-    const rows = element.parentElement.querySelectorAll('.drawer-footer-row, .drawer-history-button');
+    const rows = element.parentElement.querySelectorAll('.drawer-footer-row, .drawer-footer-about, .drawer-history-button');
     const edges = Array.from(rows, r => [...r.querySelectorAll('span')].find(el=>el.clientWidth).getBoundingClientRect().right);
     return Math.max(...edges) - Math.min(...edges) < 1 &&
       gap >= 6 && targets.every(el => parseFloat(getComputedStyle(el).borderWidth) >= 1) &&
@@ -40,7 +44,7 @@ test('About is last in the menu, the version stays at its safe bottom, and About
     return Math.round(panel.y + panel.height - bottom.y - bottom.height);
   }).toBe(24);
   await about.click();
-  const panel = page.getByRole('dialog', { name: 'درباره قرآن مبارک', exact: true });
+  const panel = page.getByRole('dialog', { name: 'درباره مبارک', exact: true });
   await expect(panel).toBeVisible();
   await expect(panel.locator('.about-mobarak img')).toHaveAttribute('src', '/icons/logo-5-192.png');
   await expect(panel.locator('.about-meaning strong')).toHaveCount(6);
@@ -170,7 +174,7 @@ test('installer downloads are separate from web updates, recover from errors and
   await footer.locator('.drawer-mode-button').click();
   const guide = page.locator('.installation-guide');
   await expect(guide).toContainText('افزودن به صفحهٔ اصلی');
-  const installers = guide.locator('summary');
+  const installers = guide.locator('.installer-others summary');
   await expect(installers).toBeVisible();
   expect(requests).toBe(0);
   await installers.click();
@@ -247,7 +251,7 @@ test('standalone mode remains explicit on a narrow device with a pending release
   await expect(guide).not.toContainText('ذخیرهٔ قرآن');
   await expect(guide.getByRole('link')).toHaveCount(1);
   await expect(guide.getByRole('link')).toHaveAttribute('href',/arm64-release.apk$/);
-  await expect(guide.locator('.web-install')).toHaveCount(0);
+  await expect(guide.locator('.web-install, .install-or')).toHaveCount(0);
 });
 
 test('a deferred browser install can be used once and never relabels a browser tab as standalone',async({page})=>{
@@ -260,7 +264,7 @@ test('a deferred browser install can be used once and never relabels a browser t
     window.dispatchEvent(event);
   });
   await openMenu(page);
-  await expect(page.locator('.drawer-mode-button')).toHaveText('نصب و آفلاین');
+  await expect(page.locator('.drawer-mode-button')).toHaveText('نصب مبارک');
   await page.locator('.drawer-mode-button').click();
   const guide=page.locator('.installation-guide');
   await expect(guide).toContainText('خودکار');
@@ -270,6 +274,33 @@ test('a deferred browser install can be used once and never relabels a browser t
   await expect(guide.getByRole('button',{name:'نصب وب‌اپ'})).toHaveCount(0);
   await expect(guide).toContainText('در مرورگر');
 });
+
+for (const granted of [true, false]) {
+  test('direct web install without a deferred event, confirmed=' + granted,async({page})=>{
+    test.skip(!(await page.request.get('/api/version')).ok(), 'Web only');
+    await page.addInitScript(granted=>{
+      window.addEventListener('beforeinstallprompt',event=>event.stopImmediatePropagation());
+      Object.defineProperty(navigator,'install',{value:async function(){
+        if (!navigator.userActivation.isActive || this !== navigator) throw new Error();
+        window.requestedInstall=true;
+        if (!granted) throw new DOMException('Dismissed','AbortError');
+        return {manifestId:location.origin+'/'};
+      }});
+    },granted);
+    await page.goto('/s/1');
+    await openMenu(page);
+    await page.locator('.drawer-mode-button').click();
+    const guide=page.locator('.installation-guide');
+    await expect(guide.locator('[data-slot=dialog-description]')).toContainText('در مرورگر');
+    await guide.getByRole('button',{name:'نصب وب‌اپ'}).click();
+    expect(await page.evaluate(()=>window.requestedInstall)).toBe(true);
+    if (granted) await expect(guide).toContainText('مبارک نصب شد');
+    else {
+      await expect(guide).not.toContainText('مبارک نصب شد');
+      await expect(guide.locator('.web-install p')).toBeVisible();
+    }
+  });
+}
 
 test('the device suggestion is the first download and every other asset stays available once', async ({page}) => {
   await page.addInitScript(() => {
@@ -294,9 +325,13 @@ test('the device suggestion is the first download and every other asset stays av
   await expect(links.first()).toHaveAttribute('href',/\/app-arm64-release\.apk$/);
   await expect(links.first()).toContainText('آرم ۶۴ بیتی');
   if (web) {
-    await expect(dialog).toContainText('افزودن به صفحهٔ اصلی');
+    await expect(dialog.locator('.install-or')).toHaveText('یا');
+    await expect(dialog.locator('.web-install p')).toBeHidden();
+    await dialog.locator('.web-install summary').click();
+    await expect(dialog.locator('.web-install p')).toContainText('افزودن به صفحهٔ اصلی');
+    await expect(dialog.locator('.web-install p')).toBeVisible();
     await expect(dialog.getByRole('link')).toHaveCount(1);
-    await dialog.locator('summary').click();
+    await dialog.locator('.installer-others summary').click();
     await expect(page.getByRole('dialog')).toHaveCount(1);
   }
   expect(await links.evaluateAll(items=>items.map(a=>a.href.split('/').pop()).sort())).toEqual([...files].sort());

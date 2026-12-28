@@ -248,6 +248,11 @@ export default function Home() {
 
   const curSurahN = mode === 'mushaf' ? (desktopSurah&&segs.some(segment=>segment.s===desktopSurah)?desktopSurah:segs[0]?.s??1) : surah
   const playOpening = (s: number) => {
+    // When two pages are visible, the scroll anchor can still belong to the
+    // preceding surah. Select the tapped page before the player picks a track.
+    if (mode === 'mushaf' && meta && !segs.some(segment => segment.s === s)) {
+      requestMushafPage(meta.surahs[s - 1].pg)
+    }
     setSel(null)
     setFlash(null)
     setPlaybackTarget(null)

@@ -979,6 +979,7 @@
   "install.done": "ติดตั้งแล้ว",
   "install.shareMenu": "แคสต์ บันทึก และแชร์",
   "install.external": "เปิดลิงก์ในแท็บปกติของ {browser}",
+  "install.webApp": "เปิดเป็นเว็บแอป",
   "install.add": "เพิ่ม",
   "install.apps": "แอป",
   "install.menu": "เมนู",

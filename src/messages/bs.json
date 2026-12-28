@@ -979,6 +979,7 @@
   "install.done": "Instalirano",
   "install.shareMenu": "Emituj, spremi i podijeli",
   "install.external": "Otvorite link u običnoj kartici preglednika {browser}.",
+  "install.webApp": "Otvori kao web aplikaciju",
   "install.add": "Dodaj",
   "install.apps": "Aplikacije",
   "install.menu": "Meni",

@@ -979,6 +979,7 @@
   "install.done": "Installata",
   "install.shareMenu": "Trasmetti, salva e condividi",
   "install.external": "Apri il link in una scheda normale di {browser}.",
+  "install.webApp": "Apri come app web",
   "install.add": "Aggiungi",
   "install.apps": "App",
   "install.menu": "Menu",

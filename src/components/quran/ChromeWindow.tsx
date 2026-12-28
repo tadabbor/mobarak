@@ -1,14 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, Cast, ChevronRight, CircleUserRound, Download, EllipsisVertical,
   Home, Languages, Link, Minus, MonitorDown, MousePointer2, Plus, Printer, Puzzle,
-  RotateCcw, RotateCw, Save, Search, Settings, Share2, SlidersHorizontal, Square,
+  RotateCw, Save, Search, Settings, Share2, SlidersHorizontal, Square,
   SquarePlus, SquareStack, Star, Wrench, X, type LucideIcon,
 } from 'lucide-react'
 import { currentLanguage, t, uiDirection } from '@/lib/i18n'
-import { toFa } from '@/lib/quran'
 import { WEB_APP_NAME } from '@/lib/web-branding'
 import './chrome-demo.css'
 
@@ -16,7 +14,7 @@ type Props = { mobile: boolean; language: string | null; names: Record<string,st
 
 // A cropped browser window. Its menus follow the browser locale, independently
 // of the reader language used in the captions. Only the controls are interactive.
-function ChromeWindow({mobile, language, names, step}: Props & {step:number}) {
+export default function ChromeWindow({mobile, language, names, step}: Props & {step:number}) {
   const locale = names && language ? language : currentLanguage()
   const label = (key:string) => names?.[key] ?? t(key)
   const pointer = <span className="chrome-pointer">{!mobile && <MousePointer2/>}</span>
@@ -73,47 +71,4 @@ function ChromeWindow({mobile, language, names, step}: Props & {step:number}) {
         {row(Link,'ui.3b907474a3')}
       </div>)}
   </div>
-}
-
-export default function ChromeDemo(props:Props) {
-  const [step, setStep] = useState(0)
-  const [playing, setPlaying] = useState(true)
-  const [replay, setReplay] = useState(0)
-  const labels = props.mobile ? ['install.menu','install.home','install.app'] : ['install.menu','install.shareMenu','install.page']
-  const caption = (index:number) => index===0
-    ? t('install.first',{browser:t('install.chrome'),action:t('install.menu')})
-    : t(labels[index])
-  useEffect(() => {
-    if (!playing || step===2) return
-    const media = matchMedia('(prefers-reduced-motion: reduce)')
-    if (media.matches) return
-    const timer = setTimeout(() => setStep(step+1), step===0 ? 2100 : 2600)
-    const stop = () => clearTimeout(timer)
-    media.addEventListener('change', stop)
-    return () => { stop(); media.removeEventListener('change', stop) }
-  }, [step, playing, replay])
-
-  return <>
-    <ChromeWindow key={replay} {...props} step={step}/>
-    <div className="chrome-caption">{caption(step)}</div>
-    <ol aria-label={t('install.guide')}>
-      {labels.map((key,index) => {
-        const name = props.names?.[key]
-        return <li key={key}>
-          <button type="button" aria-current={index===step ? 'step' : undefined}
-              onClick={() => { setPlaying(false); setStep(index) }}>
-            <span>{toFa(index+1)}</span>
-            <span className="sr-only">
-              {caption(index)}
-              {index>0 && name && name!==t(key) && <small lang={props.language ?? undefined}><bdi>{name}</bdi></small>}
-            </span>
-          </button>
-        </li>
-      })}
-    </ol>
-    <button className="install-replay" type="button"
-        onClick={() => { setStep(0); setPlaying(true); setReplay(n=>n+1) }}>
-      <RotateCcw size={15}/>{t('install.replay')}
-    </button>
-  </>
 }

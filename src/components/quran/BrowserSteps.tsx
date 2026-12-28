@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react'
 import {
   AppWindow, Check, Copy, Ellipsis,
-  File, Grid2X2, MonitorDown, MousePointer2, RotateCcw, Share, SlidersHorizontal, SquarePlus,
+  File, Grid2X2, MonitorDown, MousePointer2, RotateCcw, SlidersHorizontal, type LucideIcon,
 } from 'lucide-react'
 import { currentLanguage, readUiCatalogue, resolveLanguage, t, uiDirection } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import { embeddedBrowser, type browserGuide } from '@/lib/native-updates'
-import ChromeDemo from './ChromeDemo'
+import InstallationDemo from './InstallationDemo'
 import { copyText } from './VerseActions'
 
 function BrowserLink({browser}: {browser: string}) {
@@ -32,7 +32,6 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
   const external = embeddedBrowser(navigator.userAgent) || guide === 'firefox'
   const browser = t(ios || mac ? 'install.safari' : edge ? 'install.edge' : 'install.chrome')
   const [replay, setReplay] = useState(0)
-  const touch = ios || guide === 'android'
   const language = resolveLanguage([navigator.language])
   const [names, setNames] = useState<Record<string,string> | null>(null)
   useEffect(() => {
@@ -42,14 +41,12 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
     return () => { cancelled = true }
   }, [language])
 
-  if (!ios && !mac && !edge) return <div className="chrome-guide">
+  if (!mac && !edge) return <div className="installation-demo">
     {external && <BrowserLink browser={browser}/>}
-    <ChromeDemo mobile={touch} language={language} names={names}/>
+    <InstallationDemo guide={guide} language={language} names={names}/>
   </div>
 
-  const steps: [typeof Share, string][] = ios ? [
-    [Share, 'install.share'], [SquarePlus, 'install.home'], [Check, 'install.add'],
-  ] : mac ? [
+  const steps: [LucideIcon, string][] = mac ? [
     [File, 'install.file'], [AppWindow, 'install.dock'], [Check, 'install.add'],
   ] : [
     [Ellipsis, 'install.menu'], [Grid2X2, 'install.apps'], [MonitorDown, 'install.site'],
@@ -67,11 +64,11 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
               <small lang={language}><bdi>{names[key]}</bdi></small>}
           </span>
           <span className="step-picture" aria-hidden="true">
-            {index===0 && !mac && !ios && <span className="browser-address" dir={uiDirection(language ?? 'en')}>
+            {index===0 && !mac && <span className="browser-address" dir={uiDirection(language ?? 'en')}>
               <SlidersHorizontal size={12}/><bdi>{location.hostname}</bdi>
             </span>}
             <span className="step-symbol"><Icon size={17}/></span>
-            <span className="step-pointer">{!touch && <MousePointer2 size={21}/>}</span>
+            <span className="step-pointer"><MousePointer2 size={21}/></span>
           </span>
         </li>)}
     </ol>

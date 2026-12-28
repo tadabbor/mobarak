@@ -431,7 +431,7 @@ test('web guide shows the Chrome menu path and a fallback for embedded browsers'
   await expect(scene.locator('.chrome-menu')).toHaveCount(0);
   await dialog.locator('ol button').last().click();
   await expect(scene.locator('.chrome-submenu [data-target]')).toContainText('Install page as app');
-  await expect(dialog.locator('.chrome-caption')).toHaveText('نصب صفحه به‌عنوان برنامه');
+  await expect(dialog.locator('.demo-caption')).toHaveText('نصب صفحه به‌عنوان برنامه');
   await expect(dialog.locator('.install-missing, .install-browser-link')).toHaveCount(0);
   const replay=dialog.getByRole('button',{name:'پخش دوبارهٔ راهنما'});
   await expect(replay).toBeHidden();
@@ -452,4 +452,39 @@ test('web guide shows the Chrome menu path and a fallback for embedded browsers'
   await expect(dialog.getByText('لینک کپی شد')).toBeVisible();
   expect(await page.evaluate(()=>window.copiedURL)).toBe(new URL(page.url()).origin+new URL(page.url()).pathname);
   await expect(dialog.locator('.install-missing')).toHaveCount(0);
+});
+
+test('iPhone Safari shows Share, Add to Home Screen and confirmation without starting an install',async({page})=>{
+  test.skip(!(await page.request.get('/api/version')).ok(), 'Web only');
+  await page.addInitScript(()=>{
+    window.addEventListener('beforeinstallprompt',event=>event.stopImmediatePropagation());
+    Object.defineProperty(navigator,'install',{value:undefined});
+    Object.defineProperty(navigator,'language',{value:'en-US'});
+    Object.defineProperty(navigator,'userAgent',{value:'iPhone OS 18_6 AppleWebKit Version/26.0 Mobile Safari'});
+    Object.defineProperty(navigator,'userAgentData',{value:undefined});
+  });
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/s/20/a/1');
+  await openMenu(page);
+  await page.locator('.drawer-mode-button').click();
+  const dialog=page.locator('.installation-guide');
+  const scene=dialog.locator('.safari-window');
+  const steps=dialog.locator('ol button');
+  await expect(steps).toHaveCount(4);
+  await expect(scene.locator('.safari-compact [data-tap]')).toBeVisible();
+  await expect(dialog.locator('.install-replay')).toBeHidden();
+  await steps.nth(1).click();
+  await expect(scene.locator('[data-tap]')).toHaveText('Share');
+  await steps.nth(2).click();
+  await expect(scene.locator('[data-tap]')).toHaveText('Add to Home Screen');
+  await steps.last().click();
+  await expect(scene.locator('.safari-toggle')).toHaveText('Open as Web App');
+  await expect(scene.locator('[data-tap]')).toHaveText('Add');
+  await expect(dialog.locator('.demo-caption')).toContainText('افزودن');
+  await expect(dialog).not.toContainText('مبارک نصب شد');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await dialog.locator('.install-replay').click();
+  await expect(scene.locator('.safari-compact [data-tap]')).toBeVisible();
+  await expect(scene.locator('.safari-share')).toBeVisible();
+  await expect(scene.locator('.safari-confirm')).toBeVisible();
 });

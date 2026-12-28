@@ -978,6 +978,7 @@
   "install.done": "Installed. Open the app icon to launch it separately.",
   "install.shareMenu": "Cast, save, and share",
   "install.external": "Copy the link, open {browser} and paste the link in the address bar.",
+  "install.webApp": "Open as Web App",
   "install.add": "Add",
   "install.apps": "Apps",
   "install.menu": "Menu",

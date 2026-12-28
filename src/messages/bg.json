@@ -979,6 +979,7 @@
   "install.done": "Инсталирано",
   "install.shareMenu": "Предаване, запазване и споделяне",
   "install.external": "Отворете връзката в обикновен раздел на {browser}.",
+  "install.webApp": "Отвори като уеб приложение",
   "install.add": "Добавяне",
   "install.apps": "Приложения",
   "install.menu": "Меню",

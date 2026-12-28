@@ -979,6 +979,7 @@
   "install.done": "Yüklendi",
   "install.shareMenu": "Yayınla, kaydet ve paylaş",
   "install.external": "Bağlantıyı normal bir {browser} sekmesinde açın.",
+  "install.webApp": "Web Uygulaması Olarak Aç",
   "install.add": "Ekle",
   "install.apps": "Uygulamalar",
   "install.menu": "Menü",

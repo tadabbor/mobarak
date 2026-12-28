@@ -979,6 +979,7 @@
   "install.done": "已安装",
   "install.shareMenu": "投放、保存和分享",
   "install.external": "在 {browser} 的普通标签页中打开链接。",
+  "install.webApp": "作为网页 App 打开",
   "install.add": "添加",
   "install.apps": "应用",
   "install.menu": "菜单",

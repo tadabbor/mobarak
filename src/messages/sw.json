@@ -979,6 +979,7 @@
   "install.done": "Imesakinishwa",
   "install.shareMenu": "Tuma, hifadhi na uruhusu kifikiwe",
   "install.external": "Fungua kiungo kwenye kichupo cha kawaida cha {browser}.",
+  "install.webApp": "Fungua kama programu ya wavuti",
   "install.add": "Ongeza",
   "install.apps": "Programu",
   "install.menu": "Menyu",

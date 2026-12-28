@@ -84,12 +84,16 @@ Web Install API result confirms installation. Installing does not change the cur
 window. Standalone display mode or the iOS standalone flag suppresses the web
 installation offer.
 
-When a browser prompt is unavailable, the illustrated three-step guide opens
+When a browser prompt is unavailable, the illustrated guide opens
 inline. When the browser and app languages differ, it also shows the menu
 names in the supported browser language. It follows Chrome, Edge, Android, iOS
 or Safari menus. The Chrome guide simulates the toolbar, menus and pointer
 on desktop and the home-screen flow on Android over a screenshot of the
-reader. Numbered controls select a step and stop playback. With reduced
+reader. The iPhone Safari guide shows Share, the scrolling share sheet,
+Add to Home Screen and the final Add action. On iPhone Safari 26 and later
+it starts with the compact toolbar’s More menu and shows Open as Web App
+enabled in the confirmation sheet. Users with a visible Share button can
+skip the first step. Numbered controls select a step and stop playback. With reduced
 motion, the steps advance manually. Other browsers show an illustrated list.
 The guide follows the device-specific pattern used
 by [PWA Install](https://github.com/khmyznikov/pwa-install).

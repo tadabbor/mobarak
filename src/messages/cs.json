@@ -979,6 +979,7 @@
   "install.done": "Nainstalováno",
   "install.shareMenu": "Odeslat, uložit a sdílet",
   "install.external": "Otevřete odkaz na běžné kartě v prohlížeči {browser}.",
+  "install.webApp": "Otevřít jako webovou aplikaci",
   "install.add": "Přidat",
   "install.apps": "Aplikace",
   "install.menu": "Nabídka",

@@ -5,6 +5,16 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.9.2',date:'2026-12-28',title:'راهنمای نصب مبارک و نشانه‌های تازهٔ مصحف',
+  changeKinds:['feature','improvement','feature','improvement','improvement','fix'],changes:[
+    'از منوی «نصب مبارک» مسیر افزودن برنامه به صفحهٔ اصلی آیفون را در سافاری ببینید. برای کروم هم راهنمای تصویری و برای دستگاه‌های سازگار، فایل نصب مناسب در دسترس است.',
+    'از منوی برنامه به پشتیبانی مبارک و تاریخچهٔ نسخه‌ها دسترسی دارید. برای بررسی به‌روزرسانی، روی شمارهٔ نسخه بزنید.',
+    'در مصحف، شمارهٔ جزء و حزب کنار شمارهٔ صفحه آمده و شروع حزب و ربع‌های آن مشخص شده است.',
+    'سوره‌های مکی و مدنی را در فهرست با نماد و رنگشان تشخیص دهید. تراز سطرهای مصحف و رنگ شمارهٔ آیه‌ها هم بهبود یافته است.',
+    'می‌توانید «بسم الله» آغاز سوره را برای پخش و تکرار جداگانه انتخاب کنید.',
+    'هنگام کپی آیه‌ها، فاصلهٔ واژه‌ها حفظ می‌شود و پیوندهای پیش‌نمایش وارد متن ورد نمی‌شوند.',
+  ],
+},{
   version:'0.9.1.3',date:'2026-12-27',title:'دقت و سرعت جست‌وجو و بهبود پوستهٔ کاغذی',
   changeKinds:['fix','improvement','improvement','improvement'],changes:[
     'با پذیرش هم‌ریشه‌ها، جست‌وجوی «ایمان» واژه‌های ریشهٔ «امن» را پیدا می‌کند. در جست‌وجوی بُن‌واژه هم املای «ایمان» با الف خنجری پیدا می‌شود.',

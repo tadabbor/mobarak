@@ -979,6 +979,7 @@
   "install.done": "Geïnstalleerd",
   "install.shareMenu": "Casten, opslaan en delen",
   "install.external": "Open de link op een normaal tabblad in {browser}.",
+  "install.webApp": "Open als webapp",
   "install.add": "Toevoegen",
   "install.apps": "Apps",
   "install.menu": "Menu",

@@ -979,6 +979,7 @@
   "install.done": "ഇൻസ്റ്റാൾ ചെയ്തു",
   "install.shareMenu": "കാസ്റ്റ് ചെയ്യുക, സംരക്ഷിക്കുക, പങ്കിടുക",
   "install.external": "ലിങ്ക് {browser} സാധാരണ ടാബിൽ തുറക്കുക.",
+  "install.webApp": "വെബ് ആപ്പായി തുറക്കുക",
   "install.add": "ചേർക്കുക",
   "install.apps": "ആപ്പുകൾ",
   "install.menu": "മെനു",

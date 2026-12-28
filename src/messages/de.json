@@ -979,6 +979,7 @@
   "install.done": "Installiert",
   "install.shareMenu": "Streamen, speichern und teilen",
   "install.external": "Link in einem normalen Tab in {browser} öffnen.",
+  "install.webApp": "Als Web-App öffnen",
   "install.add": "Hinzufügen",
   "install.apps": "Apps",
   "install.menu": "Menü",

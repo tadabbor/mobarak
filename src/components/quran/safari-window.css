@@ -1,0 +1,88 @@
+.safari-window {
+  --blue:#06c;
+  position:relative; isolation:isolate; overflow:hidden; pointer-events:none; user-select:none;
+  background:#f3eedc; color:#151518; border:1px solid #0002; border-radius:17px;
+  height:280px; width:min(100%,360px); justify-self:center;
+  font:13px/1.35 -apple-system,BlinkMacSystemFont,Arial,sans-serif; text-align:start;
+}
+.safari-window:dir(rtl) { font-family:inherit; }
+.safari-window svg { flex:none; width:19px; height:19px; stroke-width:1.75; }
+.safari-reader { position:absolute; inset:0; background:center top/100% auto no-repeat url(/images/guide-phone.webp); }
+.safari-window::after {
+  content:""; position:absolute; bottom:5px; left:32%; width:36%; height:4px;
+  background:#121214; border-radius:10px;
+}
+.safari-classic,.safari-compact { position:absolute; inset:auto 0 0; padding:7px 10px 15px; }
+.safari-classic { background:#f5f5f7f5; border-top:1px solid #0001; }
+.safari-address,.safari-classic div,.safari-compact,.safari-compact > :not(.safari-address),
+.safari-classic div span,.safari-actions,.safari-window header,.safari-options span,
+.safari-apps,.safari-name,.safari-toggle {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+}
+.safari-address,.safari-compact > :not(.safari-address) {
+  background:#fffe; border-radius:11px; box-shadow:0 2px 9px #0002;
+  min-width:0; padding:8px 10px;
+}
+.safari-address svg { width:15px; height:15px; }
+.safari-classic div { margin-top:4px; padding-inline:5px; color:var(--blue); }
+.safari-classic div > svg:nth-child(2) { opacity:.35; }
+.safari-classic div span { padding:5px; }
+.safari-compact > * { border-radius:24px; height:38px; }
+.safari-compact .safari-address { flex:1; border-radius:22px; }
+.safari-window:dir(rtl) .lucide-chevron-left,.safari-window:dir(rtl) .lucide-chevron-right { transform:scaleX(-1); }
+.safari-window bdi,.safari-window small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.safari-window small { display:block; font-size:11px; color:#63636a; text-align:match-parent; }
+.safari-actions,.safari-share,.safari-confirm {
+  position:absolute; background:#f2f2f7fa; box-shadow:0 2px 18px #0002; border-radius:18px;
+}
+.safari-actions { inset:auto 8px 60px; padding:10px; backdrop-filter:blur(16px); }
+.safari-actions span { display:grid; justify-items:center; align-self:stretch; padding:6px; flex:1; gap:6px; font-size:11px; text-align:center; }
+.safari-shade { position:absolute; inset:0; background:#0005; }
+.safari-share,.safari-confirm { inset:auto 0 0; border-radius:18px 18px 0 0; padding:13px 10px 24px; }
+.safari-window header { padding-inline:3px; margin-block-end:10px; }
+.safari-window i { flex:none; background:white center/contain no-repeat url(/icons/apple-touch-icon.png); width:35px; height:35px; border-radius:9px; }
+.safari-share header > span,.safari-name > span { flex:1; min-width:0; display:grid; }
+.safari-share header svg { background:#e2e2e7; color:#68686a; border-radius:50%; padding:4px; width:24px; height:24px; }
+.safari-apps { justify-content:space-evenly; padding-block:8px; border-block-start:1px solid #0001; margin-bottom:4px; }
+.safari-apps svg { width:38px; height:38px; padding:7px; color:#fff; border-radius:10px; background:linear-gradient(#64e97e,#25c342); }
+.safari-apps svg:nth-child(2) { background:linear-gradient(#147df9,#49baf7); }
+.safari-apps svg:last-child { background:#dddde2; color:#535355; }
+.safari-options,.safari-name,.safari-toggle { border-radius:11px; background:white; }
+.safari-options span { min-height:34px; padding:6px 11px; }
+.safari-options span + span { border-block-start:1px solid #0001; }
+.safari-options span:last-child { border-radius:0 0 11px 11px; }
+.safari-confirm { min-height:85%; }
+.safari-confirm header { color:var(--blue); font-size:12px; }
+.safari-confirm header strong { color:#141417; font-size:13px; text-align:center; }
+.safari-confirm header span:last-child { font-weight:600; padding:5px 7px; }
+.safari-name,.safari-toggle { padding:11px; margin-top:15px; gap:11px; }
+.safari-name i { width:46px; height:46px; }
+.safari-name small { border-top:1px solid #0001; margin-top:4px; padding-top:5px; }
+.safari-toggle span { display:flex; flex:none; justify-content:flex-end; background:#34c759; border-radius:15px; width:37px; padding:2px; }
+.safari-toggle span::before { content:""; border-radius:50%; width:19px; height:19px; background:white; box-shadow:0 1px 3px #0002; }
+.safari-window [data-tap] {
+  position:relative; background:#e3efff; border-radius:10px;
+  box-shadow:0 0 0 2px #007aff; color:#004ca7;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .safari-actions,.safari-confirm { animation:safari-show .32s ease-out both; }
+  .safari-share { animation:safari-scroll 1.15s ease-out both; }
+  .safari-window [data-tap]::after {
+    content:""; position:absolute; inset-inline-end:0; top:55%; width:16px; height:16px;
+    background:#007affaa; border:2px solid white; border-radius:50%;
+    animation:safari-tap 1.5s ease-in-out both;
+  }
+  .safari-share [data-tap]::after { animation-delay:.8s; }
+}
+@keyframes safari-show { from { opacity:0; transform:translateY(30px); } }
+@keyframes safari-scroll {
+  0% { transform:translateY(100%); }
+  35%,60% { transform:translateY(31%); }
+  100% { transform:translateY(0); }
+}
+@keyframes safari-tap {
+  0% { opacity:0; transform:translate(-12px,-34px); }
+  40%,80% { opacity:1; transform:none; }
+  60% { transform:scale(.8); box-shadow:0 0 0 8px #007aff38; }
+  100% { opacity:0; }
+}

@@ -979,6 +979,7 @@
   "install.done": "설치됨",
   "install.shareMenu": "캐스팅, 저장, 공유",
   "install.external": "{browser} 일반 탭에서 링크를 여세요.",
+  "install.webApp": "웹 앱으로 열기",
   "install.add": "추가",
   "install.apps": "앱",
   "install.menu": "메뉴",

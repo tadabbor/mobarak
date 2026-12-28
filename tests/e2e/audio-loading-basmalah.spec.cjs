@@ -135,3 +135,23 @@ for(const path of ['/s/2','/p/2'])test('tap the basmalah, repeat and advance to 
  await expect(opening).not.toHaveAttribute('aria-current','true')
  await expect(page.locator('.recitation-location')).toContainText('بقره ۱')
 })
+
+test('tapping an opening on the next visible page plays that surah even when page one is current',async({page})=>{
+  await setup(page)
+  const files=[]
+  await page.route('https://verses.quran.com/**',r=>{
+    files.push(new URL(r.request().url()).pathname.split('/').pop())
+    return r.fulfill({contentType:'audio/wav',body:audio})
+  })
+  await page.goto('/p/1')
+  const opening=page.locator('[data-opening-surah="2"] button').first()
+  await expect(opening).toBeAttached()
+  await page.locator('[data-continuous-mushaf]').evaluate(el=>{
+    el.scrollTop=el.querySelector('[data-mushaf-page="2"]').offsetTop-el.clientHeight*.45
+  })
+  await expect(opening).toBeInViewport()
+  await expect(page).toHaveURL(/\/p\/1(?:[?#]|$)/)
+  await opening.click()
+  await expect(opening).toHaveAttribute('aria-current','true')
+  await expect.poll(()=>files).toEqual(['002000.mp3'])
+})

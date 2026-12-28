@@ -979,6 +979,7 @@
   "install.done": "Installert",
   "install.shareMenu": "Cast, lagre og del",
   "install.external": "Åpne lenken i en vanlig fane i {browser}.",
+  "install.webApp": "Åpne som nettapp",
   "install.add": "Legg til",
   "install.apps": "Apper",
   "install.menu": "Meny",

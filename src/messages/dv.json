@@ -979,6 +979,7 @@
   "install.done": "އިންސްޓޯލް ވެއްޖެ",
   "install.shareMenu": "ފޮނުވާ، ސޭވް، ޝެއަރ",
   "install.external": "ލިންކު {browser} އާދައިގެ ޓެބެއްގައި ހުޅުވާ.",
+  "install.webApp": "ވެބް އެޕެއްގެ ގޮތުގައި ހުޅުވާ",
   "install.add": "އިތުރު",
   "install.apps": "އެޕްތައް",
   "install.menu": "މެނޫ",

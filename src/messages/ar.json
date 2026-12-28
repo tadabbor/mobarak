@@ -979,6 +979,7 @@
   "install.done": "تم التثبيت. افتح التطبيق من أيقونته.",
   "install.shareMenu": "البثّ والحفظ والمشاركة",
   "install.external": "انسخ الرابط وافتح {browser} ثم الصقه في شريط العنوان.",
+  "install.webApp": "فتح كتطبيق ويب",
   "install.add": "إضافة",
   "install.apps": "التطبيقات",
   "install.menu": "القائمة",

@@ -979,6 +979,7 @@
   "install.done": "इंस्टॉल हुआ",
   "install.shareMenu": "कास्ट, सेव, और शेयर करें",
   "install.external": "लिंक को {browser} के सामान्य टैब में खोलें।",
+  "install.webApp": "वेब ऐप के रूप में खोलें",
   "install.add": "जोड़ें",
   "install.apps": "ऐप",
   "install.menu": "मेन्यू",

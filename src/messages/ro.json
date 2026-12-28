@@ -979,6 +979,7 @@
   "install.done": "Instalată",
   "install.shareMenu": "Proiectează, salvează și trimite",
   "install.external": "Deschide linkul într-o filă normală în {browser}.",
+  "install.webApp": "Deschide ca aplicație web",
   "install.add": "Adaugă",
   "install.apps": "Aplicații",
   "install.menu": "Meniu",

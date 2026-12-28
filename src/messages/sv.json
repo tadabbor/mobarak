@@ -979,6 +979,7 @@
   "install.done": "Installerad",
   "install.shareMenu": "Casta, spara och dela",
   "install.external": "Öppna länken på en vanlig flik i {browser}.",
+  "install.webApp": "Öppna som webbapp",
   "install.add": "Lägg till",
   "install.apps": "Appar",
   "install.menu": "Meny",

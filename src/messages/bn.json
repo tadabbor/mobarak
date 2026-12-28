@@ -979,6 +979,7 @@
   "install.done": "ইনস্টল হয়েছে",
   "install.shareMenu": "কাস্ট, সেভ ও শেয়ার করুন",
   "install.external": "লিঙ্কটি {browser} এর সাধারণ ট্যাবে খুলুন।",
+  "install.webApp": "ওয়েব অ্যাপ হিসেবে খুলুন",
   "install.add": "যোগ করুন",
   "install.apps": "অ্যাপ",
   "install.menu": "মেনু",

@@ -979,6 +979,7 @@
   "install.done": "نصب شو",
   "install.shareMenu": "لېږل، ساتل او شریکول",
   "install.external": "لینک د {browser} په عادي ټب کې پرانیزئ.",
+  "install.webApp": "د وېب اپ په توګه پرانیستل",
   "install.add": "زیاتول",
   "install.apps": "اپونه",
   "install.menu": "مېنو",

@@ -1,0 +1,29 @@
+.installation-demo {
+  display:grid; grid-template-columns:1fr auto; align-items:center;
+  padding:0 .7rem .2rem; container-type:inline-size;
+}
+.installation-demo > :is(.install-browser-link,.chrome-window,.safari-window,.demo-caption) { grid-column:1/-1; }
+.demo-caption { padding-top:.45rem; line-height:1.55; font-size:.82rem; text-align:center; }
+.installation-demo ol { display:flex; list-style:none; margin:0; padding:0; }
+.installation-demo button { cursor:pointer; }
+.installation-demo ol button { display:grid; place-items:center; width:2.35rem; height:2.65rem; }
+.installation-demo ol button > span:first-child {
+  display:grid; place-items:center; width:1.52rem; height:1.52rem; font-size:.78rem;
+  color:var(--ink); background:var(--sheet); border:1px solid var(--line-strong); border-radius:50%;
+}
+.installation-demo ol button:hover > span:first-child { border-color:var(--sage); }
+.installation-demo ol button[aria-current] > span:first-child {
+  border-color:var(--sage); background:color-mix(in srgb,var(--sage) 23%,var(--sheet)); font-weight:bold;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .installation-demo .install-replay { display:flex; padding-inline:.25rem; }
+}
+
+@container (max-width:400px) {
+  .installation-demo ol button { width:2.1rem; }
+  .installation-demo .install-replay { padding-inline:0; gap:.2rem; font-size:.72rem; }
+}
+@container (max-width:275px) {
+  .installation-demo:has(li:nth-child(4)) .install-replay span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .installation-demo:has(li:nth-child(4)) .install-replay { width:2.5rem; justify-content:center; }
+}

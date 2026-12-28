@@ -979,6 +979,7 @@
   "install.done": "インストール済み",
   "install.shareMenu": "キャスト、保存、共有",
   "install.external": "{browser} の通常タブでリンクを開いてください。",
+  "install.webApp": "Webアプリとして開く",
   "install.add": "追加",
   "install.apps": "アプリ",
   "install.menu": "メニュー",

@@ -28,12 +28,7 @@ for(const mode of ['flow','mushaf'])test(`native copy: ${mode} keeps partial wor
  await page.keyboard.press('Control+C');
  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toMatch(/^بقره ۲-۴\n.+\(۲\) — .+\(۴\) — .+$/);
  expect(await page.evaluate(()=>navigator.clipboard.readText())).not.toContain('https:');
- const anchors=await page.evaluate(async()=>{
-  const [item]=await navigator.clipboard.read();
-  const doc=new DOMParser().parseFromString(await (await item.getType('text/html')).text(),'text/html');
-  return Array.from(doc.links,a=>[a.textContent,a.href]);
- });
- expect(anchors).toContainEqual(['۲-۴','https://mobarak.app/s/2/a/2']);
+ expect(await page.evaluate(async()=>(await navigator.clipboard.read())[0].types)).toEqual(['text/plain']);
  if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
   await expect(surface.locator('.quran-native-selection > span').first()).toBeAttached();
   const bands=await surface.locator('.quran-native-selection > span').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().toJSON()));
@@ -362,4 +357,52 @@ test('blocked image clipboard offers the original PNG and keeps the selected ver
  expect(require('node:fs').readFileSync(await file.path()).subarray(1,4).toString()).toBe('PNG');
  await preview.getByRole('button',{name:'بستن'}).click();
  await expect(page.locator('.verse-share-dialog [data-verse-number="63"]')).toHaveAttribute('aria-pressed','true');
+});
+
+test('Al-Ankabut selection, preview and text button agree and paste without links',async({page,context})=>{
+ await setup(page,context);
+ await page.goto('/s/29/a/23');
+ const words=page.locator('[data-reading-scroll] [data-surah="29"][data-ayah="23"] .quran-word');
+ await expect(words.first()).toBeVisible();
+ await words.evaluateAll(nodes=>{
+  const range=document.createRange();
+  range.setStartBefore(nodes[0]);
+  range.setEndAfter(nodes.at(-1));
+  const selection=getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+ });
+ await page.keyboard.press('Control+C');
+ const selected=await page.evaluate(()=>navigator.clipboard.readText());
+ expect(selected).toContain('وَ الَّذِينَ كَفَرُوا بِآيَاتِ اللَّهِ وَ لِقَائِهِ');
+ await page.evaluate(()=>getSelection().removeAllRanges());
+ await words.first().click();
+ await page.getByRole('button',{name:'کپی',exact:true}).click();
+ const dialog=page.locator('.verse-share-dialog');
+ const preview=dialog.locator('.verse-share-preview p');
+ await expect(preview).toHaveText(selected);
+ await expect(preview.locator('a').first()).toHaveAttribute('href','https://mobarak.app/s/29/a/23');
+ await preview.evaluate(el=>{
+  const selection=getSelection();
+  selection.selectAllChildren(el);
+ });
+ await page.keyboard.press('Control+C');
+ expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(selected);
+ expect(await page.evaluate(async()=>(await navigator.clipboard.read())[0].types)).toEqual(['text/plain']);
+ await page.evaluate(()=>getSelection().removeAllRanges());
+ await page.evaluate(()=>navigator.clipboard.writeText(''));
+ await dialog.getByRole('button',{name:'متن',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(selected);
+ expect(await page.evaluate(async()=>(await navigator.clipboard.read())[0].types)).toEqual(['text/plain']);
+ await page.keyboard.press('Escape');
+ await expect(dialog).toBeHidden();
+ await page.evaluate(()=>{
+  const el=document.body.appendChild(document.createElement('div'));
+  el.contentEditable='true';
+  el.focus();
+ });
+ const target=page.locator('body > [contenteditable=true]');
+ await page.keyboard.press('Control+V');
+ expect(await target.evaluate(el=>el.textContent)).toBe(selected);
+ expect(await target.evaluate(el=>el.childElementCount)).toBe(0);
 });

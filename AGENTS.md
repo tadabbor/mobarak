@@ -172,6 +172,11 @@ add a second instance without discussing it first.
   owns folio ranges and quarter marks, sharing hizb boundaries with practice.
   Use `revelation.ts` for the reader's seven Madinan groups, including search
   filters. Keep verse ornament colors on the shared `.ayah-marker` rule.
+- `quranDisplayVerse` in `src/lib/quran-display.ts` supplies whole verses to
+  the reader, share dialog and image export. Keep the same word boundaries
+  as `SelectableWord`. Apply plain-text conversions in `verse-copy.ts` only.
+  Verse text copy writes only `text/plain`. Links belong in the preview and
+  the separate link action. See `docs/reader-rendering.md`.
 - Download inventory and search belong to `src/lib/download-library.ts`.
   `DownloadsManager` uses `useDownloadQueue` for serialized jobs and
   `OfflineSettings.downloadOffline` for worker/native pack transfers.

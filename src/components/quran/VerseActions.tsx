@@ -9,6 +9,7 @@ import { Content as DialogContentPrimitive } from '@radix-ui/react-dialog'
 import SharePicker from './SharePicker'
 import { PanelTop, PanelBottom, SquarePen, CaseSensitive, CheckCheck, BookOpenCheck, ChevronDown, ChevronUp, Check, Download, ImageIcon, Link2, TextQuote, Eye, Minus, PanelsTopLeft, Plus, Share2, Copy, X } from 'lucide-react'
 import type { SurahMeta, SurahData, Verse, Translator, Translations } from '@/lib/quran'
+import { quranDisplayVerse } from '@/lib/quran-display'
 import { verseClipboard, quranCopyText, verseLinks, verseRanges } from '@/lib/verse-copy'
 import { deliverVerseImage, verseImage } from '@/lib/verse-image'
 import QuranText, { QuranVerse } from './QuranText'
@@ -17,16 +18,7 @@ import { needsTranslation, DEFAULT_SHARE_TEMPLATE, saveCopySettings, useCopySett
 import ComparisonGestureHint from './ComparisonGestureHint'
 import { toFa, loadTrans, loadMeta, loadSurah } from '@/lib/quran'
 
-export async function copyText(text: string, html?: string) {
-  if (html && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-    try {
-      await navigator.clipboard.write([new ClipboardItem({
-        'text/plain': new Blob([text], {type:'text/plain'}),
-        'text/html': new Blob([html], {type:'text/html'}),
-      })])
-      return
-    } catch { /* Fall back to plain text. */ }
-  }
+export async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
     try { await navigator.clipboard.writeText(text); return } catch { /* Older browsers may require the selection fallback. */ }
   }
@@ -195,10 +187,10 @@ export default function VerseActions({ surah: original, verse, translator, whole
     }
   })
   const format = (verses: Verse[]) => verseClipboard(verses.map(v => ({
-    surah: surah.n, name: surah.fa, ayah: v.n, text: v.w.map(w => w.t).join(' '),
+    surah: surah.n, name: surah.fa, ayah: v.n, text: quranDisplayVerse(v),
     translation: includeTranslation ? translations?.[String(v.n)]?.[translator] : undefined,
   })), bismillah ? BISMILLAH : undefined, copySettings)
-  const {text, html, parts} = !chosen.length && bismillah ? {text:quranCopyText(BISMILLAH), html:undefined, parts:undefined} : format(chosen)
+  const {text, parts} = !chosen.length && bismillah ? {text:quranCopyText(BISMILLAH), parts:undefined} : format(chosen)
   const canShare = typeof navigator !== 'undefined' && canShareOnMobile()
   const ActionIcon = canShare ? Share2 : Copy
   const actionLabel = canShare ? t(wholeSurah ? 'surah.share' : 'ui.f23b76eb4e') : t('ui.5573893bf6')
@@ -268,7 +260,7 @@ export default function VerseActions({ surah: original, verse, translator, whole
           }
         }
       }
-      await copyText(value, kind === 'text' ? html : undefined)
+      await copyText(value)
       setStatus(kind)
     } catch {
       setStatus(kind === 'image' ? t('copy.image')+' · '+t('ui.be9b8b4f2b') : t('ui.fe0cbd12e3'))
@@ -392,7 +384,12 @@ export default function VerseActions({ surah: original, verse, translator, whole
         </details>
         <details className="verse-share-preview" open={preview}>
           <summary onClick={e=>{e.preventDefault();toggleSection('preview')}}><Eye size={17} aria-hidden />{t('copy.preview')}<ChevronDown size={17} aria-hidden /></summary>
-          {preview && <p className="nice-scroll" dir="auto">{!chosen.length ? text || t('ui.5951f88986')
+          {preview && <p className="nice-scroll" dir="auto" onCopy={event => {
+            const selection = window.getSelection()
+            if (!selection || selection.isCollapsed || !event.currentTarget.contains(selection.anchorNode) || !event.currentTarget.contains(selection.focusNode)) return
+            event.clipboardData.setData('text/plain', selection.toString())
+            event.preventDefault()
+          }}>{!chosen.length ? text || t('ui.5951f88986')
             : !text.trim() && !includeTranslation ? '—' : !ready && includeTranslation ? failed ? t('ui.4468be1c43') : t('ui.bcd4159e9d')
             : parts ? parts.map((part,i) => typeof part === 'string' ? part :
               <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>{part.label}</a>) : text}</p>}

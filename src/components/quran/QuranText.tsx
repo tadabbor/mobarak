@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from 'react'
 import { ayahMarker } from '@/lib/ayah-marker'
 import { t } from '@/lib/i18n'
 import { toFa, type Verse, type Word } from '@/lib/quran'
-import { quranDisplayText } from '@/lib/quran-display'
+import { quranDisplayText, quranDisplayVerse } from '@/lib/quran-display'
 import { displayWordText } from '@/lib/word-parts'
 
 /** Leave joining and mark placement to Hafs. Never wrap individual diacritics. */
@@ -47,7 +47,7 @@ export function QuranVerse(props: VerseContent & { onActivate?: () => void; clas
   }
   return <>
     <span className={props.className ? 'font-quran ' + props.className : 'font-quran'} lang="ar" dir="rtl">
-      {'verse' in props ? <QuranText text={props.verse.w.map(displayWordText).join(' ')} /> : props.children}
+      {'verse' in props ? quranDisplayVerse(props.verse) : props.children}
     </span>
     {marker && <>{' '}{marker}</>}
   </>

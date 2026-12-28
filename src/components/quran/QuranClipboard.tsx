@@ -2,7 +2,7 @@
 
 import { useEffect, type RefObject } from 'react'
 import { cachedTranslations, loadTrans, type Meta, type Translator } from '@/lib/quran'
-import { verseClipboard, quranCopyText, mergeSelectionRects, type CopiedVerse, type SelectionRect } from '@/lib/verse-copy'
+import { formatVerseCopy, mergeSelectionRects, type CopiedVerse, type SelectionRect } from '@/lib/verse-copy'
 import { needsTranslation, readCopySettings } from '@/lib/copy-settings'
 
 function intersection(range: Range, element: Element): Range | null {
@@ -83,7 +83,7 @@ export default function QuranClipboard({ root, meta, translator }: { translator:
       for (const word of reader.querySelectorAll<HTMLElement>('[data-reading-scroll] [data-quran-copy-surface] .quran-word')) {
         const location = word.closest<HTMLElement>('[data-surah][data-ayah][data-pos]')
         if (!location) continue
-        const text = selected.map(range => quranCopyText(intersection(range, word)?.toString() || '')).filter(Boolean).join(' ')
+        const text = selected.map(range => intersection(range, word)?.toString().trim()).filter(Boolean).join(' ')
         if (!text) continue
         const surah = Number(location.dataset.surah), ayah = Number(location.dataset.ayah)
         const name = meta.surahs[surah - 1]?.fa
@@ -95,7 +95,7 @@ export default function QuranClipboard({ root, meta, translator }: { translator:
       if (!verses.length) return
       const settings = readCopySettings()
       const translate = needsTranslation(settings)
-      const render = () => verseClipboard(translate ? verses.map(v => ({
+      const render = () => formatVerseCopy(translate ? verses.map(v => ({
         ...v, translation: cachedTranslations(v.surah, translator)?.[v.ayah]?.[translator],
       })) : verses, undefined, settings)
       if (translate && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
@@ -105,18 +105,16 @@ export default function QuranClipboard({ root, meta, translator }: { translator:
           const payload = Promise.allSettled(missing.map(n => loadTrans(n, translator)))
             .then(render)
           void navigator.clipboard.write([new ClipboardItem({
-            'text/plain':payload.then(v => new Blob([v.text], {type:'text/plain'})),
-            'text/html':payload.then(v => new Blob([v.html], {type:'text/html'})),
+            'text/plain':payload.then(text => new Blob([text], {type:'text/plain'})),
           })])
-            .catch(() => navigator.clipboard.writeText(render().text).catch(() => {}))
+            .catch(() => navigator.clipboard.writeText(render()).catch(() => {}))
           event.preventDefault()
           return
         }
       }
-      const {text,html} = render()
+      const text = render()
       if (!text) return
       event.clipboardData.setData('text/plain', text)
-      event.clipboardData.setData('text/html', html)
       event.preventDefault()
     }
     reader.addEventListener('copy', copy)

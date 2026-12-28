@@ -1,3 +1,6 @@
+import type { Verse } from './quran'
+import { displayWordText } from './word-parts'
+
 /** Display compatibility for the bundled Hafs font; never used for indexing or data import. */
 export function quranDisplayText(text: string): string {
   return text
@@ -21,4 +24,9 @@ export function quranDisplayText(text: string): string {
     .replace(/[\u06E2\u06ED]/g, '')
     // A hidden pause mark may leave a trailing space inside a selectable word.
     .trim()
+}
+
+/** The same word boundaries as SelectableWord, before any export-specific conversions. */
+export function quranDisplayVerse(verse: Verse): string {
+  return verse.w.map(word => quranDisplayText(displayWordText(word))).join(' ')
 }

@@ -1,3 +1,6 @@
+import { quranDisplayText, quranDisplayVerse } from './quran-display'
+import { splitWord } from './word-parts'
+import type { SurahData } from './quran'
 import { BISMILLAH } from './branding'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { verseClipboard, verseLinks, quranCopyText, formatVerseCopy, mergeSelectionRects, type CopiedVerse } from './verse-copy'
@@ -90,14 +93,14 @@ test('the template opening and first verse use the same conventional spelling', 
   expect(quranCopyText(BISMILLAH).normalize()).toBe(quranCopyText('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ').normalize())
 })
 
-test('copy links each run once and keeps plain text URL-free', () => {
+test('preview links each run once and keeps plain text URL-free', () => {
   const numbers = [2,3,5,6,7,8]
   const urls = ['https://mobarak.app/s/2/a/2','https://mobarak.app/s/2/a/5']
   expect(verseLinks(2,numbers)).toBe(urls.join('\n'))
-  const {text,html} = verseClipboard(numbers.map(n => verse(n)), undefined,
+  const {text,parts} = verseClipboard(numbers.map(n => verse(n)), undefined,
     {format:'custom',shareTemplate:'<tag> [{surah}، {verses}] {link}'})
   expect(text).toBe('<tag> [بقره ۲-۳، ۵-۸]')
-  expect(html).toContain(`&lt;tag&gt; [بقره <a href="${urls[0]}">۲-۳</a>، <a href="${urls[1]}">۵-۸</a>]`)
+  expect(parts).toEqual(['<tag> [بقره ', {label:'۲-۳', href:urls[0]}, '، ', {label:'۵-۸', href:urls[1]}, ']'])
 })
 
 test('unnumbered verses separate adjacent verses and gaps without trailing punctuation', () => {
@@ -107,17 +110,61 @@ test('unnumbered verses separate adjacent verses and gaps without trailing punct
 })
 
 test('body numbers link even without a citation', () => {
-  const {text,html} = verseClipboard([verse(2),verse(3)],undefined,{format:'custom',shareTemplate:'{text}'})
+  const {text,parts} = verseClipboard([verse(2),verse(3)],undefined,{format:'custom',shareTemplate:'{text}'})
   expect(text).toBe('نص 2 (۲) نص 3 (۳)')
-  expect(html).toContain('(<a href="https://mobarak.app/s/2/a/2">۲</a>)')
-  expect(html).toContain('(<a href="https://mobarak.app/s/2/a/3">۳</a>)')
+  expect(parts).toEqual(['نص 2 (', {label:'۲',href:'https://mobarak.app/s/2/a/2'}, ') نص 3 (', {label:'۳',href:'https://mobarak.app/s/2/a/3'}, ')'])
 })
 
 test('localized preset references retain clickable ranges and the exact plain-text preview', () => {
   for (const format of ['full','compact'] as const) {
-    const {html,text,parts}=verseClipboard([verse(2),verse(3),verse(5)],undefined,{format})
+    const {text,parts}=verseClipboard([verse(2),verse(3),verse(5)],undefined,{format})
     expect(parts.map(part=>typeof part==='string'?part:part.label).join('')).toBe(text)
-    expect(html).toContain('<a href="https://mobarak.app/s/2/a/2">۲-۳</a>، <a href="https://mobarak.app/s/2/a/5">۵</a>')
-    expect(html).not.toContain('\\uE000')
+    const range = parts.findIndex(part => typeof part !== 'string' && part.label === '۲-۳')
+    expect(parts.slice(range, range+3)).toEqual([
+      {label:'۲-۳',href:'https://mobarak.app/s/2/a/2'}, '، ', {label:'۵',href:'https://mobarak.app/s/2/a/5'},
+    ])
+    expect(text).not.toContain('\uE000')
   }
+})
+
+test('plain text resolves long hamza before choosing a seat, including after a prefix', () => {
+  expect(quranCopyText('لَـَٔايَةًۭ لَـَٔاتٍۢ بِـَٔايَـٰتِ فَـَٔامَنَ'))
+    .toBe('لَآيَةً لَآتٍ بِآيَاتِ فَآمَنَ')
+  expect(quranCopyText('ءَامَنُوا۟ ٱلْـَٔاخِرَةِ ٱلْـَٔـٰنَ لِـَٔادَمَ'))
+    .toBe('آمَنُوا الْآخِرَةِ الْآنَ لِآدَمَ')
+  expect(quranCopyText('سَيِّـَٔاتِهِمْ خَطِيٓـَٔـٰتِكُمْ شَيْـًٔا رَءَا تَبَوَّءَا'))
+    .toBe('سَيِّئَاتِهِمْ خَطِيئَاتِكُمْ شَيْئًا رَءَا تَبَوَّءَا')
+})
+
+test('all verses keep the reader’s word boundaries, including only independent waws', async () => {
+  let verses = 0, prefixes = 0, longHamzas = 0
+  for (let s = 1; s <= 114; s++) {
+    const surah: SurahData = await Bun.file(`public/data/surah/${s}.json`).json()
+    for (const verse of surah.v) {
+      // SelectableWord renders each nonempty part as a separate .quran-word.
+      const parts = verse.w.flatMap(word => {
+        const { prefix, stem } = splitWord(word)
+        if (prefix) prefixes++
+        return [prefix, stem].map(quranDisplayText).filter(Boolean)
+      })
+      const display = quranDisplayVerse(verse)
+      expect(display).toBe(parts.join(' '))
+      const copy = quranCopyText(display)
+      const words = display.split(/\s+/u)
+      const copiedWords = copy.split(' ')
+      expect(copiedWords).toEqual(words.map(quranCopyText))
+      for (const [index, word] of words.entries()) {
+        if (!/ـَٔ(?:ا|ـٰ)\p{L}/u.test(word)) continue
+        longHamzas++
+        // The two plural families retain a medial hamza on yeh.
+        if (/سّ?َيِّـٔ|خَطِيٓـٔ/u.test(word)) expect(copiedWords[index]).toContain('ئَات')
+        else expect(copiedWords[index]).toContain('آ')
+      }
+      expect(copy).not.toMatch(/[ـ\u0653\u0654\u0670\u06D6-\u06ED]|(?:^|\s)\p{M}/u)
+      verses++
+    }
+  }
+  expect(verses).toBe(6236)
+  expect(prefixes).toBe(9535)
+  expect(longHamzas).toBe(487)
 })

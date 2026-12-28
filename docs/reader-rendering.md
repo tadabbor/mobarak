@@ -45,3 +45,22 @@ the offsets. Mushaf layout still measures each fixed source line separately.
 In the study editor, emphasis retains the regular Hafs metrics. A thin
 stroke and a theme-aware ink color distinguish emphasized text without
 synthetic bold or extra spacing.
+
+## Copying verses
+
+Use `quranDisplayVerse` for full verses. It applies the reader's
+`displayWordText` and Hafs compatibility rules before export. Only the
+corpus flag separates an independent waw. Native selections already contain
+the rendered word parts, so keep the selected substrings, including partial
+words, and pass them through the same formatter.
+
+`quranCopyText` handles plain-text spelling after the word boundaries are
+known. Resolve hamza with a long alif before applying the ordinary kasra
+seat rule. For example, عنکبوت ۲۳ gives بِآيَاتِ. A medial hamza after yeh
+keeps its seat in سَيِّئَات and خَطِيئَات. Preserve the Hafs display in images.
+
+Write only `text/plain` for text selections and the text action, including
+when translations load asynchronously. Word otherwise imports hyperlink
+formatting and can misplace parentheses in RTL text. Keep clickable references
+in the dialog and use the link action for URLs. The corpus checks live in
+`verse-copy.test.ts`. The browser spec also pastes into a rich editor.

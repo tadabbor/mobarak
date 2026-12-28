@@ -1,6 +1,6 @@
 import { ayahMarker } from './ayah-marker'
 import { BISMILLAH } from './branding'
-import { quranDisplayText } from './quran-display'
+import { quranDisplayText, quranDisplayVerse } from './quran-display'
 import { quranCopyText, verseRanges } from './verse-copy'
 import type { Verse } from './quran'
 
@@ -16,15 +16,15 @@ function visibleReader() {
 // Keep the template's literal text, references, translations and gap separators.
 // Restore the display glyphs only where the formatter emitted a numbered verse.
 function imageRuns(text: string, verses: Verse[]) {
-  const bodies = new Map(verses.map(v => [verseRanges([v.n]), v.w.map(w => w.t).join(' ')]))
+  const bodies = new Map(verses.map(v => [verseRanges([v.n]), quranDisplayVerse(v)]))
   const runs: {text:string; marker?:boolean; arabic?:boolean}[] = []
   let start = 0
   for (const match of text.matchAll(/ \((\p{Nd}+)\)/gu)) {
-    const raw = bodies.get(match[1])
-    if (!raw) continue
-    const copy = quranCopyText(raw)
+    const display = bodies.get(match[1])
+    if (!display) continue
+    const copy = quranCopyText(display)
     if (!text.endsWith(copy, match.index)) continue
-    runs.push({text:text.slice(start,match.index-copy.length)}, {text:quranDisplayText(raw),arabic:true}, {text:match[1],marker:true})
+    runs.push({text:text.slice(start,match.index-copy.length)}, {text:display,arabic:true}, {text:match[1],marker:true})
     start = match.index + match[0].length
   }
   runs.push({text:text.slice(start)})

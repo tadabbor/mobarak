@@ -16,7 +16,6 @@ export function quranCopyText(text: string): string {
     .replace(/[\u06D6-\u06ED]/g, '')
     .replace(/ىٰ(?=\p{L})/gu, 'ا').replace(/ىٰ/g, 'ى')
     .replace(/وٰا?/g, 'ا')
-    .replace(/يَـٰ(?=أَيُّهَا)/g, 'يَا ')
     // Conventional spellings without a full alif, e.g. هذا and الرحمن.
     .replace(/(هَ)ـٰ(?=ذ|ؤ)/g, '$1')
     .replace(/(ذَ)ٰ(?=لِ)/g, '$1')
@@ -24,12 +23,17 @@ export function quranCopyText(text: string): string {
     .replace(/أُولَـٰئِكَ/g, 'أُولَئِكَ')
     .replace(/(لَّ|لَ)ـٰ(?=كِن)/g, '$1')
     .replace(/ـ?ٰ/g, 'ا')
-    // Seat combining hamza before removing its stretching carrier.
+    // Resolve the whole long vowel before a preceding kasra can turn بِـَٔا
+    // into بِئَا. A medial hamza following yeh keeps its seat (سَيِّئَات).
+    .replace(/(ي[ِّْ]*)ـٔ/g, '$1ئ')
+    .replace(/ـَٔا(?=\p{L})/gu, 'آ')
+    .replace(/(^|\s)ءَا/g, '$1آ')
+    // Seat remaining combining hamzas before removing their stretching carrier.
     .replace(/أ/g, 'أ').replace(/َـْٔ/g, 'َأْ').replace(/ُـْٔ/g, 'ُؤْ')
-    .replace(/يْـٔ/g, 'يْئ').replace(/ِـٔ/g, 'ِئ').replace(/ـِٔ/g, 'ئِ')
+    .replace(/ِـٔ/g, 'ِئ').replace(/ـِٔ/g, 'ئِ')
     .replace(/ـٔ/g, 'ء')
     .replace(/ـ/g, '')
-    .replace(/^\p{M}+/u, '').replace(/\s+/g, ' ').trim()
+    .replace(/(^|\s)\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()
 }
 
 /** Source text and references for one copied verse (including partial verses). */
@@ -66,13 +70,13 @@ type AddressFormatter = (s: number, verses: number[]) => string
 function unnumberedBody(group: CopiedVerse[]) {
   return group.map((v,i) => {
     const separator = !i ? '' : v.ayah === group[i-1].ayah + 1 ? '، ' : ' ... '
-    return separator + quranCopyText(v.text)
+    return separator + v.text
   }).join('')
 }
 
 function verseBody(group: CopiedVerse[], translationOnly=false, withTranslation=false, addressFor?: AddressFormatter) {
   return group.map((v,i)=>{
-    const value = translationOnly ? v.translation : quranCopyText(v.text)
+    const value = translationOnly ? v.translation : v.text
     if (!value) return ''
     const gap = i && v.ayah !== group[i-1].ayah+1 ? ' ... ' : i ? ' ' : ''
     const translation = withTranslation && v.translation?.trim() ? ' — '+v.translation.trim() : ''
@@ -113,13 +117,16 @@ function renderTemplate(template: string, group: CopiedVerse[], address: string,
 function renderCopy(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS, template?: string, addressFor?: AddressFormatter): string {
   const groups: CopiedVerse[][] = []
   for (const verse of verses) {
-    if (!quranCopyText(verse.text)) continue
+    const text = quranCopyText(verse.text)
+    if (!text) continue
+    const cleaned = { ...verse, text }
     const group = groups[groups.length - 1]
-    if (group?.[0].surah === verse.surah) group.push(verse)
-    else groups.push([verse])
+    if (group?.[0].surah === verse.surah) group.push(cleaned)
+    else groups.push([cleaned])
   }
   if (settings.format === 'custom') template ??= settings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE
   template = template?.replace(/[ \t]*\{link\}/g, '').replace(/\{surah\}،\s*\{verses\}/g, '{surah} {verses}')
+  if (settings.format === 'custom') template = template?.trimEnd()
   return groups.map((group, index) => {
     const numbers = group.map(v => v.ayah)
     const address = addressFor ? addressFor(group[0].surah, numbers) : verseRanges(numbers)
@@ -142,20 +149,15 @@ export function formatVerseCopy(...args: Parameters<typeof renderCopy>) {
   return renderCopy(...args)
 }
 
-function escapeHtml(text: string) {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-}
-
+// Linked references belong to the in-app preview. Clipboard consumers such as
+// Word prefer HTML over plain text and can reorder RTL punctuation around links.
 export function verseClipboard(verses: CopiedVerse[], intro?: string, settings: CopySettings = DEFAULT_COPY_SETTINGS) {
-  const pattern = settings.format === 'custom'
-    ? (settings.shareTemplate ?? DEFAULT_SHARE_TEMPLATE).replace(/[ \t]*\{link\}/g, '').trimEnd()
-    : undefined
-  const text = renderCopy(verses, intro, settings, pattern)
+  const text = formatVerseCopy(verses, intro, settings)
   // Keep markers distinct from all literal text, including user templates.
   let marker = '\uE000'
   while (text.includes(marker)) marker += '\uE000'
   const links: {label:string; href:string}[] = []
-  const marked = renderCopy(verses, intro, settings, pattern, (s, numbers) =>
+  const marked = renderCopy(verses, intro, settings, undefined, (s, numbers) =>
     groupedRanges(numbers).map(({from,label}) => {
       const index = links.push({label, href:rangeUrl(s, from)}) - 1
       return marker + index + marker
@@ -163,9 +165,7 @@ export function verseClipboard(verses: CopiedVerse[], intro?: string, settings: 
   // Localized heading templates also format the digits inside the link markers.
   const parts = marked.split(new RegExp(marker + '(\\p{Nd}+)' + marker, 'gu'))
     .map((value,i) => i % 2 ? links[Number(normalizeDigits(value))] : value)
-  const html = parts.map(part => typeof part === 'string' ? escapeHtml(part)
-    : `<a href="${part.href}">${escapeHtml(part.label)}</a>`).join('').replace(/\r?\n/g, '<br>')
-  return {text, parts, html: `<div dir="auto" style="white-space:pre-wrap">${html}</div>`}
+  return {text, parts}
 }
 
 export interface SelectionRect { left: number; top: number; right: number; bottom: number }

@@ -2,20 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import {
-  AppWindow, Cast, Check, ChevronDown, CircleHelp, Copy, Ellipsis, EllipsisVertical,
-  File, Grid2X2, Minus, MonitorDown, Share, SlidersHorizontal, SquarePlus,
+  AppWindow, Cast, Check, Copy, Ellipsis, EllipsisVertical,
+  File, Grid2X2, MonitorDown, MousePointer2, RotateCcw, Share, SlidersHorizontal, SquarePlus,
 } from 'lucide-react'
 import { currentLanguage, readUiCatalogue, resolveLanguage, t, uiDirection } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import { embeddedBrowser, type browserGuide } from '@/lib/native-updates'
 import { copyText } from './VerseActions'
-
-export function InstallTradeoffs({method}: {method: 'web' | 'file'}) {
-  return <span className="install-tradeoffs">
-    <span><Check size={15}/>{t('install.'+method+'Pro')}</span>
-    <span><Minus size={15}/>{t('install.'+method+'Con')}</span>
-  </span>
-}
 
 function BrowserLink({browser}: {browser: string}) {
   const [result, setResult] = useState<'copied' | 'failed'>()
@@ -37,6 +30,8 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
   const ios = guide === 'ios', mac = guide === 'safari', edge = guide === 'edge'
   const external = embeddedBrowser(navigator.userAgent) || guide === 'firefox'
   const browser = t(ios || mac ? 'install.safari' : edge ? 'install.edge' : 'install.chrome')
+  const [replay, setReplay] = useState(0)
+  const touch = ios || guide === 'android'
   const language = resolveLanguage([navigator.language])
   const [names, setNames] = useState<Record<string,string> | null>(null)
   useEffect(() => {
@@ -60,7 +55,7 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
 
   return <div className="browser-steps">
     {external && <BrowserLink browser={browser}/>}
-    <ol aria-label={t('install.guide')}>
+    <ol key={replay} aria-label={t('install.guide')}>
       {steps.map(([Icon, key], index) =>
         <li key={key}>
           <span className="step-number" aria-hidden="true">{toFa(index+1)}</span>
@@ -69,21 +64,17 @@ export function BrowserSteps({guide}: {guide: ReturnType<typeof browserGuide>}) 
             {key !== 'install.menu' && language && names?.[key] && names[key] !== t(key) &&
               <small lang={language}><bdi>{names[key]}</bdi></small>}
           </span>
-          <span className="step-picture" aria-hidden="true" dir={uiDirection(language ?? 'en')}>
-            {index===0 && !mac && !ios && <span className="browser-address"><SlidersHorizontal size={12}/><bdi>{location.hostname}</bdi></span>}
+          <span className="step-picture" aria-hidden="true">
+            {index===0 && !mac && !ios && <span className="browser-address" dir={uiDirection(language ?? 'en')}>
+              <SlidersHorizontal size={12}/><bdi>{location.hostname}</bdi>
+            </span>}
             <span className="step-symbol"><Icon size={17}/></span>
+            <span className="step-pointer">{!touch && <MousePointer2 size={21}/>}</span>
           </span>
         </li>)}
     </ol>
-    {!external && <details className="install-missing">
-      <summary><CircleHelp size={15}/>{t('install.missing')}<ChevronDown size={15}/></summary>
-      {(guide === 'desktop' || edge) && <div className="address-install-tip">
-        <span className="browser-address" dir={uiDirection(language ?? 'en')}>
-          <SlidersHorizontal size={12}/><bdi>{location.hostname}</bdi><MonitorDown size={17}/>
-        </span>
-        {t('install.app')}
-      </div>}
-      <BrowserLink browser={browser}/>
-    </details>}
+    <button className="install-replay" type="button" onClick={() => setReplay(n => n+1)}>
+      <RotateCcw size={15}/>{t('install.replay')}
+    </button>
   </div>
 }

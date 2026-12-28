@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ChevronDown, Download, ExternalLink, Laptop, Monitor, Smartphone, Terminal } from 'lucide-react'
+import { Check, ChevronDown, Download, ExternalLink, Laptop, Monitor, Smartphone, Terminal } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import { toFa } from '@/lib/quran'
 import { devicePlatform, fetchInstallerRelease, installerCatalogue, rankInstallers, readDevice, INSTALLER_ARCHIVE, LATEST_INSTALLERS } from '@/lib/native-installers'
 import { listings } from '@/lib/native-updates'
-import { InstallTradeoffs } from './BrowserSteps'
 import { native, useAppUpdates } from './AppUpdates'
 
 const icons = { Android: Smartphone, Windows: Monitor, macOS: Laptop, Linux: Terminal }
@@ -62,7 +61,7 @@ export default function InstallerDownloads({ showWeb }: { showWeb: boolean }) {
   const suggested = catalogue?.recommended
   const recommendation = suggested && <section className="installer-suggestion installer-files" aria-label={t('installer.suggested')}>
     <InstallerLink file={suggested} suggested />
-    {showWeb && !installed && <InstallTradeoffs method="file"/>}
+    {showWeb && !installed && <span className="installer-offline"><Check size={15}/>{t('install.filePro')}</span>}
   </section>
   const feedback = requested && !catalogue && <div className="installer-feedback" role="status">
     {t(failed ? 'ui.3da752b258' : 'ui.25384e5227')}

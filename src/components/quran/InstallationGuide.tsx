@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { AppWindow, ChevronDown, Download, ExternalLink, Globe, MonitorDown, Smartphone, WifiOff } from 'lucide-react'
 import { t, uiDirection } from '@/lib/i18n'
 import { browserGuide } from '@/lib/native-updates'
-import { BrowserSteps, InstallTradeoffs } from './BrowserSteps'
+import { BrowserSteps } from './BrowserSteps'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { native, useAppUpdates } from './AppUpdates'
 import InstallerDownloads from './InstallerDownloads'
@@ -56,18 +56,17 @@ function WebInstallation() {
   }
 
   const direct = pending || prompt || (!manual && typeof browser.install === 'function')
+  const title = <strong>{t('install.browser')} <sup>{t('install.recommended')}</sup></strong>
   return <section className="web-install">
-    {direct ? <>
+    {direct ?
       <button type="button" className="web-choice" disabled={pending} onClick={install}>
-        <MonitorDown size={21}/><strong>{t('install.browser')}</strong><Download size={17}/>
+        <MonitorDown size={21}/>{title}<Download size={17}/>
       </button>
-      <InstallTradeoffs method="web"/>
-    </> : <details open>
+    : <details open>
       <summary className="web-choice">
-        <MonitorDown size={21}/><strong>{t('install.browser')}</strong>
+        <MonitorDown size={21}/>{title}
         <small>{t('install.guide')}</small><ChevronDown size={17}/>
       </summary>
-      <InstallTradeoffs method="web"/>
       <BrowserSteps guide={guide}/>
     </details>}
   </section>

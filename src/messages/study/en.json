@@ -1,4 +1,8 @@
 {
+  "notebookDisplay": "Notebook display settings",
+  "punctuation": "Verse punctuation",
+  "paragraphs": "Paragraph breaks and indentation",
+  "displayHint": "These options affect only how verses appear in the notebook. Quran text and personal notes stay unchanged.",
   "unselectLast": "Deselect last occurrence (Backspace)",
   "selectNext": "Add next occurrence to selection (Ctrl+D)",
   "entry": "Study notebook",

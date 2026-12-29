@@ -4,6 +4,7 @@ import { formatDigits } from "@/lib/locale-numbers";
 import { quranDisplayText } from "@/lib/quran-display";
 import { displayWordText } from "@/lib/word-parts";
 
+import type { studyLayout } from "@/lib/study-layout";
 import type { studyDocument } from "@/lib/study-document";
 import { Extension, Mark, Node, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
@@ -60,7 +61,9 @@ export function numberedItems(doc: DocNode) {
 const headingBoundary=new PluginKey<boolean>("studyHeadingBoundary");
 export const canPlaceHeading=(state:EditorState)=>headingBoundary.getState(state)===true;
 
-export function structure(words: ReturnType<typeof studyDocument>["words"]) {
+type Notebook = ReturnType<typeof studyDocument>;
+export function structure(words: Notebook["words"], display: ReturnType<typeof studyLayout>, original: Notebook["doc"]["content"]) {
+  const contexts = new Map(original.map(p => [p.content[0].attrs.index, p.content.length]));
   // Enter and list commands can split a verse across blocks. Use the
   // immutable word sequence rather than paragraph starts for headings.
   function boundary(state:EditorState){
@@ -106,10 +109,19 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
           "aria-label": label, title: label,
         }, text], " "];
       }
+      const part = display.get(node.attrs.index);
+      const text = quranDisplayText(displayWordText(word));
+      // The five internal marks follow a waw already separated by displayWordText.
+      // Keep both pieces in one selectable atom and retain the original textContent.
+      const space = text.indexOf(" ");
+      const content = part?.inside && space > 0
+        ? [["span", { "data-inside": part.inside }, text.slice(0, space)],
+           ["span", { class: "study-wa-space" }, " "], text.slice(space + 1)]
+        : [text];
       return [
         "span",
-        attrs,
-        ["span", { class: "quran-word" }, quranDisplayText(displayWordText(word))],
+        { ...attrs, "data-paragraph": part?.level === undefined ? undefined : part.level ?? "plain" },
+        ["span", { class: "quran-word", "data-before": part?.before, "data-after": part?.after }, ...content],
         " ",
       ];
     },
@@ -183,6 +195,16 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
             state.doc.descendants((node,pos)=>{
               if(node.type.name!=="verseWord")return;
               const {index,note}=node.attrs;
+              // A block pseudo-element on the atom would extend its selection
+              // rectangle over the previous line. Keep the break outside it.
+              if (index > 0 && display.get(index)?.level !== undefined) {
+                decorations.push(Decoration.widget(pos, () => {
+                  const gap = document.createElement("span");
+                  gap.className = "study-paragraph-break";
+                  gap.setAttribute("aria-hidden", "true");
+                  return gap;
+                }, { key: "study-break-" + index, side: -1, marks: [] }));
+              }
               while(ranges.length && ranges[ranges.length-1].end<index)ranges.pop();
               if(note)for(const anchor of notesOn(node.attrs)){
                 if(anchor.last>index)ranges.push({start:index,end:anchor.last});
@@ -232,6 +254,13 @@ export function structure(words: ReturnType<typeof studyDocument>["words"]) {
                 }
               }
               const top = parent === state.doc;
+              // Only flow together untouched context boundaries. Keep user splits,
+              // lists, indentation and headings as real blocks in both views.
+              if (top && node.type.name === "paragraph" && !node.attrs.level &&
+                  node.firstChild?.type.name === "verseWord" &&
+                  contexts.get(node.firstChild.attrs.index) === node.childCount) {
+                decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: "study-context-line" }));
+              }
               if (top && node.type.name === "paragraph" && !node.content.size) {
                 const active = state.selection.$from.parent === node;
                 decorations.push(Decoration.node(pos,pos+node.nodeSize,{class:active?"study-space at-caret":"study-space"}));

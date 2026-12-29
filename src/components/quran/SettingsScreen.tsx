@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { Settings, X } from 'lucide-react'
+import { StudyDisplaySection } from './StudyDisplayControls'
 import ReadingPreview from './ReadingPreview'
 import { t, uiDirection } from '@/lib/i18n'
 import type { Meta, Translator } from '@/lib/quran'
@@ -69,6 +70,7 @@ export default function SettingsScreen({ showTranslation, onTranslation, meta, m
         <ReaderDisplayControls mode={mode} onMode={onMode} scale={scale} onScale={onScale} showTranslation={showTranslation} onTranslation={onTranslation}>
           <ReadingScreenSettings />
           <AppearanceColors />
+          <StudyDisplaySection />
         </ReaderDisplayControls>
       </div>}
       {tab === 'language' && <div className="settings-stack locale-settings"><LanguageSettings translator={translator} onTranslation={onTranslator} /><CalendarSettings /></div>}

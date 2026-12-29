@@ -627,3 +627,23 @@
 @media(max-width:370px) {
   .study-repeat>button {min-width:24px;width:24px}
 }
+
+/* Only the view changes. These marks never enter the editor or its clipboard text. */
+.study-paper[data-punctuation] [data-before]::before { content:attr(data-before) }
+.study-paper[data-punctuation] [data-after]::after { content:attr(data-after) }
+.study-paper[data-punctuation] [data-inside]::after { content:attr(data-inside) }
+.study-paper[data-punctuation] .study-wa-space { display:none }
+.study-paper[data-punctuation] [data-before]::before,
+.study-paper[data-punctuation] :is([data-after],[data-inside])::after {
+  font-family:Vazirmatn,sans-serif;
+  font-size:.86em;
+  color:var(--gold-deep);
+}
+.study-paper[data-paragraphs] .tiptap > .study-context-line { display:inline }
+.study-paper .study-paragraph-break { display:none }
+.study-paper[data-paragraphs] .study-paragraph-break {
+  display:block;
+  margin-block-start:.45em;
+}
+.study-paper[data-paragraphs] [data-paragraph="1"] > .quran-word { margin-inline-start:1.25em }
+.study-paper[data-paragraphs] [data-paragraph="2"] > .quran-word { margin-inline-start:2.5em }

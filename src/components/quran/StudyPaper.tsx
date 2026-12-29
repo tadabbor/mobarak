@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { StudyDisplayControls, useStudyDisplay } from "./StudyDisplayControls";
+import { studyLayout } from "@/lib/study-layout";
 import StudyTransfer from "./StudyTransfer";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import {
-  CircleAlert, Ellipsis, Maximize, Minimize,
+  CircleAlert, Ellipsis, Maximize, Minimize, Settings, X,
   Heading1,
   Heading2,
   StickyNote, NotebookText,
@@ -20,7 +23,7 @@ import {
   Undo2,
   Redo2,
 } from "lucide-react";
-import { studyT as st, studyDigits } from "@/lib/study-messages";
+import { studyT as st, studyDigits, studyDirection } from "@/lib/study-messages";
 import type {StudyPosition} from "@/lib/study-position";
 import { studyDocument } from "@/lib/study-document";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -108,6 +111,8 @@ export default function StudyPaper({
 }) {
   const [activeEditor,setActiveEditor] = useState<Editor|null>(null);
   const [request,setRequest] = useState(0);
+  const display = useStudyDisplay();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hide, setHide] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const selectionCommand=useRef<SelectionCommand|null>(null);
@@ -193,7 +198,7 @@ export default function StudyPaper({
           StarterKit.configure({ link: false }),
           TableKit, // Keep existing notebooks with tables readable.
           indentation,
-          ...structure(words),
+          ...structure(words, studyLayout(data), original.content),
         ],
         content: saved ? JSON.parse(saved) : original,
         enableContentCheck: true,
@@ -391,6 +396,7 @@ export default function StudyPaper({
     ["addNote", StickyNote, () => {setHide(false);setRequest(n=>Math.abs(n)+1)}],
     [hide?"showNotes":"hideNotes",hide?Eye:EyeOff,()=>setHide(!hide)],
     ["bold", Bold, (e: Editor) => e.commands.toggleBold()],
+    ["notebookDisplay", Settings, () => setSettingsOpen(true)],
   ] as const;
   const actionCount=actions.length;
   useEffect(()=>{
@@ -428,7 +434,7 @@ export default function StudyPaper({
         if(!editor)return;
         setMore(false);
         if(selectionCommand.current?.(name))return;
-        if(!["undo","redo","addNote","hideNotes","showNotes"].includes(name))editor.commands.focus();
+        if(!["undo","redo","addNote","hideNotes","showNotes","notebookDisplay"].includes(name))editor.commands.focus();
         act(editor);
       }}>
       <Icon size={18} className={rtl?"rtl-list":""}/>
@@ -467,6 +473,16 @@ export default function StudyPaper({
               unsafe={status === "storageError" || status === "studyChanged"}/>
           </>}/>}
       </>}
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent dir={studyDirection()} className="study-transfer" showCloseButton={false}>
+          <div className="transfer-title">
+            <DialogTitle>{st("notebookDisplay")}</DialogTitle>
+            <DialogClose className="icon-btn" aria-label={st("close")}><X size={18}/></DialogClose>
+          </div>
+          <DialogDescription className="transfer-help">{st("displayHint")}</DialogDescription>
+          <StudyDisplayControls {...display} />
+        </DialogContent>
+      </Dialog>
       <div className={"paper-tools"+(focus?" study-focus":"")} ref={toolbar}>
         {!focus && <div className="study-actions-row" dir="rtl">
           {actions.slice(0,visible).map(action=>actionButton(action,false))}
@@ -482,6 +498,8 @@ export default function StudyPaper({
       </div>
       <div
         ref={host}
+        data-punctuation={display.values.punctuation || undefined}
+        data-paragraphs={display.values.paragraphs || undefined}
         onTouchStart={(event) => {
           const t = event.touches;
           if (t.length !== 2) return;

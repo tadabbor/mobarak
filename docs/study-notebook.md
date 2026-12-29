@@ -1,4 +1,28 @@
-# Taha study notebook preview
+# Study notebook
+
+## Optional verse display
+
+In Settings → Reading → Study notebook or the notebook toolbar's display
+settings (under More on small screens), readers can toggle punctuation and
+paragraphs independently. Both default to off. The local preference
+`mushaf.study.display.v1` stores two booleans, `punctuation` and `paragraphs`.
+It applies across all surahs in the free notebook, including focus mode.
+The main reader, legacy Taha context editor, notes, exports and backups keep
+their existing text and structure.
+
+The notebook bundle includes a compact projection of the editorial JSON.
+Regenerate it from version 1 with
+`node scripts/import-study-layout.mjs path/to/quran-punctuation.json`.
+Each surah contains one row per ayah in order. A row stores the expected
+word count, optional starting list level (null for an unbulleted opening),
+gap inserts and any internal waw marks. Positions refer to the project's
+one-based word sequence. The adapter skips a mismatched verse.
+CSS displays punctuation and paragraph starts on immutable word atoms.
+Unedited context blocks can flow together. Personal breaks, lists and
+headings retain their own boundaries. Switching views never dispatches a
+document edit or changes a word index.
+
+## Taha study notebook preview
 
 The tools drawer and Taha context panel open `/study/taha`. This guest-only preview uses its own IndexedDB database, without login or synchronization. Context boundaries, titles, explanations and the overall surah flow share one workspace. The source partition remains immutable; selecting the personal version updates reader context navigation and statistics.
 

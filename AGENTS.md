@@ -181,6 +181,11 @@ add a second instance without discussing it first.
   `DownloadsManager` uses `useDownloadQueue` for serialized jobs and
   `OfflineSettings.downloadOffline` for worker/native pack transfers.
   See `docs/offline-data.md` and `tests/e2e/download-library.spec.cjs`.
+- Notebook display options belong to `StudyDisplayControls.tsx` and use
+  `mushaf.study.display.v1`. The editorial overlay in `src/lib/study-layout.ts`
+  is view-only. Keep its punctuation and breaks out of `studyDocument`,
+  the saved TipTap schema, word indices, reports and Quran source files.
+  See `docs/study-notebook.md` and `tests/e2e/study-display.spec.cjs`.
 - `src/lib/study-anchors.ts`: `anchorOptions(kind, surah, source, personal)` —
   the single place that decides which entity a study note can be anchored to
   (verse, root, lemma, form, or context). It was inline in `StudyNotebook.tsx`

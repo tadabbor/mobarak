@@ -1,6 +1,10 @@
 const {test,expect}=require('@playwright/test');
 
 test('quick-search modes and scope share a row while advanced sits beside the field',async({page})=>{
+ // Six viewport changes reflow all of Al-Baqarah. Budget for the whole
+ // rotation sequence, keeping the per-interaction and assertion deadlines.
+ test.setTimeout(180000);
+ page.setDefaultTimeout(45000);
  await page.addInitScript(()=>{localStorage.setItem('mubarak.ui-language.v1','fa');localStorage.setItem('mushaf.safavi-default.v1','true')});
  const version=await (await page.request.get('/api/version')).json();
  await page.route('**/api/version',r=>r.fulfill({json:version}));
@@ -10,26 +14,36 @@ test('quick-search modes and scope share a row while advanced sits beside the fi
  const mode=row.getByRole('group',{name:'روش جست‌وجوی سریع'});
  const form=page.locator('.quick-surah-search form');
  const advanced=form.getByRole('button',{name:'پیشرفته',exact:true});
- const input=form.getByRole('searchbox');
- const settings=form.locator('.dictation-input-shell .quick-search-settings summary');
  await expect(mode.getByRole('button')).toHaveCount(3);
  await expect(form.locator('.dictation-leading-icon svg')).toHaveCount(1);
+ await expect(form.getByRole('searchbox')).toBeVisible();
  for(const width of [320,623,1024,1126,1280]){
   await page.setViewportSize({width,height:800});
-  await expect.poll(()=>row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  const bounds=await row.locator(':scope > *').evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,right:r.right,top:r.top,height:r.height}}));
+  // Measure the entire toolbar in one layout snapshot per viewport. Repeated
+  // Playwright queries also trace the thousands of words on the reading page.
+  const layout=await row.evaluate(el=>{
+   const form=document.querySelector('.quick-surah-search form');
+   const rect=node=>node.getBoundingClientRect().toJSON();
+   return {
+    overflow:el.scrollWidth-el.clientWidth,
+    bounds:Array.from(el.children,rect),
+    field:rect(form.querySelector('input[type=search]')),
+    action:rect(form.querySelector('.quick-search-advanced')),
+    gear:rect(form.querySelector('.dictation-input-shell .quick-search-settings summary')),
+    buttons:Array.from(el.querySelectorAll('.quick-search-mode button'),rect),
+   };
+  });
+  const {bounds,field,action,gear,buttons}=layout;
+  expect(layout.overflow).toBeLessThanOrEqual(1);
   expect(Math.max(...bounds.map(r=>r.top))-Math.min(...bounds.map(r=>r.top))).toBeLessThan(1);
   expect(Math.max(...bounds.map(r=>r.height))-Math.min(...bounds.map(r=>r.height))).toBeLessThan(1);
   expect(bounds[1].right).toBeLessThanOrEqual(bounds[0].x);
-  const [field, action]=await Promise.all([input.boundingBox(),advanced.boundingBox()]);
   expect(action.x+action.width).toBeLessThanOrEqual(field.x);
   expect(action.height).toBe(field.height);
-  const gear=await settings.boundingBox();
   expect(gear.x).toBeGreaterThan(field.x);
   expect(gear.x+gear.width).toBeLessThan(field.x+field.width);
   expect(gear.y).toBeGreaterThan(field.y);
   expect(gear.y+gear.height).toBeLessThan(field.y+field.height);
-  const buttons=await mode.getByRole('button').evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().toJSON()));
   expect(Math.abs(buttons[0].x-buttons[1].right)).toBeLessThan(1);
  }
  await mode.getByRole('button',{name:'ریشه',exact:true}).click();

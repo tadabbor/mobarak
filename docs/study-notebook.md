@@ -4,10 +4,10 @@
 
 In Settings → Reading → Study notebook or the notebook toolbar's display
 settings (under More on small screens), readers can toggle punctuation and
-paragraphs independently. Both default to off. The local preference
+paragraphs independently. Punctuation defaults to on and paragraphs default to off. The local preference
 `mushaf.study.display.v1` stores two booleans, `punctuation` and `paragraphs`.
 It applies across all surahs in the free notebook, including focus mode.
-The main reader, legacy Taha context editor, notes, exports and backups keep
+The main reader has an independent punctuation preference. The legacy Taha context editor, notes, exports and backups keep
 their existing text and structure.
 
 The notebook bundle includes a compact projection of the editorial JSON.

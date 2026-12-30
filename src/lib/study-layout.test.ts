@@ -1,5 +1,5 @@
 import {test, expect} from "bun:test";
-import {studyLayout} from "./study-layout";
+import {readerMarks, studyLayout} from "./study-layout";
 import type {SurahData} from "./quran";
 
 test("the notebook overlay aligns with every source word and leaves markers alone", async () => {
@@ -13,6 +13,7 @@ test("the notebook overlay aligns with every source word and leaves markers alon
       verses++;
       for (const [i,word] of verse.w.entries()) {
         const part = layout.get(offset++);
+        expect(readerMarks(n,verse.n,i+1)).toEqual(part);
         if (!part) continue;
         if (part.level !== undefined) {
           expect(i).toBe(0);

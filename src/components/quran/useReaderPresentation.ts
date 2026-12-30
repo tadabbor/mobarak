@@ -24,6 +24,8 @@ import type { Translator } from '@/lib/quran'
  */
 export function useReaderPresentation() {
   const [showTrans, setShowTrans] = useState(() => readStored('mushaf.showTrans', false))
+  const [punctuation, setPunctuation] = useState(() => readStored('mushaf.punctuation', true))
+  useEffect(() => { writeStored('mushaf.punctuation', punctuation) }, [punctuation])
   const theme = useReaderTheme()
   const [translator, setTranslator] = useState<Translator>(() => resolveInitialTranslator(readStored('mushaf.tr', 's'), readStored('mushaf.safavi-default.v1', false)))
   const [scaleState, setScaleState] = useState(() => ({
@@ -50,7 +52,7 @@ export function useReaderPresentation() {
   useEffect(() => { writeStored('mushaf.marks', bookmarks) }, [bookmarks])
 
   return {
-    showTrans, setShowTrans,
+    punctuation, setPunctuation, showTrans, setShowTrans,
     theme,
     translator, setTranslator,
     scaleFor, setScaleFor,

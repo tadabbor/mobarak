@@ -3394,3 +3394,15 @@ button.chip.match-unit-chip {
   font-size:12px;
   line-height:1.5;
 }
+
+/* Editorial marks stay out of source, selection and clipboard text. */
+.quran-main[data-punctuation] [data-reader-before]::before { content: attr(data-reader-before); }
+.quran-main[data-punctuation] [data-reader-after]::after { content: attr(data-reader-after); }
+.quran-main[data-punctuation] [data-reader-inside]::after { content: attr(data-reader-inside); }
+.quran-main[data-punctuation] .reader-wa-space { display: none; }
+.quran-main[data-punctuation] [data-reader-before]::before,
+.quran-main[data-punctuation] :is([data-reader-after], [data-reader-inside])::after {
+  font-family: Vazirmatn, sans-serif;
+  font-size: .86em;
+  color: var(--gold-deep);
+}

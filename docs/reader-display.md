@@ -6,8 +6,8 @@ the application's existing theme tokens in both paper and night themes.
 
 `ReaderDisplayControls` shares the mode and font controls with `SettingsScreen`.
 Mode changes still call `page.tsx`'s `switchMode` and `useReadingRoute`; translation
-visibility and font scale still belong to `useReaderPresentation`. No new storage
-keys or parallel navigation state are introduced. The quick translation switch
+visibility and font scale still belong to `useReaderPresentation`. Reader punctuation defaults to on and is stored separately in `mushaf.punctuation`. The eye menu places it below translation.
+The quick translation switch
 uses the existing Arabic ayn/Latin A icon; the toolbar trigger uses an eye.
 
 The native range input supports keyboard and touch and uses the existing

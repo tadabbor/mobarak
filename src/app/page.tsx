@@ -229,7 +229,7 @@ export default function Home() {
   }, [followComparisonContext])
 
   const followingVerse=!!(audioOpen&&audioVerse&&flash?.s===audioVerse.s&&flash?.a===audioVerse.a)
-  useVisibleSelection(mainRef, flash ?? analysisSelection ?? sel, (!!sel||followingVerse) && !panelMax && !blockReading, `${mode}:${page}:${surah}:${showTrans}:${loadingPage}:${mushafContentRevision}:${!!sel}:${audioOpen}:${audioControlsVisible}`, followingVerse||analysisSelection?.tab==='verse'||analysisSelection?.tab==='context')
+  useVisibleSelection(mainRef, flash ?? analysisSelection ?? sel, (!!sel||followingVerse) && !panelMax && !blockReading, `${mode}:${page}:${surah}:${showTrans}:${presentation.punctuation}:${loadingPage}:${mushafContentRevision}:${!!sel}:${audioOpen}:${audioControlsVisible}`, followingVerse||analysisSelection?.tab==='verse'||analysisSelection?.tab==='context')
   const focusComparisonRoot = useCallback((root: string) => { soloComparisonRoot(root); if (!wideReader) setSel(null) }, [soloComparisonRoot, wideReader])
   useComparisonHold(mainRef, !!comparisonRange && Object.keys(comparisonRoots).length > 0 && !blockReading, focusComparisonRoot)
   const pinchRef = useRef<{ d: number; s: number } | null>(null)
@@ -701,7 +701,7 @@ export default function Home() {
     <>
     {!startupComplete && <StartupSplash leaving={startupLeaving} failed={splash.failed} fontsReady={splash.fontsReady} onHoldChange={setStartupHeld} />}
     {meta && <div className={`reader-app h-dvh overflow-hidden flex flex-col relative${!wideReader && sideDrawerOpen ? ' has-overlay' : ''}`} data-search-docked={navigationDocked || undefined} inert={wideReader && SEARCH_AND_GO_PHASE_3 && search.searchAndGoOpen && !navigationDockOpen || undefined} data-side-navigation={sideDrawerOpen ? 'open' : undefined} style={{ visibility: splash.fontsReady ? undefined : 'hidden', background: 'var(--paper)', ['--desktop-side-panel-width' as string]: `${desktopPaneWidth}px` }}>
-      <CarStudySync reader={mainRef} revision={`${mode}:${surah}:${page}:${mushafContentRevision}:${showTrans}:${flowSurah?.n}:${loadingPage}`} />
+      <CarStudySync reader={mainRef} revision={`${mode}:${surah}:${page}:${mushafContentRevision}:${showTrans}:${presentation.punctuation}:${flowSurah?.n}:${loadingPage}`} />
       <PatternBG />
 
       <QuranSearch onNavigate={navigateDestination} key={search.start?.revision ?? 0} onStateChange={writeSearchState} initialSearch={search.start} occurrenceFilter={search.occurrence} onClearOccurrenceFilter={search.clearOccurrence} translator={translator} open={search.advancedOpen} onOpenChange={changeSearchOpen} meta={meta} currentSurah={curSurahN} onPick={(s, a, pos, state) => pickSearchResult(s, a, pos, state)} />
@@ -762,7 +762,7 @@ export default function Home() {
         }} aria-label={studyT('entry')} title={studyT('entry')}>
           <NotebookPen size={19} aria-hidden="true" />
         </a>
-        <ReaderDisplayMenu mode={mode} onMode={switchMode} scale={scale} onScale={setScale} showTranslation={showTrans} onTranslation={setShowTrans} />
+        <ReaderDisplayMenu punctuation={presentation.punctuation} onPunctuation={presentation.setPunctuation} mode={mode} onMode={switchMode} scale={scale} onScale={setScale} showTranslation={showTrans} onTranslation={setShowTrans} />
 
 
         </>}
@@ -775,7 +775,7 @@ export default function Home() {
       {wideReader && sideDrawerOpen && <DesktopPaneResizeHandle edge="start" width={desktopPaneWidth} onResize={resizeDesktopPane} />}
       {/* ===== Main + side root panel ===== */}
       <div inert={blockReading || undefined} className="reader-workspace min-w-0 relative z-10 lg:z-auto flex-1 min-h-0 flex flex-col lg:flex-row lg:items-stretch">
-        <main ref={mainRef} className="flex-1 min-h-0 min-w-0 flex flex-col quran-main"
+        <main data-punctuation={presentation.punctuation || undefined} ref={mainRef} className="flex-1 min-h-0 min-w-0 flex flex-col quran-main"
           onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           {searchReturnBar}
           {wideReader && <div dir="rtl" className="reader-quick-options" ref={setQuickOptions} />}

@@ -8,7 +8,14 @@ test('eye menu shares persistent display settings and preserves the reading rout
  const menu=page.getByRole('dialog',{name:'تنظیمات نمایش',exact:true});await expect(menu).toBeVisible();
  const box=await menu.boundingBox(),viewport=page.viewportSize();
  expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(viewport.width);expect(box.y+box.height).toBeLessThanOrEqual(viewport.height);
- const translation=menu.getByRole('switch');await translation.click();await expect(translation).toHaveAttribute('aria-checked','true');
+ const punctuation=menu.getByRole('switch',{name:'نشانه‌گذاری آیات'});
+ await expect(punctuation).toBeChecked();
+ const mark=page.locator('main [data-reader-after]').first();
+ await expect(mark).toHaveCount(1);
+ await expect.poll(()=>mark.evaluate(el=>getComputedStyle(el,'::after').content)).not.toBe('none');
+ await punctuation.click();
+ await expect.poll(()=>mark.evaluate(el=>getComputedStyle(el,'::after').content)).toBe('none');
+ const translation=menu.getByRole('switch',{name:'نمایش ترجمه'});await translation.click();await expect(translation).toHaveAttribute('aria-checked','true');
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mushaf.showTrans')))).toBe(true);
  await menu.getByRole('slider').focus();await page.keyboard.press('ArrowRight');
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mushaf.scale')))).toBe(1.05);
@@ -17,8 +24,8 @@ test('eye menu shares persistent display settings and preserves the reading rout
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mushaf.mode')))).toBe('mushaf');
  await menu.getByRole('button',{name:'پیوسته',exact:true}).click();await expect(page).toHaveURL(/\/s\/19(?:\/|$)/);
  await page.keyboard.press('Escape');await expect(menu).toBeHidden();await expect(trigger).toBeFocused();
- await page.reload();await trigger.click();
- await expect(menu.getByRole('switch')).toHaveAttribute('aria-checked','true');await expect(menu.getByRole('slider')).toHaveValue('1.05');
+ await page.reload();await trigger.click();await expect(punctuation).not.toBeChecked();
+ await expect(menu.getByRole('switch',{name:'نمایش ترجمه'})).toHaveAttribute('aria-checked','true');await expect(menu.getByRole('slider')).toHaveValue('1.05');
  await expect(menu.getByRole('button',{name:'پیوسته',exact:true})).toHaveAttribute('aria-pressed','true');
  await page.keyboard.press('Escape');await page.getByRole('button',{name:'منوی برنامه',exact:true}).click();
  await page.locator('.drawer-version-footer').getByRole('button',{name:'تنظیمات',exact:true}).click();

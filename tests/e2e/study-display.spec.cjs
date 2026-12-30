@@ -33,13 +33,12 @@ test("display switches are independent and preserve saved words and personal edi
   const top = n => paper.locator('[data-ayah="'+n+'"][data-word="1"] .quran-word').evaluate(el => el.getBoundingClientRect().top);
   await page.evaluate(() => document.fonts.ready);
   const first = await top(2);
-  expect(await mark()).toBe("none");
+  expect(await mark()).toBe('"؛"');
   const settings = await displaySettings(page);
   const punctuation = settings.getByRole("switch",{name:"نشانه‌گذاری آیات"});
   const paragraphs = settings.getByRole("switch",{name:"پاراگراف‌بندی و تورفتگی"});
   await expect(paragraphs).not.toBeChecked();
-  await punctuation.click();
-  await expect.poll(mark).toBe('"؛"');
+  await expect(punctuation).toBeChecked();
   await paragraphs.click();
   await expect.poll(async () => (await top(3)) - (await top(2))).toBeGreaterThan(30);
   await punctuation.click();
@@ -85,7 +84,7 @@ test("app settings configure the notebook only", async ({page}) => {
   await page.locator(".settings-screen").getByRole("switch",{name:"نشانه‌گذاری آیات"}).click();
   await expect(page.locator(".quran-word[data-after]")).toHaveCount(0);
   await page.goto("/study?s=1");
-  await expect(page.locator(".study-paper[data-punctuation]")).toBeVisible();
+  await expect(page.locator(".study-paper:not([data-punctuation])")).toBeVisible();
   await expect(editor(page).locator(".ayah-marker")).toHaveCount(7);
   expect(await notebook(page)).toBeNull();
 });

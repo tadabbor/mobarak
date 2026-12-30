@@ -9,7 +9,7 @@ const choices = ["punctuation", "paragraphs"] as const;
 export function useStudyDisplay() {
   const [values, setValues] = useState(() => {
     const saved = readStored<Record<string, unknown> | null>(key, null);
-    return { punctuation: saved?.punctuation === true, paragraphs: saved?.paragraphs === true };
+    return { punctuation: saved?.punctuation !== false, paragraphs: saved?.paragraphs === true };
   });
   function toggle(name: typeof choices[number]) {
     const next = { ...values, [name]: !values[name] };

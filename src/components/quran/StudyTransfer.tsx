@@ -215,9 +215,9 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
               }}/>
             <div className="study-file-actions">
               {outgoing && <button onClick={()=>send(outgoing.file,false)}>
-                <Download/>{st("exportStudy")}</button>}
+                <Upload/>{st("exportStudy")}</button>}
               <button disabled={busy || unsafe} onClick={()=>input.current?.click()}>
-                <Upload/>{st(busy?"checkingStudy":"pickStudy")}</button>
+                <Download/>{st(busy?"checkingStudy":"pickStudy")}</button>
               {outgoing?.share && <button onClick={()=>send(outgoing.file,true)}><Share2/>{st("shareStudy")}</button>}
             </div>
             <div className="transfer-row">

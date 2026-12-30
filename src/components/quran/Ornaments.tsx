@@ -19,7 +19,7 @@ export function HizbMark({ hizb, quarter }: { hizb: number; quarter: number }) {
 }
 
 export function SujudMark({kind}:{kind:'obligatory'|'recommended'}) {
-  return <span className={`sujud-mark sujud-${kind}`} title={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'} aria-label={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'}><SujudIcon /></span>
+  return <span style={{width:28,height:28,margin:"-2px 2px",fontSize:14,lineHeight:"9.24px",transform:"translateY(-4px)"}} className={`sujud-mark sujud-${kind}`} title={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'} aria-label={kind==='obligatory'?'سجدهٔ واجب':'سجدهٔ مستحب'}><SujudIcon /></span>
 }
 
 /** The exact SVG supplied for the Quran reader. Color comes from its wrapper. */

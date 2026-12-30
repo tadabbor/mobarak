@@ -2352,14 +2352,14 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  width:2.2em;
-  height:2.2em;
-  margin:0 0.12em;
-  font-size:0.42em;
-  line-height:1;
-  vertical-align:-0.72em;
+  width:28px;
+  height:28px;
+  margin:-2px;
+  font-size:14px;
+  line-height:9.24px;
+  vertical-align:middle;
 }
-.sujud-mark svg { width:1.8em; height:1.8em; fill:none; }
+.sujud-mark svg { width:28px; height:28px; fill:none; }
 .sujud-obligatory { color:#dd820b; }
 .sujud-recommended { color:var(--ink-soft); }
 

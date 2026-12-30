@@ -137,3 +137,9 @@ shows the current local date using the selected calendar.
 
 The reading screen switch omits explanatory text when off. The unsupported,
 waiting, active, failure and retry states remain available.
+
+Changing the reader punctuation preference invalidates the measured flow
+edges, translation fragments and Mushaf lines even when the frame stays
+the same size. A closing mark supplies the optical edge in flow mode.
+The regular Mushaf spread reserves half an em for marks when enabled.
+The opening spread continues to use its own fitted size.

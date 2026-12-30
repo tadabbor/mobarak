@@ -23,12 +23,14 @@ export function naturalEnding(surah: number, ayah: number, verseCount: number) {
   return surah >= 106 && (ayah === verseCount || (surah === 114 && ayah === 5))
 }
 
-export function mushafType(width: number, lines: LineMeasure[], opening: boolean, strokeWidth = 0) {
+export function mushafType(width: number, lines: LineMeasure[], opening: boolean, strokeWidth = 0, punctuation = false) {
   // The same frame width must give the same reading size on consecutive
   // pages. Only the opening spread has a deliberately different scale.
   const base = opening
     ? Math.min(width/12, ...lines.map(({units,gaps,fixed=0}) => (width-fixed)/(units+.2*gaps)))
-    : width/17.5
+    // Reserve half an em for editorial marks across the entire spread.
+    // Per-line fitting still handles denser rows and fixed verse markers.
+    : width / (punctuation ? 18 : 17.5)
   const sizes = lines.map(({ units, gaps, fixed=0, extensions=[], ending=false }) => {
     const room = width-fixed
     const natural = (units + target*gaps) * base

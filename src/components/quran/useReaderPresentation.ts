@@ -1,11 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useState, type SetStateAction } from 'react'
+import { createContext, useCallback, useEffect, useState, type SetStateAction } from 'react'
 import { readStored, writeStored } from '@/lib/reader-storage'
 import { clampScale, initialReaderScales, resolveInitialTranslator } from '@/lib/reader-settings'
 import type { ReadingMode } from '@/lib/verse-link'
 import { useReaderTheme } from './Appearance'
 import type { Translator } from '@/lib/quran'
+
+// A display change can reflow words without resizing the page frame.
+export const ReaderPunctuation = createContext(false)
 
 /**
  * The reader's presentation settings, as one owned piece of state instead of

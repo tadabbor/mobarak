@@ -2,7 +2,8 @@
 import {translationDirection,translationLanguage} from '@/lib/translations'
 import {t} from '@/lib/i18n'
 
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { ReaderPunctuation } from './useReaderPresentation'
+import { useContext, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { SurahData, Translations, Translator } from '@/lib/quran'
 
 type Fragment = { verse: number; text: string; left: number; top: number; width: number; fontSize: number }
@@ -11,6 +12,7 @@ type Fragment = { verse: number; text: string; left: number; top: number; width:
 export default function FlowTranslations({ container, surah, trans, translator, fontSize }: {
   container: RefObject<HTMLDivElement | null>; surah: SurahData; trans: Translations | null; translator: Translator; fontSize: number
 }) {
+  const punctuation = useContext(ReaderPunctuation)
   const anchor = useRef<HTMLSpanElement>(null)
   const [fragments, setFragments] = useState<Fragment[]>([])
   useLayoutEffect(() => {
@@ -62,7 +64,7 @@ export default function FlowTranslations({ container, surah, trans, translator, 
     // Finalize line spacing before the parent positions the new surah.
     measure()
     return () => { live = false; observer.disconnect(); cancelAnimationFrame(frame); root.style.lineHeight = '2.05'; root.style.paddingBottom = '' }
-  }, [container, surah, trans, translator, fontSize])
+  }, [container, surah, trans, translator, fontSize, punctuation])
   return <><span ref={anchor} hidden aria-hidden="true" />{fragments.map((f, i) => <span key={i} className="verse-translation" dir={translationDirection(translator)} lang={translationLanguage(translator)} data-translation-verse={f.verse}
     style={{ left: f.left, top: f.top, width: f.width, fontSize: f.fontSize }}>{f.text}</span>)}</>
 }

@@ -1,7 +1,8 @@
 'use client'
 import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from '@/lib/root-comparison'
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { ReaderPunctuation } from './useReaderPresentation'
+import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Translator, Verse, SurahData, SurahMeta, Translations } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
 import { QuranVerse } from './QuranText'
@@ -40,12 +41,13 @@ export function FlowSurface({ children }: { children: ReactNode }) {
 
 /** Continuous, flowing surah view (متن پیوسته) */
 export default function FlowPage({ sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onPlayOpening, onOpenSurahs }: Props) {
+  const punctuation = useContext(ReaderPunctuation)
   const textRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const text = textRef.current
     if (!text) return
-    return alignFlowEdges(text)
-  }, [surah, fontSize])
+    return alignFlowEdges(text, punctuation)
+  }, [surah, fontSize, punctuation])
   return (
     <div>
       <div style={{ fontSize: fontSize * 1.12 }}>
@@ -96,7 +98,7 @@ export default function FlowPage({ sm, surah, trans, showTrans, translator, font
 // Justification aligns advance boxes. Hafs leaves different amounts of ink
 // outside those boxes, particularly under a final ra. Correct only the painted
 // left edge of full lines, without reflowing the selectable text or its spaces.
-function alignFlowEdges(text: HTMLElement) {
+function alignFlowEdges(text: HTMLElement, punctuation: boolean) {
   const ctx = document.createElement('canvas').getContext('2d')
   if (!ctx) return
   ctx.direction = 'rtl'
@@ -121,15 +123,20 @@ function alignFlowEdges(text: HTMLElement) {
     const changes: [HTMLElement, number][] = []
     const tokens = text.querySelectorAll<HTMLElement>('.quran-word, .ayah-marker')
     for (const token of tokens) {
-      const rect = token.getBoundingClientRect()
+      // A suffix is painted by the wrapper, outside the Hafs stem. Align
+      // its actual ink and move the word and punctuation together.
+      const wrapper = token.parentElement!
+      const suffix = punctuation && token.dataset.wordPart === 'stem' && wrapper.dataset.readerAfter
+      const edge = suffix ? wrapper : token
+      const rect = edge.getBoundingClientRect()
       const gap = rect.left - box.left
       if (gap > size * .32 || token === tokens[tokens.length - 1]) continue
-      const style = getComputedStyle(token)
-      ctx.font = style.fontSize + ' Hafs'
-      const metrics = ctx.measureText(token.textContent ?? '')
-      const inset = (rect.width - metrics.width) / 2 - metrics.actualBoundingBoxLeft
+      const style = getComputedStyle(edge, suffix ? '::after' : null)
+      ctx.font = style.fontSize + ' ' + (suffix ? style.fontFamily : 'Hafs')
+      const metrics = ctx.measureText(suffix || token.textContent || '')
+      const inset = (suffix ? 0 : (rect.width - metrics.width) / 2) - metrics.actualBoundingBoxLeft
       const shift = size * .04 - gap - inset
-      if (Math.abs(shift) > .2 && Math.abs(shift) <= size * .35) changes.push([token, shift])
+      if (Math.abs(shift) > .2 && Math.abs(shift) <= size * .35) changes.push([edge, shift])
     }
     for (const [token, shift] of changes) {
       token.dataset.opticalEdge = ''

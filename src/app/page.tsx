@@ -10,7 +10,7 @@ import { readStored, writeStored } from '@/lib/reader-storage'
 import { clampScale, readerFontSize, rememberSurah, removeBookmark, stepScale, togglePinnedSurah } from '@/lib/reader-settings'
 import { useReadingRoute } from '@/components/quran/useReadingRoute'
 import { useStartupSplash } from '@/components/quran/useStartupSplash'
-import { useReaderPresentation } from '@/components/quran/useReaderPresentation'
+import { ReaderPunctuation, useReaderPresentation } from '@/components/quran/useReaderPresentation'
 import { inComparison } from '@/lib/root-comparison'
 import { useComparison } from '@/components/quran/useComparison'
 import { occurrenceSearchStart, useSearchNavigation } from '@/components/quran/useSearchNavigation'
@@ -815,6 +815,7 @@ export default function Home() {
         </div>
       )}
           <QuranClipboard translator={translator} root={mainRef} meta={meta} />
+          <ReaderPunctuation.Provider value={presentation.punctuation}>
           <ReaderSearchHighlights value={search.quickOpen?search.quickHighlights:null}
             verse={search.returnToSearch && !search.quickOpen && !search.advancedOpen && !search.searchAndGoOpen ? search.returnToUnified?.highlight : undefined}>
           {readerFailed && mode === 'flow' ? (
@@ -867,6 +868,7 @@ export default function Home() {
             </SurahPull>
           )}
           </ReaderSearchHighlights>
+          </ReaderPunctuation.Provider>
         </main>
 
         {rootPanel}

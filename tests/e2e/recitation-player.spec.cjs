@@ -270,9 +270,12 @@ test('practice crosses a chapter, finishes its opening and returns paused to the
   await settings.getByLabel('از آیه',{exact:true}).press('Enter')
   await settings.getByRole('button',{name:'تا سوره'}).click()
   await page.locator('.address-option').filter({hasText:'بقره'}).click()
+  // Let the surah dialog finish restoring focus before editing the endpoint.
+  await expect(page.locator('.address-option')).toHaveCount(0)
   const to=settings.getByLabel('تا آیه',{exact:true})
   await to.fill('۱')
   await to.press('Enter')
+  await expect(settings.locator('.range-editor small')).toContainText('بقره ۱')
   await settings.getByRole('group',{name:'تکرار هر آیه'}).getByRole('button',{name:'بدون تکرار'}).click()
   await settings.getByRole('button',{name:'خاموش',exact:true}).click()
   await settings.locator('.recitation-apply').click()

@@ -5,7 +5,7 @@ import type {WordSlice} from "./study-phrases"
 import {notesOn,noteTracks,type RangeNote} from "@/lib/study-notes"
 import type {Node as DocNode} from "@tiptap/pm/model"
 import type {Editor} from "@tiptap/core"
-import type {Transaction} from "@tiptap/pm/state"
+import {Selection, type Transaction} from "@tiptap/pm/state"
 import {bounds,lineBands,matchBands,passage,type Edge,type Span,type Line} from "./study-selection"
 
 type Pick=WordSlice & {text:string}
@@ -266,6 +266,18 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         return
       }
       if(edge && e.key==="Escape"){e.preventDefault();dismiss();return}
+      // Keep the editor position synchronous with document navigation.
+      // Enter can arrive before the browser's selectionchange reaches ProseMirror.
+      if(e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && e.target===root &&
+        (e.key==="Home" || e.key==="End")){
+        e.preventDefault()
+        e.stopPropagation()
+        if(edge){clear();notify(null)}
+        const {doc,tr}=editor.state
+        const destination=e.key==="Home"?Selection.atStart(doc):Selection.atEnd(doc)
+        view.dispatch(tr.setSelection(destination).scrollIntoView())
+        return
+      }
       if(e.key!=="ArrowLeft" && e.key!=="ArrowRight")return
       const forward=e.key==="ArrowLeft"
       if(!e.shiftKey){

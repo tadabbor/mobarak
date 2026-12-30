@@ -7,7 +7,8 @@ test.beforeEach(async ({page}) => {
   })
 })
 
-test('Hafs mark positioning and optical left margin follow flow width', async ({page}) => {
+for (const punctuation of [false,true]) test('Hafs mark positioning and optical left margin follow flow width, punctuation '+punctuation, async ({page}) => {
+  await page.addInitScript(enabled => localStorage.setItem('mushaf.punctuation',JSON.stringify(enabled)), punctuation)
   await page.goto('/s/17/a/86')
   const surface = page.locator('.surah-pull-content .flow-quran')
   const word = surface.locator('[data-verse="51"] .quran-word').filter({hasText:'عَسَىٰ'}).first()
@@ -35,14 +36,25 @@ test('Hafs mark positioning and optical left margin follow flow width', async ({
         rows.at(-1).token=token
       }
       const left = el.getBoundingClientRect().left
+      let markedEdges=0
       const offsets=rows.slice(0,-1).map(({token})=>{
+        // When an editorial mark closes the row its ink is the margin.
+        const word=token.closest('[data-reader-after]')
+        if(word && getComputedStyle(word,'::after').content!=='none'){
+          markedEdges++
+          const style=getComputedStyle(word,'::after')
+          ctx.font=style.fontSize+' '+style.fontFamily
+          const mark=ctx.measureText(word.dataset.readerAfter)
+          return word.getBoundingClientRect().left-left-mark.actualBoundingBoxLeft
+        }
         const box=token.getBoundingClientRect()
         ctx.font=getComputedStyle(token).fontSize+' Hafs'
         const m=ctx.measureText(token.textContent)
         return box.left-left+(box.width-m.width)/2-m.actualBoundingBoxLeft
       })
-      return {count:rows.length, isolated, worst:Math.max(...offsets.map(x=>Math.abs(x-.04*size)))}
+      return {count:rows.length, isolated, markedEdges, worst:Math.max(...offsets.map(x=>Math.abs(x-.04*size)))}
     })
+    expect(result.markedEdges>0).toBe(punctuation)
     expect(result.isolated).toBe(0)
     expect(result.count).toBeGreaterThan(50)
     expect(result.worst).toBeLessThan(1.25)

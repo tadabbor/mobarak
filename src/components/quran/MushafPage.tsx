@@ -1,7 +1,8 @@
 'use client'
 import { comparisonSide, inComparison, inVerseRange, type ComparisonRange } from '@/lib/root-comparison'
 
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { ReaderPunctuation } from './useReaderPresentation'
+import { useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import type { Meta, SurahData, SurahMeta, Verse } from '@/lib/quran'
 import { divisionStart } from '@/lib/mushaf-divisions'
 import { Bismillah, HizbMark, SujudMark, SurahBand } from './Ornaments'
@@ -49,6 +50,7 @@ interface Props {
 }
 
 export default function MushafPage({ meta, page, pageData, preview, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onPlayOpening, onOpenSurahs }: Props) {
+  const punctuation = useContext(ReaderPunctuation)
   const frameRef = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => {
     const map = new Map<number, LineItem[]>()
@@ -162,7 +164,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
           extensions: candidates[i] }
       })
       const strokeWidth = ctx ? ctx.measureText('ـ').width / 100 : 0
-      const { base, sizes } = mushafType(available, runs, page <= 2, strokeWidth)
+      const { base, sizes } = mushafType(available, runs, page <= 2, strokeWidth, punctuation)
       frame.style.fontSize = base + 'px'
       pageLines.forEach((line, i) => {
         // Insert from rightmost string offset first so earlier offsets stay valid.
@@ -230,7 +232,7 @@ export default function MushafPage({ meta, page, pageData, preview, selection, h
     document.fonts.ready.then(measure)
     document.fonts.addEventListener("loadingdone", measure)
     return () => { live = false; restore(); observer.disconnect(); document.fonts.removeEventListener("loadingdone", measure) }
-  }, [analysisSelection, comparisonRange, lines, meta, page])
+  }, [analysisSelection, comparisonRange, lines, meta, page, punctuation])
 
   const n = lineNums.length
 

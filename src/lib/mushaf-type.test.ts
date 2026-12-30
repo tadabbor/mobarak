@@ -63,6 +63,17 @@ test('all candidate joins in the corpus preserve the copied word',async()=>{
   }
 })
 
+test('punctuated lines share the same reading scale across pages',()=>{
+  const width=331
+  const dense={units:16.1,gaps:9,fixed:24}
+  const sparse={units:12,gaps:6}
+  const a=mushafType(width,[dense],false,0,true)
+  const b=mushafType(width,[sparse],false,0,true)
+  expect(a.base).toBe(b.base)
+  expect(b.sizes[0].size-a.sizes[0].size).toBeLessThan(a.base*.04)
+  expect(mushafType(width,[sparse],false).base).toBe(width/17.5)
+})
+
 test('changing page density cannot enlarge a sparse line',()=>{
   const sparse={units:11,gaps:6,ending:false}
   const dense={units:18,gaps:9,ending:false}

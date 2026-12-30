@@ -783,8 +783,8 @@ test("notebook transfers use opposite actions and print only the report", async 
   await page.locator(".study-index-trigger").click();
   await page.locator(".study-index").getByTitle("ورود و خروج فایل دفتر").click();
   const dialog = page.getByRole("dialog", {name:"ورود و خروج فایل دفتر"});
-  await expect(dialog.getByRole("button",{name:"برون‌بری پشتیبان"}).locator(".lucide-download")).toBeVisible();
-  await expect(dialog.getByRole("button",{name:"درون‌ریزی پشتیبان"}).locator(".lucide-upload")).toBeVisible();
+  await expect(dialog.getByRole("button",{name:"برون‌بری پشتیبان"}).locator(".lucide-upload")).toBeVisible();
+  await expect(dialog.getByRole("button",{name:"درون‌ریزی پشتیبان"}).locator(".lucide-download")).toBeVisible();
   await expect(dialog).not.toContainText("بدون رمز");
   const download = page.waitForEvent("download");
   await dialog.getByRole("button",{name:"Word"}).click();

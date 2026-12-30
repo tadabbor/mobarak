@@ -41,7 +41,7 @@ test('reading preview follows both shared switches, mode and active palette',asy
  await page.keyboard.press('Escape')
  await expect(screen).toBeHidden()
  await page.locator('.reader-toolbar').getByRole('button',{name:'تنظیمات نمایش'}).click()
- await expect(page.locator('.reader-display-menu').getByRole('switch')).toHaveAttribute('aria-checked','true')
+ await expect(page.locator('.reader-display-menu').getByRole('switch',{name:'نمایش ترجمه'})).toHaveAttribute('aria-checked','true')
 })
 test('library selects all 114 across pages, keeps filters independent and protects essentials',async({page})=>{
  const list=await library(page)

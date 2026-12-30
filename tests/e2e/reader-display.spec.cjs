@@ -8,7 +8,7 @@ test('eye menu shares persistent display settings and preserves the reading rout
  const menu=page.getByRole('dialog',{name:'تنظیمات نمایش',exact:true});await expect(menu).toBeVisible();
  const box=await menu.boundingBox(),viewport=page.viewportSize();
  expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(viewport.width);expect(box.y+box.height).toBeLessThanOrEqual(viewport.height);
- const punctuation=menu.getByRole('switch',{name:'نشانه‌گذاری آیات'});
+ const punctuation=menu.getByRole('switch',{name:'علائم نگارشی'});
  await expect(punctuation).toBeChecked();
  const mark=page.locator('main [data-reader-after]').first();
  await expect(mark).toHaveCount(1);

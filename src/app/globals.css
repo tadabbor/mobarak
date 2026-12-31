@@ -341,16 +341,31 @@ body {
 }
 [data-theme='paper'] .ayah-marker { color: var(--teal); }
 @media screen and (forced-colors: none) {
-  @supports (background-clip: text) {
+  @supports (background-clip: text) and (mix-blend-mode: multiply) {
     /* Hafs joins the digits and frame in one glyph. Color the center like
        the surah title and clip the brown outer ring to the ornament. */
     [data-theme='paper'] .ayah-marker {
-      background-image:
-        radial-gradient(ellipse .31em .205em at 50% 56%, currentColor 99%, var(--gold-deep) 100%),
-        radial-gradient(ellipse .30em .198em at 50% 56%,
-          color-mix(in srgb, var(--gold) 68%, var(--paper)) 95%, transparent 100%);
-      background-clip: text, border-box;
+      position: relative;
+      isolation: isolate;
+      background-image: radial-gradient(ellipse .31em .205em at 50% 56%, currentColor 99%, var(--gold-deep) 100%);
+      background-clip: text;
       -webkit-text-fill-color: transparent;
+    }
+    /* Keep the paper tint separate from the text clip, even on mobile engines
+       that apply only one clip mode to multiple background layers. */
+    [data-theme='paper'] .ayah-marker::before {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      top: 56%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: .60em;
+      height: .396em;
+      border-radius: 50%;
+      background: var(--gold);
+      opacity: .68;
+      mix-blend-mode: multiply;
     }
   }
 }

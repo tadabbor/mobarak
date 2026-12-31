@@ -498,8 +498,8 @@ export default function StudyPaper({
         {!focus && <StudyOverlay selectionCommand={selectionCommand} additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
           indexActions={close=><>
             {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go} onPick={close}/>}
-            <button type="button" className="icon-btn study-sync-trigger" title={st("gitTitle")}
-              aria-label={st("gitTitle")} onClick={()=>{close();setLoginFailed(false);setSyncOpen(true)}}><Cloud size={20}/></button>
+            <button type="button" className="study-sync-trigger" title={st("gitTitle")}
+              aria-label={st("gitEntry")} onClick={()=>{close();setLoginFailed(false);setSyncOpen(true)}}><Cloud size={17}/>{st("gitEntry")}</button>
             <StudyTransfer editor={activeEditor} data={data} onImported={onImported}
               unsafe={status === "storageError" || status === "studyChanged"}/>
           </>}/>}

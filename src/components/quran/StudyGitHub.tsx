@@ -1,5 +1,5 @@
 "use client";
-import {Cloud,CloudUpload,CloudDownload,GitMerge,History,LogOut,Share2} from "lucide-react";
+import {ExternalLink,MousePointer2,Pause,Play,RotateCcw,CloudUpload,CloudDownload,GitMerge,History,LogOut,Share2} from "lucide-react";
 import {studyCloud,syncCall} from "@/lib/study-sync";
 import {useState,useEffect} from "react";
 import type {Editor,JSONContent} from "@tiptap/core";
@@ -21,16 +21,45 @@ function counts(doc:JSONContent){
   return st("studyCounts",{headings,notes});
 }
 
-function SetupSteps({manage,refresh,busy}:{manage?:string;refresh?:()=>void;busy?:boolean}){
-  return <ol className="sync-steps">
-    <li><b>{st("gitFolder")}</b><p>{st("gitFolderHelp")}</p>
-      {manage && <a href="https://github.com/new?name=mobarak-study&visibility=private" target="_blank" rel="noreferrer">{st("gitNew")} ↗</a>}</li>
-    <li><b>{st("gitPermit")}</b><p>{st("gitPermitHelp")}</p>
-      {manage && <a className="transfer-action primary" href={manage} target="_blank" rel="noreferrer">{st("gitManage")} ↗</a>}</li>
-    <li><b>{st("gitReturn")}</b><p>{st("gitHow")}</p>
-      {refresh && <button type="button" className="transfer-action" disabled={busy} onClick={refresh}>{st("gitRefresh")}</button>}</li>
-  </ol>;
+const frames=[
+  ["GitHub","Email address","Sign up","gitDemoA"],
+  ["GitHub","mobarak study","Authorize","gitDemoB"],
+  ["New repository","Repository name","mobarak-study","gitDemoC"],
+  ["mobarak-study","● Private","Create repository","gitDemoD"],
+  ["Install mobarak study","● Only select repositories","✓ mobarak-study","gitDemoE"],
+  ["mobarak study","✓ mobarak-study","Install / Save","gitDemoF"],
+  ["Mobarak","mobarak-study","","gitDemoG"]
+] as const;
+
+function SyncDemo({start}:{start:number}){
+  const [step,setStep]=useState(start);
+  const [playing,setPlaying]=useState(()=>typeof window!=="undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const last=frames.length-1;
+  useEffect(()=>{
+    if(!playing || step===last)return;
+    const timer=setTimeout(()=>setStep(step+1),3600);
+    return ()=>clearTimeout(timer);
+  },[step,playing,last]);
+  const [title,row,action,hint]=frames[step];
+  return <div className="book-demo">
+    <div key={step} className="book-screen" aria-hidden="true" dir="ltr">
+      <div><i/> {title}<span dir="auto">{st("gitPreview")}</span></div>
+      <p>{row}</p>
+      <b dir="auto">{action||st("gitFirst")}<MousePointer2 size={21}/></b>
+    </div>
+    <p>{st(hint)}</p>
+    <div className="book-controls">
+      {frames.map((frame,i)=><button key={i} type="button" aria-label={st(frame[3])}
+        aria-current={step===i?"step":undefined} onClick={()=>{setPlaying(false);setStep(i)}}>{i+1}</button>)}
+      <button type="button" aria-label={st(step===last?"gitAgain":playing?"gitPause":"gitPlay")}
+        onClick={()=>{if(step===last){setStep(start);setPlaying(true)}else setPlaying(!playing)}}>
+        {step===last?<RotateCcw size={16}/>:playing?<Pause size={16}/>:<Play size={16}/>}
+      </button>
+    </div>
+  </div>;
 }
+
+const newRepo="https://github.com/new?name=mobarak-study&visibility=private";
 
 export default function StudyGitHub({data,editor,done,failed,unsafe}:{
   data:SurahData;editor:Editor;done:()=>void;failed:boolean;unsafe:boolean;
@@ -46,6 +75,9 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [available,setAvailable]=useState(true);
+  const [signup,setSignup]=useState(false);
+  const [setup,setSetup]=useState<"new"|"grant"|"check">("new");
+  const [prepared,setPrepared]=useState(false);
   useEffect(()=>{
     let alive=true;
     void run(async()=>{
@@ -77,7 +109,7 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
     setBusy(true);setError("");setNotice("");
     try{await work()}catch(e){
       const message=e instanceof Error?e.message:"";
-      if(message==="gitUnavailable")setAvailable(false);
+      if(message==="gitUnavailable"){setAvailable(false);return}
       if(message==="gitLogin"){setLogin("");setReview(undefined);setRepos([]);setManage("")}
       const known=["gitUnavailable","gitLogin","gitFail","gitProjectName","gitAccess","gitName","gitRace","studyChanged","importError","studyTooLarge","transferStorageError"] as const;
       setError(st(known.find(k=>k===message)??"gitFail"));
@@ -147,36 +179,47 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
   const incoming=r?.remote && !same && JSON.stringify(r.merged)===JSON.stringify(r.remote);
   return <section className="study-git">
     {!login ? <div className="sync-connect">
-      <Cloud size={40} aria-hidden="true"/>
       <strong>{st("gitWelcome")}</strong>
-      <p className="transfer-help">{st("gitIntro")}</p>
+      <p className="transfer-help">{st("gitIntro")} {st("gitManual")}</p>
       {failed&&<p role="alert">{st("gitDenied")}</p>}
-      {available && <button className="transfer-action primary" disabled={busy||unsafe}
-        onClick={()=>location.assign("/api/study/github?start="+data.n)}>{st("gitAuthorize")}</button>}
-      <details className="sync-guide"><summary>{st("gitGuide")}</summary>
-        <a href="https://github.com/signup" target="_blank" rel="noreferrer">{st("gitSignup")} ↗</a>
-        <p>{st("gitAccountHelp")}</p>
-        <SetupSteps/>
-      </details>
+      {signup?<><a className="book-go" target="_blank" rel="noreferrer" href="https://github.com/signup">{st("gitSignup")} <ExternalLink size={16} aria-hidden="true"/></a>
+        <button type="button" className="book-alt" onClick={()=>setSignup(false)}>{st("gitReady")}</button></>
+        :<>
+        {available?<button type="button" className="book-go" disabled={busy||unsafe}
+          onClick={()=>location.assign("/api/study/github?start="+data.n)}>{st("gitStart")}</button>:
+          <><a className="book-go" href={newRepo} target="_blank" rel="noreferrer" onClick={()=>setPrepared(true)}>{st("gitMake")} <ExternalLink size={16} aria-hidden="true"/></a>
+          <small role="status">{st(prepared?"gitWaiting":"gitLocalHint")}</small></>}
+        <button type="button" className="book-alt" onClick={()=>setSignup(true)}>{st("gitNoAccount")}</button>
+      </>}
+      <SyncDemo key={signup?"signup":available?"login":"prep"} start={signup?0:available?1:2}/>
       <small>{st("gitScope")}</small>
     </div> : <>
     <div className="sync-account">
       <bdi dir="ltr">@{login}</bdi>
       <button type="button" disabled={busy} onClick={()=>run(async()=>{
-        await syncCall("logout");setLogin("");setRepos([]);setReview(undefined);
+        await syncCall("logout");setLogin("");setSetup("new");setRepos([]);setReview(undefined);
         localStorage.removeItem(pref+":"+login);
       })}><LogOut size={15}/>{st("gitDisconnect")}</button>
     </div>
     {!r?<div className="sync-connect">
       {repos.length>0 && <><strong>{st("gitRepo")}</strong>
         <div className="sync-list">{repos.map(repo=>
-          <button type="button" disabled={busy||unsafe} key={repo} dir="ltr"
+          <button type="button" className="book-go" disabled={busy||unsafe} key={repo} dir="ltr"
             onClick={()=>run(()=>compare(repo))}>{repo}</button>)}</div></>}
       {all && <p role="alert" className="transfer-warning">{st("gitAllAccess")}</p>}
-      <details className="sync-guide" open={!repos.length}>
-        <summary>{st("gitSteps")}</summary>
-        <SetupSteps manage={manage} busy={busy} refresh={()=>run(async()=>{await choose()})}/>
-      </details>
+      {!repos.length && !all && setup==="new" && manage ? <>
+        <strong>{st("gitFolder")}</strong>
+        <a className="book-go" href={newRepo} target="_blank" rel="noreferrer" onClick={()=>setSetup("grant")}>{st("gitMake")} <ExternalLink size={16} aria-hidden="true"/></a>
+        <button type="button" className="book-alt" onClick={()=>setSetup("grant")}>{st("gitExistingFolder")}</button>
+        <SyncDemo start={2}/>
+      </>:<>
+        {manage && <a className={repos.length||setup==="check"?"book-alt":"book-go"} href={manage}
+          target="_blank" rel="noreferrer" onClick={()=>setSetup("check")}>{st("gitManage")} <ExternalLink size={16} aria-hidden="true"/></a>}
+        <button type="button" className={setup==="check"||!manage?"book-go":"book-alt"} disabled={busy}
+          onClick={()=>run(async()=>{if(!(await choose()).length)setNotice(st("gitRetrySetup"))})}>{st("gitFresh")}</button>
+        {!repos.length && <><SyncDemo key={setup} start={setup==="check"?6:4}/>
+          {!all && <button type="button" className="book-alt" onClick={()=>setSetup("new")}>{st("gitBackStep")}</button>}</>}
+      </>}
     </div>:<>
       <div className="sync-account">
         <strong dir="ltr">{r.repo}</strong>
@@ -201,7 +244,7 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
         {canMerge&&<button className="transfer-action primary" disabled={busy||unsafe} onClick={()=>setConfirm("combine")}><GitMerge size={18}/>{st("gitMerge")}</button>}
         <div className="transfer-row">
           <button className={"transfer-action"+(!incoming&&!canMerge&&!r.conflict?" primary":"")} disabled={busy||unsafe}
-            onClick={()=>r.private && !r.remote?run(()=>apply(r,"push")):setConfirm("push")}><CloudUpload size={18}/>{st("gitPush")}</button>
+            onClick={()=>r.private && !r.remote?run(()=>apply(r,"push")):setConfirm("push")}><CloudUpload size={18}/>{st(r.remote?"gitPush":"gitFirst")}</button>
           {r.remote&&<button className={"transfer-action"+(incoming?" primary":"")} disabled={busy||unsafe} onClick={()=>setConfirm("pull")}><CloudDownload size={18}/>{st("gitPull")}</button>}
         </div>
       </>}
@@ -219,7 +262,7 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
         setNotice(st("gitCopied"));
 
         })}><Share2 size={15}/>{st("gitSendLink")}</button>
-        <a target="_blank" rel="noreferrer" href={url+"/settings/access"}>{st("gitShare")} ↗</a>
+        <a target="_blank" rel="noreferrer" href={url+"/settings/access"}>{st("gitShare")} <ExternalLink size={16} aria-hidden="true"/></a>
       </div>}
       {history && !confirm && <div className="transfer-card">
         {history.map(item=><div key={item.id}>
@@ -232,7 +275,7 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
             setConfirm("pull");
           })}>{st("gitReview")}</button>
         </div>)}
-        <a target="_blank" rel="noreferrer" href={url+"/commits/"+r.branch+"/"+path}>{st("gitAll")} ↗</a>
+        <a target="_blank" rel="noreferrer" href={url+"/commits/"+r.branch+"/"+path}>{st("gitAll")} <ExternalLink size={16} aria-hidden="true"/></a>
       </div>}
 
     </>}

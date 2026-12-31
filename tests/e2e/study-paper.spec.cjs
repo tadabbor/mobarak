@@ -709,7 +709,7 @@ test("only selected occurrences get the full selection color in Mulk",async({pag
   const other=page.locator('.study-bands [data-band="other"]');
   const current=page.locator('.study-bands i:not([data-band])').first();
   await expect(current).toHaveCSS("opacity","1");
-  await expect(other.first()).toHaveCSS("opacity","0.22");
+  await expect(other.first()).toHaveCSS("opacity","0.55");
   const before=await other.count();
   await page.locator(".study-add-match").click();
   await expect(other).toHaveCount(before-1);
@@ -839,4 +839,20 @@ test("heading start moves by verse and focus mode toggles the entire row", async
   await heading.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(firstVerse).toBeVisible();
+});
+
+test("Hajj: fa-qul shows both lighter matches until added",async({page})=>{
+  await page.goto("/study?s=22");
+  await page.locator('.verse-word[data-ayah="68"][data-word="3"] .quran-word').dblclick();
+  const other=page.locator('.study-bands [data-band="other"]');
+  const added=page.locator('.study-bands [data-band="active"]');
+  await expect(other).toHaveCount(2);
+  await expect(other.first()).toHaveCSS("opacity","0.55");
+  await page.locator(".study-add-match").click();
+  await expect(other).toHaveCount(1);
+  await expect(added).toHaveCount(1);
+  await expect(added).toHaveCSS("opacity","1");
+  await page.locator(".study-remove-match").click();
+  await expect(other).toHaveCount(2);
+  await expect(added).toHaveCount(0);
 });

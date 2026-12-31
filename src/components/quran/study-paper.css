@@ -590,7 +590,7 @@
 .study-paper ::selection {background:var(--word-selected);color:var(--ink)}
 .study-paper .study-selecting ::selection {background:transparent;color:inherit}
 .study-paper .verse-word::selection,.study-paper .verse-word ::selection {background:transparent;color:inherit}
-.study-bands i[data-band=other] {opacity:.22}
+.study-bands i[data-band=other] {opacity:.55}
 .study-bands {position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
 .study-bands i {
   position:absolute;border-radius:4px;

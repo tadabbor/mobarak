@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StudyDisplayControls, useStudyDisplay } from "./StudyDisplayControls";
 import { studyLayout } from "@/lib/study-layout";
-import {studyKeyAction,studyTitle} from "@/lib/study-shortcuts";
+import {studyKeyAction,studyTitle,studyShortcut} from "@/lib/study-shortcuts";
 import StudyTransfer from "./StudyTransfer";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -457,7 +457,7 @@ export default function StudyPaper({
       onMouseDown={event=>event.preventDefault()}
       onClick={()=>runAction(action)}>
       <Icon size={18} className={rtl?"rtl-list":""}/>
-      {menu && st(name)}
+      {menu && <>{st(name)}{studyShortcut(name) && <kbd dir="ltr">{studyShortcut(name)}</kbd>}</>}
     </button>;
   }
   return (

@@ -3,7 +3,7 @@ import {useState} from "react";
 import type {Editor,JSONContent} from "@tiptap/core";
 import type {SurahData} from "@/lib/quran";
 import {studyT as st} from "@/lib/study-messages";
-import {gitStudy,mergeStudy,repository} from "@/lib/study-github";
+import {gitStudy,mergeStudy,repository,studyRepositories} from "@/lib/study-github";
 import {studyDocument} from "@/lib/study-document";
 import {checkStudyFile,readStudyFile,studyFile,studyKey,studySummary,installStudy} from "@/lib/study-transfer";
 import {intact} from "./study-structure";
@@ -27,6 +27,9 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
     try{return session?.repo??localStorage.getItem(pref)??""}catch{return ""}
   });
   const [token,setToken]=useState(()=>session?.token??"");
+  const [creating,setCreating]=useState(false);
+  const [project,setProject]=useState("mobarak-study");
+  const [repos,setRepos]=useState<string[]>([]);
   const [review,setReview]=useState<Review>();
   const [confirm,setConfirm]=useState<Action>();
   const [history,setHistory]=useState<{id:string;date:string}[]>();
@@ -45,11 +48,16 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
     setBusy(true);setError("");setNotice("");
     try{await work()}catch(e){
       const message=e instanceof Error?e.message:"";
-      const known=["gitFail","gitAccess","gitName","gitRace","studyChanged","importError","studyTooLarge","transferStorageError"] as const;
+      const known=["gitFail","gitProjectName","gitAccess","gitName","gitRace","studyChanged","importError","studyTooLarge","transferStorageError"] as const;
       setError(st(known.find(k=>k===message)??"gitFail"));
       setConfirm(undefined);
       if(message==="gitRace"||message==="studyChanged")setReview(undefined);
     }finally{setBusy(false)}
+  }
+  async function create(){
+    const [repo]=await studyRepositories(token,project);
+    setCreating(false);setName(repo);setToken("");setRepos([]);
+    setNotice(st("gitCreated",{repo}));
   }
   async function compare(){
     setHistory(undefined);
@@ -115,15 +123,34 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
       <strong>{st("studyOf",{name:data.fa})}</strong>
       <button className="transfer-action" disabled={busy} onClick={back}>{st("returnTransfer")}</button>
     </div>
-    {!r?<form onSubmit={e=>{e.preventDefault();void run(compare)}}>
+    {!r?<form onSubmit={e=>{e.preventDefault();void run(creating?create:compare)}}>
+      <div className="transfer-row">
+        {([false,true] as const).map(mode=><button type="button" key={String(mode)} aria-pressed={mode===creating}
+          className={mode===creating?"transfer-action primary":"transfer-action"} disabled={busy}
+          onClick={()=>{if(mode!==creating){setCreating(mode);setToken("");setRepos([]);setNotice("");setError("")}}}>
+          {st(mode?"gitNewInside":"gitExisting")}</button>)}
+      </div>
+      {creating?<label>{st("gitProject")}<input dir="ltr" required disabled={busy} value={project}
+        onChange={e=>setProject(e.target.value)} maxLength={100} autoCapitalize="none" spellCheck={false}/></label>:<>
       <label>{st("gitRepo")}<input dir="ltr" required disabled={busy} value={name} placeholder="owner/repo"
-        autoCapitalize="none" spellCheck={false} onChange={e=>{setName(e.target.value);setToken("")}}/></label>
-      <a href="https://github.com/new?name=mobarak-study&visibility=private" target="_blank" rel="noreferrer">{st("gitNew")} ↗</a>
+        autoCapitalize="none" spellCheck={false} onChange={e=>setName(e.target.value)}/></label>
+      <a href="https://github.com/new?name=mobarak-study&visibility=private" target="_blank" rel="noreferrer">{st("gitNew")} ↗</a></>}
       <label>{st("gitToken")}<input type="password" autoComplete="off" dir="ltr" required disabled={busy}
-        value={token} onChange={e=>setToken(e.target.value)}/></label>
-      <a href="https://github.com/settings/personal-access-tokens/new?name=Mobarak&contents=write" target="_blank" rel="noreferrer">{st("gitMakeToken")} ↗</a>
-      <p className="transfer-help">{st("gitHint")}</p>
-      <button className="transfer-action primary" disabled={busy||unsafe}>{st("gitCompare")}</button>
+        value={token} onChange={e=>{setToken(e.target.value);setRepos([])}}/></label>
+      {!creating && token.trim() && <button type="button" className="transfer-recover" disabled={busy}
+        onClick={()=>run(async()=>{
+          const rows=await studyRepositories(token);
+          setRepos(rows);
+          if(!rows.length)setNotice(st("gitNone"));
+        })}>{st("gitList")}</button>}
+      {!creating && repos.length>0 && <select dir="ltr" aria-label={st("gitList")} value={name}
+        onChange={e=>setName(e.target.value)} disabled={busy}>
+        <option value="">{st("gitExisting")}</option>
+        {repos.map(repo=><option key={repo} value={repo}>{repo}</option>)}
+      </select>}
+      <a href={creating?"https://github.com/settings/personal-access-tokens/new?name=Mobarak-create&administration=write":"https://github.com/settings/personal-access-tokens/new?name=Mobarak&contents=write"} target="_blank" rel="noreferrer">{st("gitMakeToken")} ↗</a>
+      <p className="transfer-help">{st(creating?"gitCreateHint":"gitHint")}</p>
+      <button className="transfer-action primary" disabled={busy||unsafe||!token.trim()}>{st(creating?"gitCreatePrivate":"gitCompare")}</button>
     </form>:<>
       <div className="transfer-card">
         <strong dir="ltr">{r.repo}</strong>
@@ -142,6 +169,15 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
         <a target="_blank" rel="noreferrer" href={url+"/blob/"+r.branch+"/"+path}>{st("gitFile")} ↗</a>
         <a target="_blank" rel="noreferrer" href={url+"/settings/access"}>{st("gitShare")} ↗</a>
       </div>}
+      {r.sha && !confirm && <button className="transfer-recover" disabled={busy} onClick={()=>run(async()=>{
+        const link=url+"/blob/"+r.branch+"/"+path;
+        if(navigator.share){
+          try{await navigator.share({title:st("studyOf",{name:data.fa}),url:link});return}
+          catch(e){if(e instanceof Error && e.name==="AbortError")return}
+        }
+        await navigator.clipboard.writeText(link);
+        setNotice(st("gitCopied"));
+      })}>{st("gitSendLink")}</button>}
       {history && !confirm && <div className="transfer-card">
         {history.map(item=><div key={item.id}>
           <time>{new Date(item.date).toLocaleString()}</time>
@@ -176,7 +212,7 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
     {error&&<p role="alert">{error}</p>}
     {notice&&<p role="status">{notice}</p>}
     <button type="button" className="transfer-recover" disabled={busy} onClick={()=>{
-      session=undefined;setToken("");setName("");setReview(undefined);setConfirm(undefined);
+      session=undefined;setRepos([]);setToken("");setName("");setReview(undefined);setConfirm(undefined);
       setError("");setNotice("");localStorage.removeItem(pref);
     }}>{st("gitDisconnect")}</button>
   </section>;

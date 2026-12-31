@@ -114,3 +114,23 @@ export function mergeStudy(base:JSONContent,local:JSONContent,remote:JSONContent
   }
   return restore(layout(b.layout,l.layout,r.layout));
 }
+
+export function privateProject(name:string){
+  const value=name.trim();
+  if(!/^[\w.-]{1,100}$/.test(value)||/^\.+$/.test(value))throw Error("gitProjectName");
+  return {name:value,private:true,auto_init:true};
+}
+
+export async function studyRepositories(token:string,create?:string){
+  const project=create===undefined?undefined:privateProject(create);
+  const response=await fetch("https://api.github.com/user/repos"+(project?"":"?per_page=100&sort=pushed"),{
+    method:project?"POST":"GET",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",
+    headers:{Authorization:"Bearer "+token.trim(),Accept:"application/vnd.github+json",
+      ...(project?{"Content-Type":"application/json"}:{})},
+    body:project?JSON.stringify(project):undefined
+  });
+  if(!response.ok)throw Error(project&&response.status===422?"gitProjectName":"gitAccess");
+  const result=await response.json();
+  if(project && result.private!==true)throw Error("gitFail");
+  return (project?[result]:result).map((row:{full_name:string})=>repository(row.full_name)) as string[];
+}

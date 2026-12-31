@@ -1,5 +1,5 @@
 import {test,expect} from "bun:test";
-import {mergeStudy,gitStudy,repository} from "./study-github";
+import {privateProject,mergeStudy,gitStudy,repository} from "./study-github";
 import {studyKeyAction} from "./study-shortcuts";
 
 const doc=(first:string|null=null,second:string|null=null)=>({
@@ -24,4 +24,9 @@ test("Persian keyboard and Word shortcuts use physical keys",()=>{
   expect(action("Digit7",true)).toBe("ordered");
   expect(action("KeyM",true)).toBe("shallower");
   expect(action("KeyM")).toBe("deeper");
+});
+
+test("creation initializes a private repository without notebook data",()=>{
+  expect(privateProject(" my-study ")).toEqual({name:"my-study",private:true,auto_init:true});
+  for(const name of ["", "..", "owner/name","a?b"])expect(()=>privateProject(name)).toThrow();
 });

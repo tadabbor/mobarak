@@ -5,6 +5,8 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { StudyDisplayControls, useStudyDisplay } from "./StudyDisplayControls";
 import { studyLayout } from "@/lib/study-layout";
 import {studyKeyAction,studyTitle,studyShortcut} from "@/lib/study-shortcuts";
+import StudyGitHub from "./StudyGitHub";
+import {Cloud} from "lucide-react";
 import StudyTransfer from "./StudyTransfer";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -150,6 +152,14 @@ export default function StudyPaper({
   const [status, setStatus] = useState<
     "saved" | "storageError" | "studyChanged" | "failed" | "unchanged"
   >("unchanged");
+  const [syncOpen,setSyncOpen]=useState(false);
+  const [loginFailed,setLoginFailed]=useState(false);
+  useEffect(()=>{
+    if(!["#github","#github-error"].includes(location.hash))return;
+    setLoginFailed(location.hash==="#github-error");
+    setSyncOpen(true);
+    history.replaceState(history.state,"",location.pathname+location.search);
+  },[]);
   const [focus,setFocus] = useState(false);
   const [more,setMore]=useState(false);
   const [slots,setSlots]=useState(7);
@@ -488,10 +498,25 @@ export default function StudyPaper({
         {!focus && <StudyOverlay selectionCommand={selectionCommand} additional={additional} editor={activeEditor} data={data} hide={hide} request={request} jump={jump}
           indexActions={close=><>
             {meta && <StudyBrowse editor={activeEditor} meta={meta} n={data.n} go={go} onPick={close}/>}
+            <button type="button" className="icon-btn study-sync-trigger" title={st("gitTitle")}
+              aria-label={st("gitTitle")} onClick={()=>{close();setLoginFailed(false);setSyncOpen(true)}}><Cloud size={20}/></button>
             <StudyTransfer editor={activeEditor} data={data} onImported={onImported}
               unsafe={status === "storageError" || status === "studyChanged"}/>
           </>}/>}
       </>}
+      <Dialog open={syncOpen} onOpenChange={setSyncOpen}>
+        <DialogContent dir={studyDirection()} className="study-transfer study-cloud" showCloseButton={false}>
+          <div className="transfer-title">
+            <DialogTitle>{st("gitTitle")}</DialogTitle>
+            <DialogClose className="icon-btn" aria-label={st("close")}><X size={18}/></DialogClose>
+          </div>
+          <DialogDescription className="transfer-help">{st("studyOf",{name:data.fa})}</DialogDescription>
+          {syncOpen && activeEditor && !activeEditor.isDestroyed &&
+            <StudyGitHub editor={activeEditor} data={data} failed={loginFailed}
+              unsafe={status==="storageError"||status==="studyChanged"}
+              done={()=>{setSyncOpen(false);onImported(data)}}/>}
+        </DialogContent>
+      </Dialog>
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent dir={studyDirection()} className="study-transfer" showCloseButton={false}>
           <div className="transfer-title">

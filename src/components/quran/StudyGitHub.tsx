@@ -1,15 +1,16 @@
 "use client";
-import {useState} from "react";
+import {Cloud,CloudUpload,CloudDownload,GitMerge,History,LogOut,Share2} from "lucide-react";
+import {studyCloud,syncCall} from "@/lib/study-sync";
+import {useState,useEffect} from "react";
 import type {Editor,JSONContent} from "@tiptap/core";
 import type {SurahData} from "@/lib/quran";
 import {studyT as st} from "@/lib/study-messages";
-import {gitStudy,mergeStudy,repository,studyRepositories} from "@/lib/study-github";
+import {mergeStudy,repository} from "@/lib/study-github";
 import {studyDocument} from "@/lib/study-document";
 import {checkStudyFile,readStudyFile,studyFile,studyKey,studySummary,installStudy} from "@/lib/study-transfer";
 import {intact} from "./study-structure";
 
 const pref="mushaf.study.github.v1";
-let session:{repo:string;token:string}|undefined;
 type Review={
   repo:string;branch:string;sha:string;private:boolean;expected:string|null;
   local:JSONContent;remote?:JSONContent;merged?:JSONContent;date?:string;conflict:boolean;
@@ -20,13 +21,11 @@ function counts(doc:JSONContent){
   return st("studyCounts",{headings,notes});
 }
 
-export default function StudyGitHub({data,editor,done,back,unsafe}:{
-  data:SurahData;editor:Editor;done:()=>void;back:()=>void;unsafe:boolean;
+export default function StudyGitHub({data,editor,done,failed,unsafe}:{
+  data:SurahData;editor:Editor;done:()=>void;failed:boolean;unsafe:boolean;
 }){
-  const [name,setName]=useState(()=>{
-    try{return session?.repo??localStorage.getItem(pref)??""}catch{return ""}
-  });
-  const [token,setToken]=useState(()=>session?.token??"");
+  const [login,setLogin]=useState<string>();
+  const [name,setName]=useState("");
   const [creating,setCreating]=useState(false);
   const [project,setProject]=useState("mobarak-study");
   const [repos,setRepos]=useState<string[]>([]);
@@ -36,6 +35,25 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [available,setAvailable]=useState(true);
+  useEffect(()=>{
+    let alive=true;
+    void run(async()=>{
+      const status=await syncCall<{login:string}>("status");
+      if(!alive)return;
+      setLogin(status.login);
+      if(!status.login)return;
+      const saved=localStorage.getItem(pref+":"+status.login);
+      if(saved){setName(saved);await compare(saved,status.login)}
+      else await choose();
+    });
+    return ()=>{alive=false};
+  },[]);
+  async function choose(){
+    setReview(undefined);setHistory(undefined);setConfirm(undefined);
+    const rows=await syncCall<string[]>("list");
+    setRepos(rows);setCreating(!rows.length);
+  }
   const key=(repo:string,branch:string)=>[pref,repo,branch,data.n].join(":");
   function validate(doc:JSONContent){
     checkStudyFile(studyFile(data,doc),data);
@@ -48,21 +66,23 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
     setBusy(true);setError("");setNotice("");
     try{await work()}catch(e){
       const message=e instanceof Error?e.message:"";
-      const known=["gitFail","gitProjectName","gitAccess","gitName","gitRace","studyChanged","importError","studyTooLarge","transferStorageError"] as const;
+      if(message==="gitUnavailable")setAvailable(false);
+      if(message==="gitLogin")setLogin("");
+      const known=["gitUnavailable","gitLogin","gitFail","gitProjectName","gitAccess","gitName","gitRace","studyChanged","importError","studyTooLarge","transferStorageError"] as const;
       setError(st(known.find(k=>k===message)??"gitFail"));
       setConfirm(undefined);
       if(message==="gitRace"||message==="studyChanged")setReview(undefined);
     }finally{setBusy(false)}
   }
   async function create(){
-    const [repo]=await studyRepositories(token,project);
-    setCreating(false);setName(repo);setToken("");setRepos([]);
-    setNotice(st("gitCreated",{repo}));
+    const [repo]=await syncCall<string[]>("create",{project});
+    setCreating(false);setName(repo);setRepos([repo,...repos]);
+    await compare(repo);
   }
-  async function compare(){
+  async function compare(input=name,user=login){
     setHistory(undefined);
-    const repo=repository(name);
-    const api=gitStudy(repo,token.trim(),data.n);
+    const repo=repository(input);
+    const api=studyCloud(repo,data.n);
     const expected=localStorage.getItem(studyKey(data.n));
     const local=validate(editor.getJSON());
     const meta=await api.inspect();
@@ -85,8 +105,7 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
       }catch{result.conflict=true}
     }
     if(editor.isDestroyed)return;
-    session={repo,token:token.trim()};
-    localStorage.setItem(pref,repo);
+    localStorage.setItem(pref+":"+user,repo);
     if(remote && JSON.stringify(local)===JSON.stringify(remote.doc))localStorage.setItem(key(repo,meta.branch),meta.sha);
     setReview(result);
     setName(repo);
@@ -94,7 +113,7 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
   async function apply(r:Review,action:Action){
     if(unsafe || editor.isDestroyed || localStorage.getItem(studyKey(data.n))!==r.expected ||
       JSON.stringify(editor.getJSON())!==JSON.stringify(r.local))throw Error("studyChanged");
-    const api=gitStudy(r.repo,token.trim(),data.n);
+    const api=studyCloud(r.repo,data.n);
     const baseKey=key(r.repo,r.branch);
     if(action==="push"){
       const now=await api.inspect();
@@ -117,59 +136,73 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
   const r=review;
   const same=r && JSON.stringify(r.local)===JSON.stringify(r.remote);
   const url=r?"https://github.com/"+r.repo:"";
-  const path=r?gitStudy(r.repo,"",data.n).path:"";
+  const path=r?studyCloud(r.repo,data.n).path:"";
+  const canMerge=r?.merged && JSON.stringify(r.merged)!==JSON.stringify(r.local) && JSON.stringify(r.merged)!==JSON.stringify(r.remote);
+  const incoming=r?.remote && !same && JSON.stringify(r.merged)===JSON.stringify(r.remote);
   return <section className="study-git">
-    <div className="transfer-row">
-      <strong>{st("studyOf",{name:data.fa})}</strong>
-      <button className="transfer-action" disabled={busy} onClick={back}>{st("returnTransfer")}</button>
+    {!login ? <div className="sync-connect">
+      <Cloud size={40} aria-hidden="true"/>
+      <strong>{st("gitWelcome")}</strong>
+      <p className="transfer-help">{st("gitIntro")}</p>
+      {failed&&<p role="alert">{st("gitDenied")}</p>}
+      {available && <button className="transfer-action primary" disabled={busy||unsafe}
+        onClick={()=>location.assign("/api/study/github?start="+data.n)}>{st("gitAuthorize")}</button>}
+      <small>{st("gitScope")}</small>
+    </div> : <>
+    <div className="sync-account">
+      <bdi dir="ltr">@{login}</bdi>
+      <button type="button" disabled={busy} onClick={()=>run(async()=>{
+        await syncCall("logout");setLogin("");setName("");setRepos([]);setReview(undefined);
+        localStorage.removeItem(pref+":"+login);
+      })}><LogOut size={15}/>{st("gitDisconnect")}</button>
     </div>
     {!r?<form onSubmit={e=>{e.preventDefault();void run(creating?create:compare)}}>
-      <div className="transfer-row">
+      <div className="sync-tabs">
         {([false,true] as const).map(mode=><button type="button" key={String(mode)} aria-pressed={mode===creating}
-          className={mode===creating?"transfer-action primary":"transfer-action"} disabled={busy}
-          onClick={()=>{if(mode!==creating){setCreating(mode);setToken("");setRepos([]);setNotice("");setError("")}}}>
-          {st(mode?"gitNewInside":"gitExisting")}</button>)}
+          disabled={busy} onClick={()=>setCreating(mode)}>{st(mode?"gitNewInside":"gitExisting")}</button>)}
       </div>
-      {creating?<label>{st("gitProject")}<input dir="ltr" required disabled={busy} value={project}
-        onChange={e=>setProject(e.target.value)} maxLength={100} autoCapitalize="none" spellCheck={false}/></label>:<>
-      <label>{st("gitRepo")}<input dir="ltr" required disabled={busy} value={name} placeholder="owner/repo"
-        autoCapitalize="none" spellCheck={false} onChange={e=>setName(e.target.value)}/></label>
-      <a href="https://github.com/new?name=mobarak-study&visibility=private" target="_blank" rel="noreferrer">{st("gitNew")} ↗</a></>}
-      <label>{st("gitToken")}<input type="password" autoComplete="off" dir="ltr" required disabled={busy}
-        value={token} onChange={e=>{setToken(e.target.value);setRepos([])}}/></label>
-      {!creating && token.trim() && <button type="button" className="transfer-recover" disabled={busy}
-        onClick={()=>run(async()=>{
-          const rows=await studyRepositories(token);
-          setRepos(rows);
-          if(!rows.length)setNotice(st("gitNone"));
-        })}>{st("gitList")}</button>}
-      {!creating && repos.length>0 && <select dir="ltr" aria-label={st("gitList")} value={name}
-        onChange={e=>setName(e.target.value)} disabled={busy}>
-        <option value="">{st("gitExisting")}</option>
-        {repos.map(repo=><option key={repo} value={repo}>{repo}</option>)}
-      </select>}
-      <a href={creating?"https://github.com/settings/personal-access-tokens/new?name=Mobarak-create&administration=write":"https://github.com/settings/personal-access-tokens/new?name=Mobarak&contents=write"} target="_blank" rel="noreferrer">{st("gitMakeToken")} ↗</a>
-      <p className="transfer-help">{st(creating?"gitCreateHint":"gitHint")}</p>
-      <button className="transfer-action primary" disabled={busy||unsafe||!token.trim()}>{st(creating?"gitCreatePrivate":"gitCompare")}</button>
+      {creating?<><label>{st("gitProject")}<input dir="ltr" required disabled={busy} value={project}
+        onChange={e=>setProject(e.target.value)} maxLength={100} autoCapitalize="none" spellCheck={false}/></label>
+        <small>{st("gitCreateHint")}</small></>:<>
+        <label>{st("gitRepo")}<input list="study-repositories" dir="ltr" required disabled={busy} value={name}
+          placeholder="owner/repo" autoCapitalize="none" spellCheck={false} onChange={e=>setName(e.target.value)}/></label>
+        <datalist id="study-repositories">{repos.map(repo=><option key={repo} value={repo}/>)}</datalist>
+        <div className="sync-list">{repos.filter(repo=>repo.toLowerCase().includes(name.toLowerCase())).map(repo=>
+          <button type="button" disabled={busy} key={repo} dir="ltr" onClick={()=>run(()=>compare(repo))}>{repo}</button>)}</div>
+      </>}
+      <button className="transfer-action primary" disabled={busy||unsafe}>{st(creating?"gitCreatePrivate":"gitCompare")}</button>
     </form>:<>
-      <div className="transfer-card">
+      <div className="sync-account">
         <strong dir="ltr">{r.repo}</strong>
-        <p dir="ltr">{r.branch} / {path}</p>
-        <p className={r.private?"transfer-help":"transfer-warning"}>{st(r.private?"gitPrivate":"gitPublic")}</p>
+        <button disabled={busy} onClick={()=>{setName("");void run(choose)}}>{st("gitChange")}</button>
       </div>
+      <small className={r.private?"transfer-help":"transfer-warning"}>{st(r.private?"gitPrivate":"gitPublic")}</small>
       <div className="study-git-pair">
         <div><b>{st("gitLocal")}</b><p>{counts(r.local)}</p></div>
         <div><b dir="ltr">GitHub</b><p>{r.remote?counts(r.remote):st("gitEmpty")}</p>
           {r.date&&<time>{new Date(r.date).toLocaleString()}</time>}</div>
       </div>
-      {r.sha && <div className="transfer-row">
-        <button type="button" disabled={busy} className="transfer-recover" onClick={()=>run(async()=>{
-          setHistory(history?undefined:await gitStudy(r.repo,token.trim(),data.n).history(r.branch));
-        })}>{st("gitHistory")}</button>
-        <a target="_blank" rel="noreferrer" href={url+"/blob/"+r.branch+"/"+path}>{st("gitFile")} ↗</a>
-        <a target="_blank" rel="noreferrer" href={url+"/settings/access"}>{st("gitShare")} ↗</a>
-      </div>}
-      {r.sha && !confirm && <button className="transfer-recover" disabled={busy} onClick={()=>run(async()=>{
+      {same && !confirm?<p className="sync-status" role="status">{st("gitSame")}</p>:confirm?<div className="transfer-card">
+        <p className="transfer-warning">{st(confirm==="push"?"gitSendHint":confirm==="combine"?"gitMergeHint":"gitPullHint")}</p>
+        {confirm==="combine" && r.merged && <p>{counts(r.merged)}</p>}
+        <div className="transfer-row">
+          <button className="transfer-action primary" disabled={busy||unsafe} onClick={()=>run(()=>apply(r,confirm))}>{st(confirm==="push"?"gitPush":confirm==="combine"?"gitMerge":"gitPull")}</button>
+          <button className="transfer-action" disabled={busy} onClick={()=>{setConfirm(undefined);void run(compare)}}>{st("cancel")}</button>
+        </div>
+      </div>:<>
+        <p className="sync-status">{st(r.conflict?"gitConflict":canMerge?"gitBoth":incoming?"gitIncoming":"gitOutgoing")}</p>
+        {canMerge&&<button className="transfer-action primary" disabled={busy||unsafe} onClick={()=>setConfirm("combine")}><GitMerge size={18}/>{st("gitMerge")}</button>}
+        <div className="transfer-row">
+          <button className={"transfer-action"+(!incoming&&!canMerge&&!r.conflict?" primary":"")} disabled={busy||unsafe}
+            onClick={()=>r.private && !r.remote?run(()=>apply(r,"push")):setConfirm("push")}><CloudUpload size={18}/>{st("gitPush")}</button>
+          {r.remote&&<button className={"transfer-action"+(incoming?" primary":"")} disabled={busy||unsafe} onClick={()=>setConfirm("pull")}><CloudDownload size={18}/>{st("gitPull")}</button>}
+        </div>
+      </>}
+      {r.sha && !confirm && <div className="sync-links">
+        <button type="button" disabled={busy} onClick={()=>run(async()=>{
+          setHistory(history?undefined:await studyCloud(r.repo,data.n).history(r.branch));
+        })}><History size={15}/>{st("gitHistory")}</button>
+        <button disabled={busy} onClick={()=>run(async()=>{
         const link=url+"/blob/"+r.branch+"/"+path;
         if(navigator.share){
           try{await navigator.share({title:st("studyOf",{name:data.fa}),url:link});return}
@@ -177,12 +210,15 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
         }
         await navigator.clipboard.writeText(link);
         setNotice(st("gitCopied"));
-      })}>{st("gitSendLink")}</button>}
+
+        })}><Share2 size={15}/>{st("gitSendLink")}</button>
+        <a target="_blank" rel="noreferrer" href={url+"/settings/access"}>{st("gitShare")} ↗</a>
+      </div>}
       {history && !confirm && <div className="transfer-card">
         {history.map(item=><div key={item.id}>
           <time>{new Date(item.date).toLocaleString()}</time>
           <button className="transfer-recover" disabled={busy} onClick={()=>run(async()=>{
-            const file=readStudyFile(await gitStudy(r.repo,token.trim(),data.n).revision(item.id));
+            const file=readStudyFile(await studyCloud(r.repo,data.n).revision(item.id));
             checkStudyFile(file,data);
             setReview({...r,remote:validate(file.document),date:item.date,merged:undefined,conflict:false});
             setHistory(undefined);
@@ -191,29 +227,11 @@ export default function StudyGitHub({data,editor,done,back,unsafe}:{
         </div>)}
         <a target="_blank" rel="noreferrer" href={url+"/commits/"+r.branch+"/"+path}>{st("gitAll")} ↗</a>
       </div>}
-      {same && !confirm?<p role="status">{st("gitSame")}</p>:confirm?<div className="transfer-card">
-        <p className="transfer-warning">{st(confirm==="push"?"gitSendHint":confirm==="combine"?"gitMergeHint":"gitPullHint")}</p>
-        {confirm==="combine" && r.merged && <p>{counts(r.merged)}</p>}
-        <div className="transfer-row">
-          <button className="transfer-action primary" disabled={busy||unsafe} onClick={()=>run(()=>apply(r,confirm))}>{st(confirm==="push"?"gitPush":confirm==="combine"?"gitMerge":"gitPull")}</button>
-          <button className="transfer-action" disabled={busy} onClick={()=>{setConfirm(undefined);void run(compare)}}>{st("cancel")}</button>
-        </div>
-      </div>:<>
-        {r.conflict&&<p role="alert">{st("gitConflict")}</p>}
-        <button className="transfer-action primary" disabled={busy||unsafe} onClick={()=>setConfirm("push")}>{st("gitPush")}</button>
-        {r.remote&&<div className="transfer-row">
-          {r.merged&&JSON.stringify(r.merged)!==JSON.stringify(r.local)&&<button className="transfer-action" onClick={()=>setConfirm("combine")}>{st("gitMerge")}</button>}
-          <button className="transfer-action" onClick={()=>setConfirm("pull")}>{st("gitPull")}</button>
-        </div>}
-      </>}
-      <button className="transfer-recover" disabled={busy} onClick={()=>{setReview(undefined);setConfirm(undefined);setNotice("");setError("")}}>{st("gitChange")}</button>
+
+    </>}
     </>}
     {busy&&<p role="status">{st("checkingStudy")}</p>}
     {error&&<p role="alert">{error}</p>}
     {notice&&<p role="status">{notice}</p>}
-    <button type="button" className="transfer-recover" disabled={busy} onClick={()=>{
-      session=undefined;setRepos([]);setToken("");setName("");setReview(undefined);setConfirm(undefined);
-      setError("");setNotice("");localStorage.removeItem(pref);
-    }}>{st("gitDisconnect")}</button>
   </section>;
 }

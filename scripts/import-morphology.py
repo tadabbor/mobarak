@@ -10,6 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 source = ROOT / 'data/quranic-corpus-morphology-0.4.txt'
 waw_prefixes = set()
+# Quranic Arabic Corpus 0.4 (http://corpus.quran.com), see public/data/morphology-source.txt.
+# Zero-based word offsets within each surah, excluding verse markers.
+initial_fa = [[] for _ in range(114)]
+offsets = [0] * 114
 forms = {}
 lemmas = {}
 form_roots = {}
@@ -20,6 +24,10 @@ for line in source.read_text().splitlines():
         continue
     location, text, tag, features = line.split('\t')
     s, a, w, segment = map(int, re.findall(r'\d+', location))
+    if segment == 1:
+        if features.startswith('PREFIX|f:'):
+            initial_fa[s - 1].append(offsets[s - 1])
+        offsets[s - 1] += 1
     if segment == 1 and text in ('wa', 'w~a') and features.startswith('PREFIX|w:'):
         waw_prefixes.add((s, a, w))
     word_counts[s, a] = max(word_counts.get((s, a), 0), w)
@@ -70,6 +78,8 @@ for s in range(1, 115):
     datasets.append((path, data))
 if used != forms.keys():
     raise ValueError('Unmatched morphology locations')
+rows = [json.dumps(row, separators=(',', ':')) for row in initial_fa]
+(ROOT / 'src/lib/study-fa.json').write_text('[\n  ' + ',\n  '.join(rows) + '\n]\n')
 for path, data in datasets:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
 print(f'Imported {len(used)} word-level forms across 114 surahs.')

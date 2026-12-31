@@ -3,12 +3,13 @@ export function normalizeWord(text: string) {
     .replace(/ٱ/g,"ا").replace(/ی/g,"ي").replace(/ک/g,"ك")
 }
 
-export function phraseStarts(tokens: string[], start: number, length: number) {
+export function phraseStarts(tokens: string[], start: number, length: number, initialKeys = tokens) {
   const pattern = tokens.slice(start,start+length)
   const hits: number[] = []
   if (!length || pattern.includes("") || pattern.length !== length) return hits
+  const tail = pattern.slice(1)
   for (let i=0; i<=tokens.length-length; i++)
-    if (pattern.every((word,j)=>tokens[i+j]===word)) hits.push(i)
+    if (initialKeys[i] === initialKeys[start] && tail.every((word,j)=>tokens[i+1+j]===word)) hits.push(i)
   return hits
 }
 

@@ -56,7 +56,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     const {words}=studyDocument(data)
     const phrases=studyPhrases(words.map(({ayah,word})=>({
       ayah,text:word?quranDisplayText(displayWordText(word)):""
-    })))
+    })),data.n)
     return {words,phrases}
   })
   const [match,setMatch]=useState<Match|null>(null)

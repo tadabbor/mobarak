@@ -1,3 +1,4 @@
+import initialFa from "../../lib/study-fa.json"
 import type {ContextToken} from "../../lib/occurrence-context"
 import {normalizeWord,phraseStarts} from "./study-runs"
 
@@ -7,21 +8,30 @@ type Token=WordSlice & {pos:number;text:string;ayah:number;key:string}
 // The editor protects a complete Quran word as one node. The reader can display
 // multiple words in it, notably the detached conjunction in "وَ ٱلَّذِينَ".
 // Give the picker the same visible positions as the search, local to this view.
-export function studyPhrases(words:{ayah:number;text:string}[]){
+export function studyPhrases(words:{ayah:number;text:string}[],surah?:number){
   const tokens:Token[]=[],context:ContextToken[]=[]
   const offsets:number[]=[]
-  let pos=0
+  // Corpus positions count source words, not detached waw tokens or verse markers.
+  const fa=new Set(surah ? initialFa[surah-1] : [])
+  const initialKeys:string[]=[]
+  let pos=0,ordinal=0
   words.forEach(({ayah,text},index)=>{
     offsets.push(tokens.length)
     if(!text){
       context.push({kind:"marker",a:ayah})
       tokens.push({index,last:index,skip:0,trim:0,ayah,pos:0,text:"",key:""})
+      initialKeys.push("")
       pos=0
       return
     }
+    const prefixed=fa.has(ordinal++)
     for(const part of text.matchAll(/\S+/gu)){
       const skip=part.index!,trim=text.length-skip-part[0].length
-      tokens.push({index,last:index,skip,trim,ayah,pos:++pos,text:part[0],key:normalizeWord(part[0])})
+      const key=normalizeWord(part[0])
+      // Ignore a corpus-tagged fa only at phrase start. Keep the original
+      // token and bounds for navigation, highlighting and editing.
+      initialKeys.push(prefixed && !skip && key.startsWith("ف") && key.length>1 ? key.slice(1) : key)
+      tokens.push({index,last:index,skip,trim,ayah,pos:++pos,text:part[0],key})
       context.push({kind:"word",a:ayah,pos,part:"stem",text:part[0]})
     }
   })
@@ -42,7 +52,7 @@ export function studyPhrases(words:{ayah:number;text:string}[]){
     if(start>end || tokens[start].index!==index || tokens[end].index!==last ||
        tokens[start].skip!==skip || tokens[end].trim!==trim)return null
     const length=end-start+1
-    const starts=phraseStarts(keys,start,length)
+    const starts=phraseStarts(keys,start,length,initialKeys)
     if(starts.length<2)return null
     const hits=starts.map(i=>{
       const a=tokens[i],b=tokens[i+length-1]

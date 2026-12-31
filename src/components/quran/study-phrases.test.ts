@@ -1,4 +1,7 @@
 import {expect,test} from "bun:test"
+import hajj from "../../../public/data/surah/22.json"
+import {quranDisplayText} from "../../lib/quran-display"
+import {displayWordText} from "../../lib/word-parts"
 import {studyPhrases} from "./study-phrases"
 
 const words=[
@@ -35,4 +38,43 @@ test("a phrase can start within a protected word and end in the next one",()=>{
   expect(phrases.find(0,1,3)?.hits.map(h=>[h.index,h.last,h.skip])).toEqual([[0,1,3],[3,4,0]])
   expect(phrases.find(0,1)).toBeNull()
   expect(phrases.find(1,3)).toBeNull()
+})
+
+
+const hajjWords=hajj.v.flatMap(v=>[
+  ...v.w.map(word=>({ayah:v.n,text:quranDisplayText(displayWordText(word))})),
+  {ayah:v.n,text:""},
+])
+
+test("Hajj 49, 68 and 72: qul and fa-qul navigate both ways with original word bounds",()=>{
+  const source=hajjWords
+  const phrases=studyPhrases(source,hajj.n)
+  for(const ayah of [49,68,72]){
+    const i=source.findIndex(w=>w.ayah===ayah && ["قُلْ","فَقُلِ"].includes(w.text))
+    const result=phrases.find(i,i)!
+    expect(result.phrase).toBe(source[i].text)
+    expect(result.hits[result.current].index).toBe(i)
+    expect(result.hits.map(h=>h.location[0])).toEqual([49,68,72])
+    expect(result.hits.map(h=>source[h.index].text)).toEqual(["قُلْ","فَقُلِ","قُلْ"])
+    expect(result.hits.every(h=>h.skip===0 && h.trim===0 && h.last===h.index)).toBe(true)
+  }
+})
+
+test("Hajj 19 and 25: optional fa is limited to the opening word",()=>{
+  const phrases=studyPhrases(hajjWords,hajj.n)
+  for(const ayah of [19,25]){
+    const i=hajjWords.findIndex(w=>w.ayah===ayah && w.text.includes("لَّذِينَ"))
+    const hits=phrases.find(i,i+1)!.hits
+    expect(hits.map(h=>h.location[0])).toContain(19)
+    expect(hits.map(h=>h.location[0])).toContain(25)
+    expect(hits.map(h=>h.location[0])).not.toContain(50)
+  }
+  const i=hajjWords.findIndex(w=>w.text==="فَقُلِ")
+  const words=hajjWords.concat([{ayah:79,text:hajjWords[i-1].text},{ayah:79,text:"قُلْ"}])
+  expect(studyPhrases(words,hajj.n).find(i-1,i)).toBeNull()
+})
+
+test("a lexical fa is not a detachable prefix",()=>{
+  const words=[{ayah:1,text:"فَتَحَ"},{ayah:1,text:"تَحَ"}]
+  expect(studyPhrases(words,22).find(0,0)).toBeNull()
 })

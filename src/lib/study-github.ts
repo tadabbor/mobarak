@@ -117,7 +117,7 @@ export function mergeStudy(base:JSONContent,local:JSONContent,remote:JSONContent
 
 // User tokens can also read public repositories. Check installation membership
 // on the server for every operation, including reads and historical revisions.
-export async function studyRepositories(token:string,userId:number){
+export async function studyRepositories(token:string,userId:number):Promise<{installation:number|null;repos:string[];all:boolean}>{
   async function pages<T>(path:string,key:string){
     const rows:T[]=[];
     for(let page=1;;page++){

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StudyDisplayControls, useStudyDisplay } from "./StudyDisplayControls";
 import { studyLayout } from "@/lib/study-layout";
+import { StudyHeadingStart } from "./StudyHeadingStart";
 import StudyTransfer from "./StudyTransfer";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -484,6 +485,8 @@ export default function StudyPaper({
         </DialogContent>
       </Dialog>
       <div className={"paper-tools"+(focus?" study-focus":"")} ref={toolbar}>
+        {!focus && activeEditor && !activeEditor.isDestroyed &&
+          <StudyHeadingStart editor={activeEditor} data={data}/>}
         {!focus && <div className="study-actions-row" dir="rtl">
           {actions.slice(0,visible).map(action=>actionButton(action,false))}
           {visible<actions.length && <Popover open={more} onOpenChange={setMore}>

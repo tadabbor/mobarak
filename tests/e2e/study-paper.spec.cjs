@@ -804,3 +804,33 @@ test("notebook transfers use opposite actions and print only the report", async 
   await report.close();
   await expect(dialog).toBeVisible();
 });
+
+test("heading start moves by verse and focus mode toggles the entire row", async ({page}) => {
+  await page.goto("/study?s=22");
+  const paper = page.locator(".study-paper .tiptap");
+  const heading = paper.locator("h2").first();
+  const firstVerse = paper.locator("h2 + p .verse-word").first();
+  await paper.locator('.verse-word[data-ayah="5"] .quran-word').first().click();
+  await tool(page, "عنوان بخش");
+  await page.keyboard.insertText("بخش آزمایشی");
+  await expect(firstVerse).toHaveAttribute("data-ayah", "5");
+  await page.getByTitle("انتقال عنوان به آیهٔ بعد").click();
+  await expect(firstVerse).toHaveAttribute("data-ayah", "6");
+  await page.locator(".study-heading-start select").selectOption({value:"9"});
+  await expect(firstVerse).toHaveAttribute("data-ayah", "9");
+  await tool(page, "برگرداندن تغییر");
+  await expect(firstVerse).toHaveAttribute("data-ayah", "6");
+  await page.getByTitle("انتقال عنوان به آیهٔ قبل").click();
+  await expect(firstVerse).toHaveAttribute("data-ayah", "5");
+  await expect(heading).toHaveText("بخش آزمایشی");
+  await page.getByTitle("حالت تمرکز", {exact:true}).click();
+  const toggle = heading.locator(".fold-toggle");
+  const openColor = await heading.evaluate(el => getComputedStyle(el).color);
+  await heading.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(heading).not.toHaveCSS("color", openColor);
+  await expect(firstVerse).toBeHidden();
+  await heading.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(firstVerse).toBeVisible();
+});

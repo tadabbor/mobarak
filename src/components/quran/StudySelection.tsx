@@ -1,4 +1,5 @@
 "use client"
+import {backspaceStudy,typeAboveVerse} from "./study-structure"
 import {useEffect,useLayoutEffect,useEffectEvent,useRef,useState} from "react"
 import {createPortal} from "react-dom"
 import type {WordSlice} from "./study-phrases"
@@ -328,10 +329,26 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         event.stopImmediatePropagation()
       }
     }
+    // Give composing keyboards an editable paragraph before the IME writes.
+    root.addEventListener("compositionstart",e=>{
+      if(!edge && e.target===root)typeAboveVerse(editor,"")
+    },capture)
     root.addEventListener("beforeinput",e=>{
+      if(!edge && !e.isComposing && e.cancelable && e.target===root &&
+        ((e.inputType==="insertText" && e.data && typeAboveVerse(editor,e.data)) ||
+         (e.inputType==="deleteContentBackward" && backspaceStudy(editor)))){
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
       if(!e.isComposing && e.inputType==="insertParagraph")splitVerse(e)
     },capture)
     root.addEventListener("keydown",e=>{
+      if(!edge && e.key==="Backspace" && !e.isComposing && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && backspaceStudy(editor)){
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
       if(e.key==="Enter" && !e.isComposing && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey)splitVerse(e)
     },capture)
     document.addEventListener("pointerdown",down,capture)

@@ -919,3 +919,44 @@ test("Word bullet shortcut uses the toolbar command and has a visible hint",asyn
   await page.keyboard.press("Control+Shift+L");
   await expect(editor.locator("ul li").first()).toBeVisible();
 });
+
+test("typing above the opening verse keeps the protected text intact",async({page})=>{
+  await page.goto("/study?s=22");
+  const editor=page.locator(".study-paper .tiptap");
+  const word=editor.locator(".quran-word").first();
+  const original=await word.innerText();
+  await word.click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.insertText("یادداشت");
+  await expect(editor.locator("p").first()).toHaveText("یادداشت");
+  await expect(word).toHaveText(original);
+});
+
+test("two backspaces remove just the marker and then the indent",async({page})=>{
+  await page.goto("/study?s=22");
+  const editor=page.locator(".study-paper .tiptap");
+  const word=n=>editor.locator(`.verse-word[data-ayah="${n}"] .quran-word`).first();
+  await expect(word(3)).toBeVisible();
+  const box=await word(3).boundingBox();
+  await word(3).dblclick({position:{x:box.width-4,y:box.height/2}});
+  await editor.locator('.verse-word[data-ayah="3"] .quran-word').nth(1).click({modifiers:["Shift"]});
+  const add=page.locator(".study-repeat .study-add-match");
+  await expect(add).toBeVisible();
+  await page.keyboard.press("Control+d");
+  await expect(add).toHaveAttribute("data-selected","2");
+  await add.click();
+  await expect(add).toHaveAttribute("data-selected","3");
+  await tool(page,"فهرست شماره‌دار");
+  await page.keyboard.press("Escape");
+  await word(8).click();
+  await page.keyboard.press("Backspace");
+  const line=word(8).locator("xpath=ancestor::p");
+  await expect(editor.locator(".study-number")).toHaveText(["١.","٢."]);
+  await expect(line).toHaveAttribute("style",/1\.25em/);
+  await page.keyboard.press("Backspace");
+  await expect(line).not.toHaveAttribute("style",/1\.25em/);
+  await page.keyboard.press("Tab");
+  await expect(line).toHaveAttribute("style",/1\.25em/);
+  await page.keyboard.press("Shift+Tab");
+  await expect(line).not.toHaveAttribute("style",/1\.25em/);
+});

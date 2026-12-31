@@ -13,7 +13,9 @@ export function studyShortcut(name:string){
 }
 export function studyTitle(label:string,name:string){
   const shortcut=studyShortcut(name);
-  return shortcut ? label+"  \u2066"+shortcut+"\u2069" : label;
+  const tab=name==="deeper"?"Tab":name==="shallower"?"Shift+Tab":"";
+  const hint=tab?tab+" / "+shortcut:shortcut;
+  return hint ? label+"  \u2066"+hint+"\u2069" : label;
 }
 
 export function studyKeyAction(e:KeyboardEvent){

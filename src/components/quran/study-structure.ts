@@ -569,3 +569,65 @@ export function formatOccurrences(editor:Editor,starts:Set<number>,command:Repea
   if(from>=0 && to>from)tr.setSelection(TextSelection.create(tr.doc,from,to));
   view.dispatch(tr.setMeta("studyMulti",true));
 }
+
+// Insert personal prose outside the protected paragraph, including at doc start.
+export function typeAboveVerse(editor:Editor,text:string){
+  const {selection,schema,tr}=editor.state;
+  const {$from}=selection;
+  if(!selection.empty || $from.depth!==1 || $from.parentOffset ||
+    $from.parent.type.name!=="paragraph" || $from.nodeAfter?.type.name!=="verseWord")return false;
+  const pos=$from.before();
+  tr.insert(pos,schema.nodes.paragraph.create(null,text?schema.text(text):null));
+  tr.setSelection(TextSelection.create(tr.doc,pos+1+text.length));
+  editor.view.dispatch(tr.scrollIntoView());
+  return true;
+}
+
+export function backspaceStudy(editor:Editor){
+  const {selection,doc,tr}=editor.state;
+  const {$from}=selection;
+  if(!selection.empty || $from.parentOffset || $from.parent.type.name!=="paragraph")return false;
+  const level=$from.parent.attrs.level??0;
+  if($from.depth===1 && level){
+    editor.view.dispatch(tr.setNodeAttribute($from.before(),"level",level-1).scrollIntoView());
+    return true;
+  }
+  if($from.depth!==3 || $from.node(2).type.name!=="listItem" || $from.index(2)!==0)return false;
+  const list=$from.node(1),item=$from.node(2),index=$from.index(1);
+  const ordered=list.type.name==="orderedList";
+  if(!ordered && list.type.name!=="bulletList")return false;
+  const start=$from.before(1),end=$from.after(1);
+  const before=list.content.cut(0,$from.before(2)-start-1);
+  const after=list.content.cut($from.after(2)-start-1);
+  const blocks:DocNode[]=[];
+  if(before.size)blocks.push(list.copy(before));
+  const caret=start+(blocks[0]?.nodeSize??0)+1;
+  item.forEach((child,_,i)=>{
+    if(i){blocks.push(child);return;}
+    // A personal list label may not share a plain paragraph with verse atoms.
+    const split=child.textContent && child.lastChild?.type.name==="verseWord" ? child.textContent.length : 0;
+    const attrs={...child.attrs,level:Math.min(8,level+1)};
+    if(split)blocks.push(child.type.create(attrs,child.content.cut(0,split)));
+    blocks.push(child.type.create(attrs,child.content.cut(split)));
+  });
+  if(after.size)blocks.push(list.copy(after));
+  tr.replaceWith(start,end,blocks);
+  if(ordered){
+    // A nonempty paragraph normally resets numbering. Bridge this removal
+    // only when it interrupted a running sequence, respecting explicit restarts.
+    const value=numberedItems(doc).get($from.before(2))??1;
+    let pos=start+blocks.reduce((sum,node)=>sum+node.nodeSize,0)-(after.size?blocks[blocks.length-1].nodeSize:0);
+    while(pos<tr.doc.content.size){
+      const next=tr.doc.nodeAt(pos)!;
+      if(next.type===list.type && next.firstChild?.attrs.sequence!=="restart"){
+        tr.setNodeAttribute(pos+1,"sequence",value>1?"continue":null);
+        break;
+      }
+      if(next.type.name!=="paragraph" || next.content.size)break;
+      pos+=next.nodeSize;
+    }
+  }
+  tr.setSelection(TextSelection.create(tr.doc,caret));
+  editor.view.dispatch(tr.scrollIntoView());
+  return true;
+}

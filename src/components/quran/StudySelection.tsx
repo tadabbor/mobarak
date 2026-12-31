@@ -52,6 +52,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       marker:!!el.querySelector(".ayah-marker"),ayah:Number(el.dataset.ayah)
     })))
     let edge:Edge|null=null,gesture:Gesture|null=null
+    let outsideTap:{id:number;x:number;y:number}|null=null
     let hold=0,frame=0,skipClick=false,lastTap=-1,tapTime=0
     let syncing=false,touchMode=false
     const token=(i:number)=>nodes[i]?.querySelector<HTMLElement>(".quran-word,.ayah-marker")
@@ -159,6 +160,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
     }
     function down(e:PointerEvent){
       if(dirty)refresh()
+      outsideTap=null
       if(!e.isPrimary){stop();return}
       if(e.button!==0)return
       const target=e.target as Element
@@ -177,11 +179,14 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         setDragging(true)
         return
       }
+      const touch=e.pointerType!=="mouse"
+      // Touch starts both taps and native scrolling. Only a completed tap
+      // should dismiss the selection, including in gaps around the text.
       if(!el || !root.contains(el)){
-        dismiss()
+        if(touch && edge)outsideTap={id:e.pointerId,x:e.clientX,y:e.clientY}
+        else dismiss()
         return
       }
-      const touch=e.pointerType!=="mouse"
       const index=Number(el.dataset.index)
       const word=wordAt(index,e.clientX)
       // We set the caret on pointerup. Suppress the compatibility mouse
@@ -194,7 +199,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
         skipClick=true
         return
       }
-      dismiss()
+      if(!touch)dismiss()
       const g:Gesture={id:e.pointerId,x:e.clientX,y:e.clientY,touch,index,word,mode:"pending"}
       gesture=g
       const now=performance.now()
@@ -205,6 +210,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
     }
     let lastX=0,lastY=0
     function move(e:PointerEvent){
+      if(outsideTap && Math.hypot(e.clientX-outsideTap.x,e.clientY-outsideTap.y)>=9)outsideTap=null
       const g=gesture
       if(!g || g.id!==e.pointerId)return
       if(g.mode==="pending"){
@@ -227,6 +233,11 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       track()
     }
     function stop(e?:PointerEvent){
+      if(outsideTap && outsideTap.id===e?.pointerId){
+        outsideTap=null
+        if(e.type==="pointerup")dismiss()
+        return
+      }
       const g=gesture
       if(!g || (e && g.id!==e.pointerId))return
       gesture=null
@@ -235,6 +246,7 @@ export function useVerseSelection(editor:Editor,original:(first:number,last:numb
       setDragging(false)
       if(g.mode==="pending"){
         if(e?.type!=="pointerup")return
+        if(g.touch)dismiss()
         lastTap=g.index;tapTime=performance.now();lastX=g.x;lastY=g.y
         const box=token(g.index)?.getBoundingClientRect()
         // Focus synchronously on tap so the mobile keyboard opens for Enter.

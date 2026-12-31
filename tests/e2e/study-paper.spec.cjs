@@ -299,6 +299,34 @@ test("heading commands convert the entire personal line and the index keeps file
 
 test.describe("touch editing",()=>{
   test.use({hasTouch:true});
+  test("panning over a word keeps selected and remaining matches until a tap",async({page})=>{
+    await page.goto("/study?s=22");
+    const word=page.locator('.verse-word[data-ayah="68"][data-word="3"] .quran-word');
+    await word.tap();
+    await word.tap();
+    const add=page.locator(".study-add-match");
+    await add.tap();
+    await expect(add).toHaveAttribute("data-selected","2");
+    const target=page.locator('.verse-word[data-ayah="60"] .quran-word').first();
+    await target.evaluate(el=>{
+      el.scrollIntoView({block:"center",behavior:"instant"});
+      const rect=el.getBoundingClientRect();
+      const send=(type,dy)=>el.dispatchEvent(new PointerEvent(type,{
+        bubbles:true,cancelable:true,isPrimary:true,pointerType:"touch",pointerId:75,
+        clientX:rect.left+3,clientY:rect.top+4+dy
+      }));
+      send("pointerdown",0);
+      send("pointermove",-50);
+      send("pointercancel",-50);
+      window.scrollBy(0,50);
+    });
+    await expect(add).toHaveAttribute("data-selected","2");
+    await expect(page.locator('[data-band="other"]')).toHaveCount(1);
+    await expect(page.locator('[data-band="active"]')).toHaveCount(1);
+    await target.tap();
+    await expect(add).toHaveCount(0);
+    await expect(page.locator(".study-bands i")).toHaveCount(0);
+  });
   test("one tap after a verse allows Enter, two taps select the verse",async({page})=>{
     await page.goto("/study/taha?s=22");
     const editor=page.locator(".study-paper .tiptap");

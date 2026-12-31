@@ -194,7 +194,7 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
         {confirm==="combine" && r.merged && <p>{counts(r.merged)}</p>}
         <div className="transfer-row">
           <button className="transfer-action primary" disabled={busy||unsafe} onClick={()=>run(()=>apply(r,confirm))}>{st(confirm==="push"?"gitPush":confirm==="combine"?"gitMerge":"gitPull")}</button>
-          <button className="transfer-action" disabled={busy} onClick={()=>{setConfirm(undefined);void run(compare)}}>{st("cancel")}</button>
+          <button className="transfer-action" disabled={busy} onClick={()=>{setConfirm(undefined);void run(()=>compare(r.repo))}}>{st("cancel")}</button>
         </div>
       </div>:<>
         <p className="sync-status">{st(r.conflict?"gitConflict":canMerge?"gitBoth":incoming?"gitIncoming":"gitOutgoing")}</p>

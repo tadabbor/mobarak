@@ -4,6 +4,7 @@
   "paragraphs": "Paragraph breaks and indentation",
   "displayHint": "These options affect only how verses appear in the notebook. Quran text and personal notes stay unchanged.",
   "unselectLast": "Deselect last occurrence (Backspace)",
+  "breakSelected": "Start a paragraph before each selected occurrence",
   "selectNext": "Add next occurrence to selection (Ctrl+D)",
   "entry": "Study notebook",
   "entryShort": "Notebook",

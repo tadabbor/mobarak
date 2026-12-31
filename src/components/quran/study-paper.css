@@ -650,3 +650,13 @@
 }
 .study-paper[data-paragraphs] [data-paragraph="1"] > .quran-word { margin-inline-start:1.25em }
 .study-paper[data-paragraphs] [data-paragraph="2"] > .quran-word { margin-inline-start:2.5em }
+
+.study-float.study-repeat:has(.study-add-match)>button:first-child {width:26px;min-width:26px}
+.study-float.study-repeat:has(.study-add-match)>.study-add-match {
+  position:relative;width:32px;min-width:32px;height:36px;flex:none;
+}
+.study-repeat .study-add-match bdi {
+  position:absolute;bottom:0;inset-inline-end:0;font-size:10px;line-height:1;
+  background:var(--paper);border-radius:4px;
+}
+.study-float.study-repeat:not([data-multiple]):has(.study-add-match) {min-width:min(270px,calc(100vw - 12px))}

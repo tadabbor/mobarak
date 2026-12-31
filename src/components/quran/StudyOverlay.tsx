@@ -2,7 +2,7 @@
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode,type RefObject} from "react"
 import type {Editor} from "@tiptap/core"
 import type {Transaction} from "@tiptap/pm/state"
-import {ListMinus, ListPlus, GripVertical, X, Trash2, Pencil, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
+import {CornerDownLeft, ListMinus, ListPlus, GripVertical, X, Trash2, Pencil, StickyNote, Bold, Copy, Check, Highlighter, Eraser} from "lucide-react"
 import {displayWordText} from "@/lib/word-parts"
 import {writeRangeNote,type RangeNote} from "@/lib/study-notes"
 import {StudyMatchBands,StudyNoteLines,editorNotes,useVerseSelection} from "./StudySelection"
@@ -183,14 +183,26 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     if(!match || !match.hits.length)return []
     return Array.from({length:match.count??1},(_,i)=>match.hits[(match.current+i)%match.hits.length])
   }
+  // Pin the add button while the surrounding selection tools change width.
+  const addAnchor=useRef<DOMRect|null>(null)
+  useLayoutEffect(()=>{
+    const before=addAnchor.current
+    addAnchor.current=null
+    const nav=bar.current
+    const after=nav?.querySelector(".study-add-match")?.getBoundingClientRect()
+    if(!before || !nav || !after)return
+    setPoint(clamp(point.left+before.right-after.right,point.top+before.top-after.top,nav.offsetWidth,nav.offsetHeight))
+  },[match?.count])
   function changeMatchCount(step:1|-1){
     if(!match)return
     const count=(match.count??1)+step
     if(count<1 || count>match.hits.length)return
+    addAnchor.current=bar.current?.querySelector(".study-add-match")?.getBoundingClientRect()??null
     const hit=match.hits[(match.current+count-1)%match.hits.length]
     const el=element(hit.index)
     if(el?.closest(".folded-section"))jump(hit.location[0])
-    el?.scrollIntoView({block:"center",behavior:"instant"})
+    const rect=el?.getBoundingClientRect(),view=viewport()
+    if(rect && (rect.top<view.top || rect.bottom>view.bottom))el?.scrollIntoView({block:"center",behavior:"instant"})
     setMatch({...match,count:count===1?undefined:count})
     setPalette(false);setOpen(false);setCopy(null)
   }
@@ -205,7 +217,7 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     const multiple=count>1
     selectionCommand.current=name=>{
       if(name==="bold"){mark("bold");return true}
-      if(!multiple || (name!=="ordered" && name!=="bullet" && name!=="deeper" && name!=="shallower"))return false
+      if(!multiple || (name!=="paragraph" && name!=="ordered" && name!=="bullet" && name!=="deeper" && name!=="shallower"))return false
       const starts=new Set(selectedHits().map(hit=>hit.index))
       const next=hits[(current+count)%hits.length]
       formatOccurrences(editor,starts,name,next.index,hits[current])
@@ -214,6 +226,11 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
     function key(e:KeyboardEvent){
       if(e.isComposing || e.altKey || e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement || (e.target as Element)?.closest?.("[role=dialog]"))return
+      if(multiple && e.key==="Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey){
+        e.preventDefault();e.stopPropagation()
+        if(!e.repeat)selectionCommand.current?.("paragraph")
+        return
+      }
       if(e.key==="Escape" && multiple){finishSelection();return}
       if((e.ctrlKey || e.metaKey) && (e.code==="KeyD" || e.code==="KeyW") && hits.length>1){
         e.preventDefault();e.stopPropagation()
@@ -227,8 +244,14 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
         e.preventDefault();e.stopPropagation();selectionCommand.current?.(e.shiftKey?"shallower":"deeper")
       }
     }
+    function input(e:InputEvent){
+      if(!multiple || e.isComposing || e.inputType!=="insertParagraph" || !editor.view.dom.contains(e.target as Node))return
+      e.preventDefault();e.stopPropagation()
+      selectionCommand.current?.("paragraph")
+    }
+    window.addEventListener("beforeinput",input,true)
     window.addEventListener("keydown",key,true)
-    return ()=>{window.removeEventListener("keydown",key,true);selectionCommand.current=null}
+    return ()=>{window.removeEventListener("beforeinput",input,true);window.removeEventListener("keydown",key,true);selectionCommand.current=null}
   })
   function showNotes(anchor:number,notes:Notes,editing?:number) {
     selection.api.current?.clear()
@@ -448,6 +471,8 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       {match.count && <button type="button" className="study-remove-match"
         title={studyT("unselectLast")} aria-label={studyT("unselectLast")} aria-keyshortcuts="Backspace"
         onClick={()=>changeMatchCount(-1)}><ListMinus size={16}/></button>}
+      {match.count && <button type="button" title={studyT("breakSelected")} aria-label={studyT("breakSelected")}
+        aria-keyshortcuts="Enter" onClick={()=>selectionCommand.current?.("paragraph")}><CornerDownLeft size={16}/></button>}
       {!match.plain && !match.count && <button title={studyT("addNote")} aria-label={studyT("addNote")} onClick={()=>edit(match.hits[current].index,match.hits[current].last)}><StickyNote size={16}/></button>}
       <button title={studyT("bold")} aria-label={studyT("bold")} onClick={()=>mark("bold")}><Bold size={16}/></button>
       {marker}

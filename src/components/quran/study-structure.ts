@@ -479,7 +479,7 @@ export function insertBlock(editor: Editor, level: number): boolean {
 // A repeated phrase is a set of independent insertion points, never a
 // selection spanning the intervening verses. Split the relevant paragraphs
 // from right to left in one transaction so Undo restores all of them.
-export type RepeatBlock="ordered"|"bullet"|"deeper"|"shallower";
+export type RepeatBlock="paragraph"|"ordered"|"bullet"|"deeper"|"shallower";
 export function formatOccurrences(editor:Editor,starts:Set<number>,command:RepeatBlock,next:number,anchor:{index:number;last:number}){
   const {state,view}=editor;
   const tr=state.tr;
@@ -493,7 +493,7 @@ export function formatOccurrences(editor:Editor,starts:Set<number>,command:Repea
       if(word.type.name!=="verseWord")return;
       const selected=starts.has(word.attrs.index);
       // A removed occurrence may share the same paragraph as the last selected one.
-      if(selected || (formatting && word.attrs.index===next)){
+      if(selected || (command!=="paragraph" && formatting && word.attrs.index===next)){
         steps.push({pos:pos+1+(first?0:offset),inside:parent?.type.name==="listItem",offset:first?0:offset,selected});
         formatting=selected;
       }
@@ -504,7 +504,7 @@ export function formatOccurrences(editor:Editor,starts:Set<number>,command:Repea
   const targets=new Set<number>();
   for(const step of steps.reverse()){
     if(step.offset)tr.split(step.pos,step.inside?2:1);
-    if(!step.selected)continue;
+    if(!step.selected || command==="paragraph")continue;
     const pos=step.pos+(step.offset?(step.inside?4:2):0);
     const $pos=tr.doc.resolve(pos);
     if(!list){
@@ -543,6 +543,18 @@ export function formatOccurrences(editor:Editor,starts:Set<number>,command:Repea
       flush();
       tr.replaceWith(pos,pos+wrapper.nodeSize,parts);
     }
+  }
+  // Adjacent chosen paragraphs belong to a single flat list.
+  if(command==="bullet"){
+    const joins:number[]=[];
+    let previous=false;
+    tr.doc.forEach((node,pos)=>{
+      const chosen=node.type===type && node.childCount===1 &&
+        starts.has(node.firstChild?.firstChild?.firstChild?.attrs.index);
+      if(previous && chosen)joins.push(pos);
+      previous=chosen;
+    });
+    for(const pos of joins.reverse())tr.join(pos);
   }
   if(!tr.docChanged)return;
   // List replacements can map the selection to the edge of the new list.

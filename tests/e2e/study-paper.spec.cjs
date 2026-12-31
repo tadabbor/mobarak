@@ -884,3 +884,28 @@ test("Hajj: fa-qul shows both lighter matches until added",async({page})=>{
   await expect(other).toHaveCount(2);
   await expect(added).toHaveCount(0);
 });
+
+test("repeat add stays put and paragraph breaks are idempotent",async({page})=>{
+  await page.goto("/study?s=22");
+  const editor=page.locator(".study-paper .tiptap");
+  const word=n=>editor.locator(`.verse-word[data-ayah="${n}"] .quran-word`).first();
+  await expect(word(3)).toBeVisible();
+  const box=await word(3).boundingBox();
+  await word(3).dblclick({position:{x:box.width-4,y:box.height/2}});
+  await editor.locator('.verse-word[data-ayah="3"] .quran-word').nth(1).click({modifiers:["Shift"]});
+  const add=page.locator(".study-repeat .study-add-match");
+  await expect(add).toBeVisible();
+  const initial=await add.boundingBox();
+  for(const count of [2,3]){
+    await page.mouse.click(initial.x+initial.width/2,initial.y+initial.height/2);
+    await expect(add).toHaveAttribute("data-selected",String(count));
+    const now=await add.boundingBox();
+    expect(now.x).toBeCloseTo(initial.x,0);
+    expect(now.y).toBeCloseTo(initial.y,0);
+  }
+  await page.keyboard.press("Enter");
+  for(const n of [3,8,11])await expect(editor.locator(`p > .verse-word:first-child[data-ayah="${n}"][data-word="1"]`)).toHaveCount(1);
+  const count=await editor.locator("p").count();
+  await page.getByTitle("شروع بند جدید پیش از موارد انتخاب‌شده").click();
+  await expect(editor.locator("p")).toHaveCount(count);
+});

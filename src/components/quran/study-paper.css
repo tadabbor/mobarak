@@ -713,24 +713,9 @@
 .study-git .book-alt {color:var(--ink);border:1px solid var(--line-strong)}
 .study-git .sync-list {width:100%;gap:6px}
 .study-git .sync-list .book-go:hover,.study-git .book-go:hover {background:var(--ink);filter:brightness(1.13)}
-.book-demo {width:100%;border-radius:18px;background:var(--paper-2);padding:14px 10px 6px;border:1px solid var(--line)}
-.book-screen {width:min(100%,290px);margin:auto;border-radius:12px;box-shadow:0 5px 16px #0002;background:#fff;color:#202930;font:600 13px/1.5 system-ui;user-select:none;pointer-events:none;padding-bottom:12px}
-.book-screen>div {display:flex;align-items:center;gap:7px;background:#222d39;color:white;padding:8px 10px;border-radius:12px 12px 0 0}
-.book-screen i {background:#edc272;border-radius:50%;width:7px;height:7px}
-.book-screen span {margin-inline-start:auto;color:#d9e3eb;font-size:11px}
-.book-screen p {margin:10px auto 8px;width:86%;padding:5px;border:1px solid #d5dadf;background:#f6f8fa;border-radius:6px}
-.book-screen b {display:inline-block;position:relative;background:#19733a;color:white;padding:6px 14px;border-radius:7px;font-size:12px}
-.book-demo .book-screen svg {position:absolute;right:-8px;bottom:-6px;color:#fff;fill:#152b3b;filter:drop-shadow(0 1px 2px #0006)}
-.book-demo>p {font-size:14px;line-height:1.75;min-height:3.5em;margin:12px auto 4px}
-.book-controls {display:flex;justify-content:center}
-.study-git .book-controls button {width:min(12.5%,38px);height:38px;display:grid;place-items:center;font-size:13px;border-radius:12px}
-.book-controls [aria-current] {background:var(--ink);color:var(--paper)}
 @media(prefers-reduced-motion:no-preference){
- .book-screen svg {animation:book-tap 2.4s ease both}
- .book-screen b {animation:book-hit 2.4s ease both}
+ .sync-connect>.book-go {animation:book-appear .25s ease-out}
 }
-@keyframes book-tap {0%{opacity:0;transform:translate(18px,-48px)}45%,100%{opacity:1;transform:translate(0,0)}55%{transform:scale(.75)}}
-@keyframes book-hit {0%,45%,90%{box-shadow:0 0 0 0 #28a45200}55%{box-shadow:0 0 0 5px #28a45250}80%{box-shadow:0 0 0 12px #28a45200}}
-
+@keyframes book-appear {from{opacity:.5;transform:translateY(4px)}}
 .study-git .book-go,.study-git .book-alt {gap:6px}
 .sync-connect .book-go svg {color:inherit;flex-shrink:0}

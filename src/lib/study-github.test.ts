@@ -1,5 +1,5 @@
 import {test,expect} from "bun:test";
-import {privateProject,mergeStudy,gitStudy,repository} from "./study-github";
+import {studyRepositories,mergeStudy,gitStudy,repository} from "./study-github";
 import {studyKeyAction} from "./study-shortcuts";
 
 const doc=(first:string|null=null,second:string|null=null)=>({
@@ -26,7 +26,20 @@ test("Persian keyboard and Word shortcuts use physical keys",()=>{
   expect(action("KeyM")).toBe("deeper");
 });
 
-test("creation initializes a private repository without notebook data",()=>{
-  expect(privateProject(" my-study ")).toEqual({name:"my-study",private:true,auto_init:true});
-  for(const name of ["", "..", "owner/name","a?b"])expect(()=>privateProject(name)).toThrow();
+test("only selected repositories on the signed-in personal account",async()=>{
+  const original=globalThis.fetch;
+  const app={id:42,account:{id:7,type:"User"},repository_selection:"selected",suspended_at:null as string|null};
+  try{
+    globalThis.fetch=(async (url:RequestInfo|URL)=>{
+      if(String(url).includes("/installations?"))return Response.json({installations:[app]});
+      expect(String(url)).toContain("/user/installations/42/repositories?");
+      return Response.json({repositories:[{owner:{id:7},full_name:"me/notes"},{owner:{id:9},full_name:"other/notes"}]});
+    }) as typeof fetch;
+    expect((await studyRepositories("mock",7)).repos).toEqual(["me/notes"]);
+    expect((await studyRepositories("mock",9)).repos).toEqual([]);
+    app.repository_selection="all";
+    expect((await studyRepositories("mock",7)).repos).toEqual([]);
+    app.suspended_at="today";
+    expect((await studyRepositories("mock",7)).installation).toBeNull();
+  }finally{globalThis.fetch=original}
 });

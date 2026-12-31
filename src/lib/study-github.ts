@@ -115,22 +115,32 @@ export function mergeStudy(base:JSONContent,local:JSONContent,remote:JSONContent
   return restore(layout(b.layout,l.layout,r.layout));
 }
 
-export function privateProject(name:string){
-  const value=name.trim();
-  if(!/^[\w.-]{1,100}$/.test(value)||/^\.+$/.test(value))throw Error("gitProjectName");
-  return {name:value,private:true,auto_init:true};
-}
-
-export async function studyRepositories(token:string,create?:string){
-  const project=create===undefined?undefined:privateProject(create);
-  const response=await fetch("https://api.github.com/user/repos"+(project?"":"?per_page=100&sort=pushed"),{
-    method:project?"POST":"GET",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",
-    headers:{Authorization:"Bearer "+token.trim(),Accept:"application/vnd.github+json",
-      ...(project?{"Content-Type":"application/json"}:{})},
-    body:project?JSON.stringify(project):undefined
-  });
-  if(!response.ok)throw Error(project&&response.status===422?"gitProjectName":"gitAccess");
-  const result=await response.json();
-  if(project && result.private!==true)throw Error("gitFail");
-  return (project?[result]:result).map((row:{full_name:string})=>repository(row.full_name)) as string[];
+// User tokens can also read public repositories. Check installation membership
+// on the server for every operation, including reads and historical revisions.
+export async function studyRepositories(token:string,userId:number){
+  async function pages<T>(path:string,key:string){
+    const rows:T[]=[];
+    for(let page=1;;page++){
+      const response=await fetch("https://api.github.com/user/"+path+"?per_page=100&page="+page,{
+        cache:"no-store",credentials:"omit",redirect:"error",
+        headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json"}
+      });
+      if(!response.ok)throw Error(response.status===401?"gitLogin":"gitAccess");
+      const result=await response.json();
+      if(!Array.isArray(result[key]))throw Error("gitAccess");
+      rows.push(...result[key]);
+      if(result[key].length<100 || rows.length>=result.total_count)return rows;
+    }
+  }
+  const installations=await pages<{
+    id:number;account:{id:number;type:string};repository_selection:string;suspended_at:string|null
+  }>("installations","installations");
+  const app=installations.find(i=>i.account?.type==="User" && i.account.id===userId);
+  if(!app || app.suspended_at)return {installation:null,repos:[],all:false};
+  const installation=app.id;
+  if(app.repository_selection!=="selected")return {installation,repos:[],all:true};
+  const rows=await pages<{owner:{id:number};full_name:string}>(
+    "installations/"+installation+"/repositories","repositories");
+  return {installation,all:false,repos:rows.filter(row=>row.owner.id===userId)
+    .map(row=>repository(row.full_name))};
 }

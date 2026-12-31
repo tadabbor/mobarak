@@ -346,8 +346,10 @@ body {
        the surah title and clip the brown outer ring to the ornament. */
     [data-theme='paper'] .ayah-marker {
       background-image:
-        radial-gradient(ellipse .31em .205em at 50% 56%, currentColor 99%, var(--gold-deep) 100%);
-      background-clip: text;
+        radial-gradient(ellipse .31em .205em at 50% 56%, currentColor 99%, var(--gold-deep) 100%),
+        radial-gradient(ellipse .30em .198em at 50% 56%,
+          color-mix(in srgb, var(--gold) 68%, var(--paper)) 95%, transparent 100%);
+      background-clip: text, border-box;
       -webkit-text-fill-color: transparent;
     }
   }

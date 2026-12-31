@@ -110,43 +110,9 @@
   padding: 0;
   z-index: 1;
 }
-/* Expand the existing accessible control over the line only in reading mode. */
-.study-paper .tiptap[contenteditable="false"] [data-heading-number] > .fold-toggle {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: none;
-  justify-items: end;
-  padding-inline-end: 14px;
-  border-radius: 0;
-  cursor: pointer;
-}
-.study-paper [data-heading-number]:has(> .fold-toggle[aria-expanded="false"]) {
-  color: color-mix(in srgb, var(--ink) 72%, var(--gold-deep));
-  background: color-mix(in srgb, var(--gold-deep) 13%, var(--paper-2));
-}
-[data-theme="night"] .study-paper [data-heading-number]:has(> .fold-toggle[aria-expanded="false"]) {
-  color: var(--gold-deep);
-}
-.study-paper [data-heading-number] > .fold-toggle[aria-expanded="false"] {color: inherit}
-.paper-tools .study-heading-start {
-  display: flex;
-  flex-basis: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 14px;
-}
-.study-heading-start label {display:flex;align-items:center;gap:8px}
-.study-heading-start select {
-  min-width: 64px;
-  height: 40px;
-  padding-inline: 8px;
-  background: var(--paper-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-}
-.study-heading-start .icon-btn {width: 42px;height: 42px}
+.study-paper .tiptap[contenteditable="false"] [data-heading-number] {cursor: pointer}
+.study-paper [data-heading-number] > .fold-toggle[aria-expanded="false"] {color: var(--gold-deep)}
+.study-repeat[hidden] {display: none}
 .study-paper .note-toggle {
   float: none;
   display: flex;

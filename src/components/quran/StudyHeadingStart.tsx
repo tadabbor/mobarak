@@ -4,13 +4,13 @@ import type { Editor } from "@tiptap/core";
 import { TextSelection, type EditorState } from "@tiptap/pm/state";
 import { closeHistory } from "@tiptap/pm/history";
 import type { SurahData } from "@/lib/quran";
-import { studyDigits, studyT as st } from "@/lib/study-messages";
+import { studyT as st } from "@/lib/study-messages";
 
 type Start = { ayah: number; pos: number };
 
 function headingStarts(state: EditorState, firstWords: Map<number, number>) {
-  const { $from, empty } = state.selection;
-  if (!empty || $from.depth !== 1 || $from.parent.type.name !== "heading") return null;
+  const { $from, $to } = state.selection;
+  if (!$from.sameParent($to) || $from.depth !== 1 || $from.parent.type.name !== "heading") return null;
   const at = $from.before();
   const starts: Start[] = [];
   let current = -1;
@@ -69,7 +69,7 @@ function moveHeading(editor: Editor, at: number, target: Start) {
   view.dispatch(tr.scrollIntoView());
 }
 
-export function StudyHeadingStart({ editor, data }: { editor: Editor; data: SurahData }) {
+export function useHeadingStart(editor: Editor, data: SurahData) {
   const firstWords = useMemo(() => {
     const starts = new Map<number, number>();
     let index = 0;
@@ -84,29 +84,28 @@ export function StudyHeadingStart({ editor, data }: { editor: Editor; data: Sura
     const update = () => setRange(headingStarts(editor.state, firstWords));
     update();
     editor.on("transaction", update);
-    return () => { editor.off("transaction", update); };
+    const root = editor.view.dom;
+    root.addEventListener("click", update);
+    return () => {
+      root.removeEventListener("click", update);
+      editor.off("transaction", update);
+    };
   }, [editor, firstWords]);
   if (!range) return null;
   const { current, starts, at } = range;
   function move(index: number) {
     if (index !== current && starts[index]) moveHeading(editor, at, starts[index]);
   }
-  return <div className="study-heading-start">
-    <label>{st("headingStart")}
-      <select value={starts[current].ayah} onChange={event => move(event.target.selectedIndex)}>
-        {starts.map(({ ayah }) =>
-          <option key={ayah} value={ayah}>{studyDigits(ayah)}</option>)}
-      </select>
-    </label>
-    <button type="button" className="icon-btn" disabled={!current}
+  return { at, dismiss: () => setRange(null), buttons: <>
+    <button type="button" disabled={!current}
       aria-label={st("headingEarlier")} title={st("headingEarlier")}
       onMouseDown={event => event.preventDefault()} onClick={() => move(current - 1)}>
       <ArrowUp size={18}/>
     </button>
-    <button type="button" className="icon-btn" disabled={current === starts.length - 1}
+    <button type="button" disabled={current === starts.length - 1}
       aria-label={st("headingLater")} title={st("headingLater")}
       onMouseDown={event => event.preventDefault()} onClick={() => move(current + 1)}>
       <ArrowDown size={18}/>
     </button>
-  </div>;
+  </> };
 }

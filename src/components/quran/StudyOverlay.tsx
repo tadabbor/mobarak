@@ -6,6 +6,7 @@ import {ListMinus, ListPlus, GripVertical, X, Trash2, Pencil, StickyNote, Bold, 
 import {displayWordText} from "@/lib/word-parts"
 import {writeRangeNote,type RangeNote} from "@/lib/study-notes"
 import {StudyMatchBands,StudyNoteLines,editorNotes,useVerseSelection} from "./StudySelection"
+import {useHeadingStart} from "./StudyHeadingStart"
 import StudyNumbering from "./StudyNumbering"
 import StudyIndex from "./StudyIndex"
 import type {AdditionalEntry} from "@/lib/study-index"
@@ -69,7 +70,35 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
   const [preview,setPreview]=useState<RangeNote|null>(null)
   const [palette,setPalette]=useState(false)
   const [copy,setCopy]=useState<"ok"|"failed"|null>(null)
+  const selection=useVerseSelection(editor,originalText,pick=>{
+    if(!pick){setMatch(null);return}
+    setTip(null);setDraft(null)
+    showWords(pick)
+  })
+  const heading=useHeadingStart(editor,data)
+  const headingAt=(!match || match.plain) && !selection.dragging && !draft && !indexOpen ? heading?.at : undefined
   const bar=useRef<HTMLElement>(null)
+  useLayoutEffect(()=>{
+    const nav=bar.current
+    if(!nav || headingAt===undefined || editor.isDestroyed)return
+    const position=()=>{
+      if(editor.isDestroyed)return
+      const line=editor.view.nodeDOM(headingAt)
+      if(!(line instanceof HTMLElement))return
+      const rect=line.getBoundingClientRect()
+      const view=viewport()
+      nav.hidden=rect.bottom<view.top || rect.top>view.bottom
+      if(!nav.hidden)setPoint(beside(rect,nav.offsetWidth,nav.offsetHeight))
+    }
+    position()
+    const controller=new AbortController()
+    const options={signal:controller.signal,passive:true}
+    for(const target of [window,window.visualViewport]){
+      target?.addEventListener("scroll",position,options)
+      target?.addEventListener("resize",position,options)
+    }
+    return ()=>{controller.abort();nav.hidden=false}
+  },[editor,headingAt,!!match])
   const box=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     if(!draft)return
@@ -128,11 +157,6 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
   function originalText(first:number,last:number){
     return words.slice(first,last+1).map(w=>w.word?displayWordText(w.word):"("+studyDigits(w.ayah)+")").join(" ")
   }
-  const selection=useVerseSelection(editor,originalText,pick=>{
-    if(!pick){setMatch(null);return}
-    setTip(null);setDraft(null)
-    showWords(pick)
-  })
   useEffect(()=>{
     const nav=bar.current
     if(!nav)return
@@ -408,12 +432,14 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
           {editing===note && swatches}
         </div>)}
     </div>}
-    {match && !selection.dragging && !draft && !indexOpen && <nav ref={bar} dir="rtl" className="study-float study-repeat" data-multiple={match.count||undefined} style={point}
+    {(match || heading) && !selection.dragging && !draft && !indexOpen && <nav ref={bar} dir="rtl" className="study-float study-repeat" data-multiple={match?.count||undefined} style={point}
       onMouseDown={e=>e.preventDefault()} aria-label={studyT("selectionTools")}>
       <button aria-label={studyT("moveTools")} style={{touchAction:"none",cursor:"grab"}}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag.current={left:e.clientX-point.left,top:e.clientY-point.top}}}
         onLostPointerCapture={()=>drag.current=null}
         onPointerMove={e=>{if(drag.current)setPoint(clamp(e.clientX-drag.current.left,e.clientY-drag.current.top,e.currentTarget.parentElement?.offsetWidth??304,42))}}><GripVertical size={14}/></button>
+      {headingAt!==undefined && heading?.buttons}
+      {match && <>
       {match.hits.length>1 && <button type="button" className="study-add-match" data-selected={match.count??1}
         title={studyT("selectNext")} aria-label={studyT("selectNext")} aria-keyshortcuts="Control+D Meta+D"
         disabled={match.count===match.hits.length} onClick={()=>changeMatchCount(1)}>
@@ -435,7 +461,8 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
           count={studyDigits(current+1)+" از "+studyDigits(match.hits.length)} label="همهٔ تکرارها"
           onSelect={loc=>move(match.hits.findIndex(h=>h.location[0]===loc[0] && h.location[1]===loc[1]))}/></span>}
       />}
-      <button aria-label={studyT("close")} onClick={finishSelection}><X size={14}/></button>
+      </>}
+      <button aria-label={studyT("close")} onClick={()=>{finishSelection();heading?.dismiss()}}><X size={14}/></button>
     </nav>}
   </>
 }

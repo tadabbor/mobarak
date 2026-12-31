@@ -21,6 +21,17 @@ function counts(doc:JSONContent){
   return st("studyCounts",{headings,notes});
 }
 
+function SetupSteps({manage,refresh,busy}:{manage?:string;refresh?:()=>void;busy?:boolean}){
+  return <ol className="sync-steps">
+    <li><b>{st("gitFolder")}</b><p>{st("gitFolderHelp")}</p>
+      {manage && <a href="https://github.com/new?name=mobarak-study&visibility=private" target="_blank" rel="noreferrer">{st("gitNew")} ↗</a>}</li>
+    <li><b>{st("gitPermit")}</b><p>{st("gitPermitHelp")}</p>
+      {manage && <a className="transfer-action primary" href={manage} target="_blank" rel="noreferrer">{st("gitManage")} ↗</a>}</li>
+    <li><b>{st("gitReturn")}</b><p>{st("gitHow")}</p>
+      {refresh && <button type="button" className="transfer-action" disabled={busy} onClick={refresh}>{st("gitRefresh")}</button>}</li>
+  </ol>;
+}
+
 export default function StudyGitHub({data,editor,done,failed,unsafe}:{
   data:SurahData;editor:Editor;done:()=>void;failed:boolean;unsafe:boolean;
 }){
@@ -142,6 +153,11 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
       {failed&&<p role="alert">{st("gitDenied")}</p>}
       {available && <button className="transfer-action primary" disabled={busy||unsafe}
         onClick={()=>location.assign("/api/study/github?start="+data.n)}>{st("gitAuthorize")}</button>}
+      <details className="sync-guide"><summary>{st("gitGuide")}</summary>
+        <a href="https://github.com/signup" target="_blank" rel="noreferrer">{st("gitSignup")} ↗</a>
+        <p>{st("gitAccountHelp")}</p>
+        <SetupSteps/>
+      </details>
       <small>{st("gitScope")}</small>
     </div> : <>
     <div className="sync-account">
@@ -157,15 +173,16 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
           <button type="button" disabled={busy||unsafe} key={repo} dir="ltr"
             onClick={()=>run(()=>compare(repo))}>{repo}</button>)}</div></>}
       {all && <p role="alert" className="transfer-warning">{st("gitAllAccess")}</p>}
-      {!repos.length && <small>{st("gitCreateHint")}</small>}
-      <a href="https://github.com/new?name=mobarak-study&visibility=private" target="_blank" rel="noreferrer">{st("gitNew")} ↗</a>
-      {manage && <a className="transfer-action primary" href={manage} target="_blank" rel="noreferrer">{st("gitManage")} ↗</a>}
-      <button className="transfer-action" disabled={busy} onClick={()=>run(async()=>{await choose()})}>{st("gitRefresh")}</button>
+      <details className="sync-guide" open={!repos.length}>
+        <summary>{st("gitSteps")}</summary>
+        <SetupSteps manage={manage} busy={busy} refresh={()=>run(async()=>{await choose()})}/>
+      </details>
     </div>:<>
       <div className="sync-account">
         <strong dir="ltr">{r.repo}</strong>
         <button disabled={busy} onClick={()=>{void run(async()=>{await choose()})}}>{st("gitChange")}</button>
       </div>
+      <details className="sync-guide"><summary>{st("gitSteps")}</summary><p>{st("gitHow")}</p></details>
       <small className={r.private?"transfer-help":"transfer-warning"}>{st(r.private?"gitPrivate":"gitPublic")}</small>
       <div className="study-git-pair">
         <div><b>{st("gitLocal")}</b><p>{counts(r.local)}</p></div>

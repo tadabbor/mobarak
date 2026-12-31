@@ -695,3 +695,12 @@
 .sync-list button {text-align:start;padding:10px;border-bottom:1px solid var(--line)}
 .sync-list button:hover {background:var(--paper-2)}
 .sync-links button {min-height:38px}
+
+.sync-guide {width:100%;text-align:start;font-size:14px;line-height:1.9;border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.sync-guide summary {cursor:pointer;font-weight:600;padding:10px 0}
+.sync-guide p {margin:4px 0 10px;color:var(--ink-soft)}
+.sync-guide a:not(.transfer-action) {display:inline-block;text-decoration:underline;text-underline-offset:4px;padding-block:6px}
+.sync-steps {list-style:decimal;padding-inline-start:1.4em;margin:0 0 14px}
+.sync-steps li {padding-block:10px;border-top:1px solid var(--line)}
+.sync-steps li::marker {color:var(--gold-deep);font-weight:bold}
+.sync-steps .transfer-action {width:100%;text-align:center}

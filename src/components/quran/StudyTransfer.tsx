@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
+import StudyGitHub from "./StudyGitHub";
 import StudyFileIcon from "./StudyFileIcon";
 import { Download, Upload, History, Share2, X, FileText, Printer, CircleCheck } from "lucide-react";
 import {
@@ -60,6 +61,7 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
   onImported: (target: SurahData) => void;
   unsafe: boolean;
 }) {
+  const [git,setGit]=useState(false);
   const [open, setOpen] = useState(false);
   const [outgoing, setOutgoing] = useState<{ file: File; summary: Summary; share: boolean }>();
   const [preview, setPreview] = useState<Preview>();
@@ -77,6 +79,7 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
     setBusy(false);
     setError("");
     setNotice("");
+    setGit(false);
     setOpen(next);
     if (!next) return;
     try {
@@ -184,13 +187,13 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
       </DialogTrigger>
       <DialogContent dir={studyDirection()} className="study-transfer" showCloseButton={false}>
         <div className="transfer-title">
-          <DialogTitle>{st(preview ? "reviewStudy" : "transfer")}</DialogTitle>
+          <DialogTitle>{st(git ? "gitTitle" : preview ? "reviewStudy" : "transfer")}</DialogTitle>
           <DialogClose aria-label={st("close")} className="icon-btn"><X size={18}/></DialogClose>
         </div>
         <DialogDescription className={preview?"transfer-help":"sr-only"}>
           {st(preview ? "checkStudy" : "transferHint")}
         </DialogDescription>
-        {preview ? <>
+        {git ? <StudyGitHub editor={editor} data={data} unsafe={unsafe} back={()=>setGit(false)} done={()=>{toggle(false);onImported(data)}}/> : preview ? <>
             <SummaryCard source={preview.source} summary={preview.summary} date={preview.date}/>
             <p className="transfer-warning">{st(preview.same ? "sameStudy" : preview.previous !== null
               ? "replaceStudyHint" : "newStudyHint", {name:preview.source.fa})}</p>
@@ -213,6 +216,7 @@ export default function StudyTransfer({ editor, data, onImported, unsafe }: {
                 event.currentTarget.value="";
                 if(file)void inspect(file);
               }}/>
+            <button type="button" className="transfer-action" disabled={busy||unsafe} onClick={()=>{setError("");setNotice("");setGit(true)}}>{st("gitTitle")}</button>
             <div className="study-file-actions">
               {outgoing && <button onClick={()=>send(outgoing.file,false)}>
                 <Upload/>{st("exportStudy")}</button>}

@@ -660,3 +660,14 @@
   background:var(--paper);border-radius:4px;
 }
 .study-float.study-repeat:not([data-multiple]):has(.study-add-match) {min-width:min(270px,calc(100vw - 12px))}
+
+.study-transfer:has(.study-git) {max-height:90dvh;overflow:auto;width:min(460px,calc(100vw - 20px))}
+.study-git,.study-git form,.study-git label {display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.study-git label {gap:4px;font-weight:600}
+.study-git input {min-width:0;width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--paper-2);font-size:16px}
+.study-git a {text-decoration:underline;text-underline-offset:4px;font-size:13px}
+.study-git .transfer-row {flex-wrap:wrap;gap:8px}
+.study-git-pair {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.study-git-pair>div {padding:10px;border-block-start:2px solid var(--gold-deep);background:var(--paper-2)}
+.study-git-pair p,.study-git-pair time {font-size:12px;color:var(--ink-soft)}
+.study-git .transfer-card .transfer-row {margin-top:10px}

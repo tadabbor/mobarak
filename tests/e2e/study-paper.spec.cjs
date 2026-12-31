@@ -1,10 +1,10 @@
 const { test, expect } = require("@playwright/test");
 async function tool(page,title) {
-  const direct = page.locator(".study-actions-row").getByTitle(title,{exact:true});
+  const direct = page.locator(".study-actions-row").getByRole("button",{name:title,exact:true});
   if(await direct.isVisible())return direct.click();
   await expect(page.locator(".study-menu")).toHaveCount(0);
   await page.getByTitle("ابزارهای بیشتر").click();
-  await page.locator(".study-menu[data-state=open]").getByTitle(title,{exact:true}).click();
+  await page.locator(".study-menu[data-state=open]").getByRole("button",{name:title,exact:true}).click();
   await expect(page.locator(".study-menu")).toHaveCount(0);
 }
 async function quick(page, query) {
@@ -52,9 +52,9 @@ test("split a verse and format the new paragraph", async ({ page }) => {
   const editor = page.locator(".study-paper .tiptap");
   await editor.click();
   await editor.locator(".verse-word").nth(1).click();
-  for(const title of ["عنوان فصل","عنوان بخش"])await expect(page.getByTitle(title,{exact:true})).toBeDisabled();
+  for(const title of ["عنوان فصل","عنوان بخش"])await expect(page.getByRole("button",{name:title,exact:true})).toBeDisabled();
   await page.keyboard.press("Enter");
-  for(const title of ["عنوان فصل","عنوان بخش"])await expect(page.getByTitle(title,{exact:true})).toBeDisabled();
+  for(const title of ["عنوان فصل","عنوان بخش"])await expect(page.getByRole("button",{name:title,exact:true})).toBeDisabled();
   await page.getByTitle("فهرست نشانه‌دار").click();
   await expect(editor.locator("ul li .ayah-marker").first()).toHaveText("١");
   await page.getByTitle("فهرست شماره‌دار").click();
@@ -908,4 +908,14 @@ test("repeat add stays put and paragraph breaks are idempotent",async({page})=>{
   const count=await editor.locator("p").count();
   await page.getByTitle("شروع بند جدید پیش از موارد انتخاب‌شده").click();
   await expect(editor.locator("p")).toHaveCount(count);
+});
+
+test("Word bullet shortcut uses the toolbar command and has a visible hint",async({page})=>{
+  await page.goto("/study?s=22");
+  const editor=page.locator(".study-paper .tiptap");
+  await editor.locator(".quran-word").first().click();
+  const bullet=page.locator(".study-actions-row").getByRole("button",{name:"فهرست نشانه‌دار",exact:true});
+  if(await bullet.isVisible())await expect(bullet).toHaveAttribute("title",/Shift\+L/);
+  await page.keyboard.press("Control+Shift+L");
+  await expect(editor.locator("ul li").first()).toBeVisible();
 });

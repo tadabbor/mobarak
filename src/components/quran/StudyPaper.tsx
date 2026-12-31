@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StudyDisplayControls, useStudyDisplay } from "./StudyDisplayControls";
 import { studyLayout } from "@/lib/study-layout";
+import {studyKeyAction,studyTitle} from "@/lib/study-shortcuts";
 import StudyTransfer from "./StudyTransfer";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -398,6 +399,30 @@ export default function StudyPaper({
     ["bold", Bold, (e: Editor) => e.commands.toggleBold()],
     ["notebookDisplay", Settings, () => setSettingsOpen(true)],
   ] as const;
+  function runAction([name,,act]:typeof actions[number]){
+    const editor=instance.current;
+    if(!editor || editor.isDestroyed)return;
+    setMore(false);
+    if(selectionCommand.current?.(name))return;
+    if(!["undo","redo","addNote","hideNotes","showNotes","notebookDisplay"].includes(name))editor.commands.focus();
+    act(editor);
+  }
+  useEffect(()=>{
+    if(focus || !activeEditor)return;
+    function key(e:KeyboardEvent){
+      if(e.defaultPrevented || !(e.target instanceof Node) || document.querySelector('[role="dialog"]'))return;
+      if(e.target!==document.body && !host.current?.contains(e.target))return;
+      const name=studyKeyAction(e);
+      const action=actions.find(item=>item[0]===name);
+      if(!action)return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if((name==="chapter" || name==="section") && !tools.allowHeading)return;
+      runAction(action);
+    }
+    window.addEventListener("keydown",key,true);
+    return ()=>window.removeEventListener("keydown",key,true);
+  });
   const actionCount=actions.length;
   useEffect(()=>{
     const bar=toolbar.current;
@@ -420,23 +445,17 @@ export default function StudyPaper({
     return ()=>observer.disconnect();
   },[actionCount]);
   const visible=slots>=actions.length?actions.length:slots-1;
-  function actionButton([name,Icon,act]:typeof actions[number],menu:boolean){
+  function actionButton(action:typeof actions[number],menu:boolean){
+    const [name,Icon]=action;
     const rtl=["bullet","ordered","deeper","shallower"].includes(name);
     return <button key={name} type="button"
-      title={st(name)} aria-label={st(name)}
+      title={studyTitle(st(name),name)} aria-label={st(name)}
       aria-pressed={name==="chapter"?tools.heading===1:name==="section"?tools.heading===2:name==="bold"||name==="ordered"||name==="bullet"?tools[name]:undefined}
       disabled={(name==="chapter" || name==="section") ? !tools.allowHeading :
         (name==="undo"||name==="redo") && !tools[name]}
       onPointerDown={event=>event.preventDefault()}
       onMouseDown={event=>event.preventDefault()}
-      onClick={()=>{
-        const editor=instance.current;
-        if(!editor)return;
-        setMore(false);
-        if(selectionCommand.current?.(name))return;
-        if(!["undo","redo","addNote","hideNotes","showNotes","notebookDisplay"].includes(name))editor.commands.focus();
-        act(editor);
-      }}>
+      onClick={()=>runAction(action)}>
       <Icon size={18} className={rtl?"rtl-list":""}/>
       {menu && st(name)}
     </button>;

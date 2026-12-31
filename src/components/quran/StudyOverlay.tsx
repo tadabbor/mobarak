@@ -19,6 +19,7 @@ import QuranText, { QuranRange } from "./QuranText"
 import OccurrencePicker from "./OccurrencePicker"
 import {quranDisplayText} from "@/lib/quran-display"
 import {studyPhrases,type WordSlice} from "./study-phrases"
+import {studyTitle} from "@/lib/study-shortcuts"
 import {formatOccurrences} from "./study-structure"
 import {studyColors,type Shade} from "./study-runs"
 
@@ -230,6 +231,9 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
         e.preventDefault();e.stopPropagation()
         if(!e.repeat)selectionCommand.current?.("paragraph")
         return
+      }
+      if((e.metaKey || e.ctrlKey) && e.code==="KeyC" && multiple && !e.altKey && !e.shiftKey){
+        e.preventDefault();e.stopPropagation();void copySelection();return
       }
       if(e.key==="Escape" && multiple){finishSelection();return}
       if((e.ctrlKey || e.metaKey) && (e.code==="KeyD" || e.code==="KeyW") && hits.length>1){
@@ -471,12 +475,12 @@ export default function StudyOverlay({editor,data,hide,request,jump,additional,i
       {match.count && <button type="button" className="study-remove-match"
         title={studyT("unselectLast")} aria-label={studyT("unselectLast")} aria-keyshortcuts="Backspace"
         onClick={()=>changeMatchCount(-1)}><ListMinus size={16}/></button>}
-      {match.count && <button type="button" title={studyT("breakSelected")} aria-label={studyT("breakSelected")}
+      {match.count && <button type="button" title={studyTitle(studyT("breakSelected"),"breakSelected")} aria-label={studyT("breakSelected")}
         aria-keyshortcuts="Enter" onClick={()=>selectionCommand.current?.("paragraph")}><CornerDownLeft size={16}/></button>}
-      {!match.plain && !match.count && <button title={studyT("addNote")} aria-label={studyT("addNote")} onClick={()=>edit(match.hits[current].index,match.hits[current].last)}><StickyNote size={16}/></button>}
-      <button title={studyT("bold")} aria-label={studyT("bold")} onClick={()=>mark("bold")}><Bold size={16}/></button>
+      {!match.plain && !match.count && <button title={studyTitle(studyT("addNote"),"addNote")} aria-label={studyT("addNote")} onClick={()=>edit(match.hits[current].index,match.hits[current].last)}><StickyNote size={16}/></button>}
+      <button title={studyTitle(studyT("bold"),"bold")} aria-label={studyT("bold")} onClick={()=>mark("bold")}><Bold size={16}/></button>
       {marker}
-      <button title={studyT("copySelection")} aria-label={studyT("copySelection")} onClick={copySelection}>{copy==="ok"?<Check size={16}/>:<Copy size={16}/>}</button>
+      <button title={studyTitle(studyT("copySelection"),"copySelection")} aria-label={studyT("copySelection")} onClick={copySelection}>{copy==="ok"?<Check size={16}/>:<Copy size={16}/>}</button>
       {copy==="failed" && <span role="alert">{studyT("copyFailed")}</span>}
       {swatches}
       {match.hits.length>1 && !match.count && <OccurrenceStepper previous={{label:"قبلی",disabled:!current,onClick:()=>move(current-1)}}

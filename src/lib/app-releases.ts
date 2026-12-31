@@ -5,6 +5,15 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.9.2.5',date:'2026-12-31',title:'علائم نگارشی در قرآن و دفتر مطالعه',
+  changeKinds:['feature','feature','feature','improvement','fix'],changes:[
+    'در حالت پیوسته، مصحف و دفتر مطالعه، علائم نگارشی به‌طور پیش‌فرض روشن‌اند. این علائم فقط هنگام نمایش اضافه می‌شوند و متن اصلی آیات را تغییر نمی‌دهند.',
+    'برای روشن یا خاموش کردن علائم در قرآن، روی نماد چشم در بالای صفحه بزنید. گزینهٔ «علائم نگارشی» زیر «نمایش ترجمه» است.',
+    'در «تنظیمات نمایش دفتر مطالعه» می‌توانید «علائم نگارشی» و «پاراگراف‌بندی و تورفتگی» را جداگانه تنظیم کنید. انتخاب شما برای دفتر مستقل از صفحهٔ قرآن ذخیره می‌شود.',
+    'سطرهای متن پیوسته با در نظر گرفتن علائم انتهای سطر تراز می‌شوند. در مصحف هم اندازهٔ خط هنگام ورق زدن یکنواخت‌تر است.',
+    'در دفتر مطالعه، اگر بلافاصله پس از رفتن به ابتدا یا انتهای متن با کلیدهای میان‌بر، اینتر بزنید، سطر تازه در جای درست باز می‌شود.',
+  ],
+},{
   version:'0.9.2',date:'2026-12-28',title:'راهنمای نصب مبارک و نشانه‌های تازهٔ مصحف',
   changeKinds:['feature','improvement','feature','improvement','improvement','fix'],changes:[
     'از منوی «نصب مبارک» مسیر افزودن برنامه به صفحهٔ اصلی آیفون را در سافاری ببینید. برای کروم هم راهنمای تصویری و برای دستگاه‌های سازگار، فایل نصب مناسب در دسترس است.',

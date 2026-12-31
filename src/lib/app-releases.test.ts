@@ -13,6 +13,13 @@ describe('release history',()=>{
   expect(compareRelease('0.9.1.0','0.9.1')).toBe(0)
   expect(parseAppUpdate({version:'new',releases:APP_RELEASES}).latest?.version).toBe(CURRENT_RELEASE)
  })
+ test('readers upgrading from 0.9.2 see the punctuation announcement in 0.9.2.5',()=>{
+  const {releases}=parseAppUpdate({version:'web',releases:APP_RELEASES})
+  const notes=missedReleases(releases,'0.9.2').find(r=>r.version==='0.9.2.5')
+  expect(notes?.title).toContain('علائم نگارشی')
+  expect(notes?.changes.join(' ')).toContain('دفتر مطالعه')
+  expect(notes?.changes.join(' ')).toContain('نمایش ترجمه')
+ })
  test('parses legacy build-only responses and rejects malformed history',()=>{
   expect(parseAppUpdate({version:'legacy'}).releases).toEqual([])
   expect(parseAppUpdate({version:'new',releases:[{version:'bad'},...APP_RELEASES,...APP_RELEASES]}).releases).toHaveLength(APP_RELEASES.length)

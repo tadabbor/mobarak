@@ -181,14 +181,8 @@ export default function NavDrawer(props: Props) {
             <h3 id="drawer-study-heading">{t('ui.2e49f1d53a')}</h3>
             <StudyEntry number={currentSurah} className="drawer-tool-row" />
           </section>
-          <button type="button" className="drawer-tool-row" onClick={()=>{onClose();openProblemReport()}}>
-            <Bug size={20} aria-hidden/><span>{t("report.title")}</span><ChevronLeft size={17} aria-hidden/>
-          </button>
           </div>
           <UpdateFooter onDialogOpenChange={setVersionDialogOpen}>
-            <button type="button" className="drawer-footer-row" onClick={props.onOpenSettings}>
-              <Settings size={20} aria-hidden="true" /><span>{t('ui.6badcac8c1')}</span><ChevronLeft size={17} aria-hidden="true" />
-            </button>
             <div className="drawer-info-actions">
               <button ref={aboutButton} type="button" className="drawer-footer-about" onClick={openAbout}>
                 <Info size={20} aria-hidden="true" /><span>{t('about.menu')}</span>
@@ -196,6 +190,14 @@ export default function NavDrawer(props: Props) {
               <a href="https://ble.ir/mobarak_bot" target="_blank" rel="noopener noreferrer">
                 <Headset size={19} aria-hidden="true" /><span>{t('about.help')}</span>
               </a>
+            </div>
+            <div className="drawer-info-actions">
+              <button type="button" className="drawer-settings" onClick={props.onOpenSettings}>
+                <Settings size={20} aria-hidden /><span>{t('ui.6badcac8c1')}</span>
+              </button>
+              <button type="button" onClick={()=>{onClose();openProblemReport()}}>
+                <Bug size={19} aria-hidden /><span>{t("report.title")}</span>
+              </button>
             </div>
           </UpdateFooter>
         </>}

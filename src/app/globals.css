@@ -2837,14 +2837,8 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   border-block-start: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.drawer-footer-row {
-  display: flex; align-items: center; gap: .7rem;
-  width: 100%; padding: .7rem .75rem; min-height: 3.2rem;
-  text-align: start; color: var(--ink); font-size: .9rem; font-weight: 600;
-}
-.drawer-footer-row > span { flex: 1; }
-.drawer-footer-row > svg, .drawer-version-meta svg { flex: none; color: var(--ink-soft); }
-.drawer-footer-row > svg:first-child { color: var(--sage); }
+.drawer-version-meta svg { flex: none; color: var(--ink-soft); }
+.drawer-info-actions:first-child { padding-block-start: .5rem; }
 .drawer-info-actions, .drawer-version-meta {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: .5rem;
   container-type: inline-size; padding-block-end: .5rem;
@@ -3019,12 +3013,12 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
   .history-update + .release-notes-actions { display:none; }
 }
 @media (hover: hover) {
-  .drawer-info-actions > :hover, .drawer-footer-row:hover, .drawer-version-meta button:hover:not(:disabled) { background: var(--word-hover); }
+  .drawer-info-actions > :hover, .drawer-version-meta button:hover:not(:disabled) { background: var(--word-hover); }
 }
 @media (max-height: 470px) {
   .drawer-tools { padding-block: .35rem; }
   .drawer-version-footer { padding-block-end: 0; }
-  .drawer-footer-row { min-height: 44px; padding-block: .25rem; }
+  .drawer-info-actions:first-child { padding-block-start: .25rem; }
 }
 .installer-dialog {
   background: var(--paper); color: var(--ink); border-color: var(--line);

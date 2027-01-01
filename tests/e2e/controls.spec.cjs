@@ -17,7 +17,7 @@ for(const language of ['fa','en'])test(`${language}: dialogs, controls and voice
    this.onmessage?.({data:JSON.stringify({id:command.id})});this.onmessage?.({data:JSON.stringify(state)});
   },1)}};
   window.QuranNativeSpeech={onmessage:null,postMessage(raw){const data=JSON.parse(raw),send=(type,value='')=>this.onmessage?.({data:JSON.stringify({id:data.id,type,value})});
-   if(data.op==='start'){window.__speech={lateStart:()=>engine.onstart?.(),emit(text,final=false){send(final?'result':'partial',text);if(final)send('end')},error(code){send('error',code);send('end')}};setTimeout(()=>send('start'),5)}
+   if(data.op==='start'){window.__speech={lateStart:()=>send('start'),emit(text,final=false){send(final?'result':'partial',text);if(final)send('end')},error(code){send('error',code);send('end')}};setTimeout(()=>send('start'),5)}
    else {send('error','aborted');send('end')}
   }};
  },{language,native});

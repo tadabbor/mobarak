@@ -17,6 +17,7 @@ function save(rows:Diagnostic[]){
     else localStorage.removeItem(key)
     persistent=true
   }catch{persistent=false}
+  window.dispatchEvent(new Event("mobarak:diagnostics-changed"))
 }
 
 export function clearErrors(){

@@ -3456,7 +3456,9 @@ button.chip.match-unit-chip {
 .report-option strong, .report-option small { display:block; }
 .report-option strong { font-size:15px; }
 .report-option small { margin-top:3px; font-size:13px; line-height:1.75; color:var(--ink-soft); }
-.report-option:is(:hover,:focus-visible) { background:var(--word-hover); border-color:var(--sage); }
+.report-dialog .report-option:disabled { cursor:default; color:var(--ink-soft); border-color:var(--line); }
+.report-option:disabled > svg { color:var(--ink-soft); opacity:.5; }
+.report-option:not(:disabled):is(:hover,:focus-visible) { background:var(--word-hover); border-color:var(--sage); }
 .report-option:dir(rtl) .report-next { transform:rotate(180deg); }
 .report-details summary { cursor:pointer; color:var(--sage); padding-block:8px; font-weight:600; }
 .report-details pre { margin-block:8px; }

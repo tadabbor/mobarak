@@ -39,6 +39,17 @@ export default function ProblemReport(){
   const [detect]=useState(shakeDetector)
 
   useEffect(monitorErrors,[])
+  // A recovered stall or worker marker can arrive after the options opened.
+  // Keep the snapshot fixed once the user starts reviewing it.
+  useEffect(()=>{
+    if(!report || (step!=="options" && report.events.length))return
+    function refresh(){
+      setReport(snapshot(recentErrors(),currentArea()))
+      setStep("options")
+    }
+    window.addEventListener("mobarak:diagnostics-changed",refresh)
+    return ()=>window.removeEventListener("mobarak:diagnostics-changed",refresh)
+  },[report,step])
   useEffect(()=>{
     function open(event:Event){
       setStep(event instanceof CustomEvent && event.detail==="options"?"options":"direct")
@@ -103,19 +114,19 @@ export default function ProblemReport(){
   return <Dialog open onOpenChange={open=>{if(!open && !sending){setReport(null);setIssue(null);setFailure("")}}}>
     <DialogContent dir={dir} showCloseButton={false} className="report-dialog">
       <div className="flex items-center gap-2">
-        {step==="preview" && !issue ?
+        {step==="preview" && !empty && !issue ?
           <button type="button" className="icon-btn" disabled={sending} aria-label={t("report.back")} onClick={()=>setStep("options")}>
             <ChevronRight size={20} className="ltr:rotate-180" aria-hidden />
           </button> : <Bug size={21} aria-hidden/>}
         <DialogTitle className="flex-1">{t("report.title")}</DialogTitle>
         <DialogClose disabled={sending} className="icon-btn" aria-label={t("ui.313cbecb4d")}><X size={19}/></DialogClose>
       </div>
-      {step==="options" ? <>
+      {step==="options" || empty ? <>
         <DialogDescription className="sr-only">{t("report.title")}</DialogDescription>
-        <button type="button" className="report-option" onClick={()=>setStep("preview")}>
+        <button type="button" className="report-option" disabled={empty} onClick={()=>setStep("preview")}>
           <ShieldCheck size={24} aria-hidden />
-          <span><strong>{t("report.app")}</strong><small>{t("report.appHint")}</small></span>
-          <ChevronRight className="report-next" size={18} aria-hidden />
+          <span><strong>{t("report.app")}</strong><small>{t(empty?"report.choose":"report.appHint")}</small></span>
+          {!empty && <ChevronRight className="report-next" size={18} aria-hidden />}
         </button>
         <a className="report-option" href="https://ble.ir/mobarak_bot" target="_blank" rel="noopener noreferrer">
           <MessageCircle size={24} aria-hidden />
@@ -124,10 +135,6 @@ export default function ProblemReport(){
         </a>
       </> : <>
       <DialogDescription className="sr-only">{t("report.appHint")}</DialogDescription>
-      {empty ? <div className="report-hint">
-        <p>{t("report.choose")}</p>
-        <a href="https://ble.ir/mobarak_bot" target="_blank" rel="noopener noreferrer">{t("report.bale")}</a>
-      </div> : <>
       <label className="flex items-center gap-3">
         {t("report.kind")}
         <select className="min-h-11 min-w-0 flex-1 rounded-lg border px-2" disabled={sending || !!issue}
@@ -172,7 +179,6 @@ export default function ProblemReport(){
       </>}
       <ShakeSetting />
       {status && <p role="status">{t(status)}</p>}
-      </>}
     </DialogContent>
   </Dialog>
 }

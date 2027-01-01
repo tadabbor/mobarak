@@ -15,6 +15,7 @@ import ResourcePicker from './ResourcePicker'
 import { Timeline, type VoiceControls } from './RecitationBar'
 
 interface SettingsProps extends VoiceControls {
+  preferences?:boolean
   audio: RefObject<HTMLAudioElement | null>
   ready: boolean
   onSeek: (time:number) => void
@@ -38,7 +39,7 @@ export default function RecitationSettings(props:SettingsProps) {
   const {reciter,translation,speed,onReciter,onTranslation,onSpeed,surah,ayah,practice,onPractice,onRepeat} = props
   const native=nativeRecitationAvailable()
   const [tab,setTab]=useState(0)
-  const [range,setRange]=useState<PracticeRange|null|undefined>(practice ?? undefined)
+  const [range,setRange]=useState<PracticeRange|null|undefined>(props.preferences ? null : practice ?? undefined)
   const sections=[t('ui.2ea8f68e72'),t('auto.setting_range'),t('downloads.manage')]
   const downloads=useAudioLibrary(surah.n,reciter,translation,tab===2)
   return <DialogContent className="recitation-settings" dir={uiDirection()}>
@@ -49,12 +50,12 @@ export default function RecitationSettings(props:SettingsProps) {
     <div className="recitation-tabs">
       {sections.map((title,i)=><button type="button" key={i} aria-pressed={tab===i}
         onClick={()=>{
-          if(i===1 && !native && range===undefined)setRange(defaultRange(surah.n,ayah,surah.vc))
+          if(i===1 && !props.preferences && !native && range===undefined)setRange(defaultRange(surah.n,ayah,surah.vc))
           setTab(i)
         }}>{title}</button>)}
     </div>
     {tab===0 && <div className="recitation-group">
-      <Timeline onSeek={props.onSeek} audio={props.audio} ready={props.ready}/>
+      {!props.preferences && <Timeline onSeek={props.onSeek} audio={props.audio} ready={props.ready}/>}
       <div className="voice-field">
         <span>{t('ui.48288575ed')}</span>
         <ResourcePicker showSelectedInfo={false} label={t('ui.48288575ed')} ids={RECITERS.map(item=>'reciter:'+item.id)}
@@ -75,18 +76,18 @@ export default function RecitationSettings(props:SettingsProps) {
         </div>
       </fieldset>
       <div className="voice-options">
-        <div className="voice-address"><span>{t('ui.1dde68b6a8')}</span>
+        {!props.preferences && <div className="voice-address"><span>{t('ui.1dde68b6a8')}</span>
           <AddressPicker label={t('ui.1dde68b6a8')} s={surah.n} ayah={ayah || 1} opening={!native && hasOpening(surah.n,reciter) ? ayah===0 : undefined} onChange={props.onMove}/>
-        </div>
+        </div>}
         <PlaybackSwitch label={t('ui.e3bdacb9c9')} checked={props.follow} onChange={props.onFollow}/>
         <PlaybackSwitch label={t('ui.f357dd405c')} checked={props.background} onChange={props.onBackground}/>
       </div>
       <CarStudyControls s={surah.n} a={ayah} onNormal={()=>{onSpeed(1);onRepeat('verseRepeats',1);onRepeat('surahRepeats',1)}}/>
     </div>}
     {tab===1 && <div className="recitation-group practice-controls">
-      <PracticeControls reciter={reciter} surah={surah.n} native={native} total={surah.vc} ayah={ayah} range={range ?? null} onRange={setRange}
+      <PracticeControls reciter={reciter} surah={surah.n} native={native || !!props.preferences} total={surah.vc} ayah={ayah} range={range ?? null} onRange={setRange}
         verseRepeats={props.verseRepeats} surahRepeats={props.surahRepeats} onRepeat={onRepeat}/>
-      {(range||practice) && <button type="button" className="recitation-apply" onClick={()=>{onPractice(range ?? null);props.onDone()}}>
+      {!props.preferences && (range||practice) && <button type="button" className="recitation-apply" onClick={()=>{onPractice(range ?? null);props.onDone()}}>
         {range && <Play size={16} fill="currentColor"/>}{t(range?'ui.1f7cc9473a':'auto.normalPlayback')}
       </button>}
     </div>}

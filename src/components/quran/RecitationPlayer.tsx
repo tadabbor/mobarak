@@ -16,6 +16,8 @@ import { cleanAudioCache, getVerseAudio } from '@/lib/recitation-storage'
 
 export type RecitationTransportStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error'
 interface Props {
+  preferences?: boolean
+  onPreferences?: (open:boolean)=>void
   open: boolean
   controlsVisible: boolean
   surah: SurahMeta
@@ -34,7 +36,7 @@ interface Props {
 const initial = (ayah: number): PlaybackPosition => ({ ayah, verseRound: 1, surahRound: 1 })
 
 export default function RecitationPlayer({
-  onNativeActive, controlsVisible, open, surah, startAyah, openingRequest, onOpen, onCollapse, onClose, onFollow,
+  preferences, onPreferences, onNativeActive, controlsVisible, open, surah, startAyah, openingRequest, onOpen, onCollapse, onClose, onFollow,
   selectedAyah, onPlaying, onNextSurah, previousSurahVerses,
 }: Props) {
   const audio = useRef<HTMLAudioElement|null>(null)
@@ -347,7 +349,7 @@ export default function RecitationPlayer({
       const c=current.current;c.onPlaying(c.surah,c.position.ayah);if(c.follow)c.onFollow(c.surah,c.position.ayah)
     }} onPause={() => {setPlaying(false);if(nativeAudio.current&&!nativeAudio.current.state.playWhenReady)intent.current=false}} onError={() => { if(source.current) { intent.current=false;setPlaying(false);setError(t("ui.69833552b5")) } }} />
 
-    <Dialog open={open && settings} onOpenChange={setSettings}>
+    <Dialog open={preferences || (open && settings)} onOpenChange={preferences ? onPreferences : setSettings}>
       <RecitationBar {...voices} status={transportStatus} expanded={open && controlsVisible}
         surah={surah} ayah={position.ayah} error={error} repeat={repeat} countdown={countdown}
         translated={translationPhase}
@@ -357,7 +359,7 @@ export default function RecitationPlayer({
         onOpen={() => { onOpen(); if (open && (transportStatus === 'paused' || error)) toggle() }}
         onCollapse={onCollapse} onClose={() => { pause(); onClose() }}
         onFollow={() => onFollow(surah.n, position.ayah)} />
-      {open && <RecitationSettings {...voices} audio={audio} onSeek={time => { if (audio.current) audio.current.currentTime = time }} ready={ready && !error && !countdown} onDone={() => setSettings(false)} surah={surah} ayah={position.ayah} onMove={move}
+      {(open || preferences) && <RecitationSettings preferences={preferences} {...voices} audio={audio} onSeek={time => { if (audio.current) audio.current.currentTime = time }} ready={ready && !error && !countdown} onDone={() => preferences ? onPreferences?.(false) : setSettings(false)} surah={surah} ayah={position.ayah} onMove={move}
         follow={follow} background={background} verseRepeats={verseRepeats} surahRepeats={surahRepeats}
         practice={practice} onPractice={changePractice} onRepeat={changeRepeat} notice={notice}
         onFollow={value => { setFollow(value); saveSetting('follow', value) }}

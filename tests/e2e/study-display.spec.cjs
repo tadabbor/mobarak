@@ -35,7 +35,7 @@ test("display switches are independent and preserve saved words and personal edi
   const first = await top(2);
   expect(await mark()).toBe('"؛"');
   const settings = await displaySettings(page);
-  const punctuation = settings.getByRole("switch",{name:"علائم نگارشی"});
+  const punctuation = settings.getByRole("switch",{name:"علائم نگارشی",exact:true});
   const paragraphs = settings.getByRole("switch",{name:"پاراگراف‌بندی و تورفتگی"});
   await expect(paragraphs).not.toBeChecked();
   await expect(punctuation).toBeChecked();
@@ -81,7 +81,7 @@ test("app settings configure the notebook only", async ({page}) => {
   await page.goto("/s/1");
   await page.getByRole("button",{name:"منوی برنامه",exact:true}).click();
   await page.locator(".drawer-version-footer").getByRole("button",{name:"تنظیمات",exact:true}).click();
-  await page.locator(".settings-screen").getByRole("switch",{name:"علائم نگارشی"}).click();
+  await page.locator(".settings-screen").getByRole("switch",{name:"علائم نگارشی",exact:true}).click();
   await expect(page.locator(".quran-word[data-after]")).toHaveCount(0);
   await page.goto("/study?s=1");
   await expect(page.locator(".study-paper:not([data-punctuation])")).toBeVisible();

@@ -77,6 +77,9 @@ test('About and problem reporting share a row, the version stays at its safe bot
   await expect(footer).toBeVisible();
   await menu.getByRole('button', { name: 'تنظیمات', exact: true }).click();
   await expect(page.locator('.settings-screen-tabs')).not.toContainText(/درباره|به‌روزرسانی/);
+  await page.locator('.settings-screen').getByRole('button',{name:'بازگشت به منوی اصلی'}).click();
+  await expect(footer).toBeVisible();
+  await expect(page.locator('.settings-screen')).toHaveCount(0);
 });
 
 test('version history opens from the menu and update status distinguishes success from failure', async ({ page }) => {

@@ -2,7 +2,7 @@ const {test,expect}=require("@playwright/test")
 test.beforeEach(async({page})=>{
   await page.addInitScript(()=>localStorage.setItem("mubarak.ui-language.v1","fa"))
 })
-test("a notebook visit does not enable motion or create any issue",async({page})=>{
+test("a notebook visit does not overwrite motion preferences or create an issue",async({page})=>{
   const issues=[]
   page.on("request",req=>{if(/problem-reports|\/issues/.test(req.url()))issues.push(req.url())})
   await page.goto("/study?s=1")
@@ -87,7 +87,7 @@ test("a safe snapshot survives reload and is identical for TXT, share and one an
   expect(await page.evaluate(()=>localStorage.getItem("mushaf.support.errors.v1"))).toBeNull()
 })
 
-test("motion is opt-in, three impulses only open a preview, and the menu works without the sensor",async({page})=>{
+test("when permission is required the user grants it, three impulses only open a preview, and the menu works without the sensor",async({page})=>{
   const requests=[]
   await page.route("**/api/problem-reports",route=>{requests.push(1);return route.abort()})
   await page.addInitScript(()=>{
@@ -105,11 +105,14 @@ test("motion is opt-in, three impulses only open a preview, and the menu works w
   await panel.getByRole("button",{name:"بازگشت به روش‌های گزارش"}).click()
   await panel.getByRole("button",{name:/در مبارک/}).click()
   const toggle=panel.getByRole("switch")
-  await expect(toggle).not.toBeChecked()
-  await toggle.click()
+  await expect(toggle).toBeChecked()
+  expect(await page.evaluate(()=>window.approvals)).toBe(0)
+  const permission=panel.getByRole("button",{name:"مجوز حسگر"})
+  await permission.click()
   await expect(panel.getByRole("status")).toBeVisible()
-  await expect(toggle).not.toBeChecked()
-  await toggle.click()
+  await expect(permission).toBeVisible()
+  await permission.click()
+  await expect(permission).toBeHidden()
   await expect(toggle).toBeChecked()
   await panel.getByRole("button",{name:"بستن"}).click()
   await expect(panel).toBeHidden()
@@ -187,6 +190,8 @@ test("a manual reader report needs a category and stays available if sending fai
   await panel.getByRole("button",{name:"پاک کردن گزارش"}).click()
   const send=panel.locator(".report-notice button")
   await expect(send).toBeDisabled()
+  await panel.getByRole("combobox").selectOption("other")
+  await expect(send).toBeEnabled()
   await panel.getByRole("combobox").selectOption("display")
   const preview=await panel.locator("pre").innerText()
   expect(preview).toContain("Report: reader display")
@@ -199,4 +204,35 @@ test("a manual reader report needs a category and stays available if sending fai
   }
   expect(posts).toHaveLength(3)
   expect(posts[0]).toMatchObject({area:"reader",kind:"display",events:[]})
+})
+
+test("motion defaults on with no prompt and settings share the report switch",async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(window,"DeviceMotionEvent",{value:class extends Event {}}))
+  await page.goto("/s/22/a/1")
+  const menu=page.getByRole("button",{name:"منوی برنامه",exact:true})
+  await menu.click()
+  await page.locator(".drawer-footer-row").click()
+  const settings=page.locator(".settings-screen")
+  const shake=settings.getByRole("switch",{name:/سه تکان/})
+  await expect(shake).toBeChecked()
+  await shake.click()
+  await expect(shake).not.toBeChecked()
+  await settings.getByRole("combobox",{name:"جستجوی سریع"}).selectOption("quran")
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("mushaf.quick-search-scope"))).toBe('"quran"')
+  await settings.getByRole("button",{name:"تنظیمات پخش"}).click()
+  await expect(page.locator(".recitation-settings")).toBeVisible()
+  expect(await page.evaluate(()=>[...document.querySelectorAll("audio")].every(a=>a.paused))).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(settings).toBeVisible()
+  await settings.getByRole("button",{name:"بازگشت به منوی اصلی"}).click()
+  await page.locator(".drawer-version-footer").getByRole("button",{name:"گزارش مشکل"}).click()
+  await dialog(page).getByRole("button",{name:/در مبارک/}).click()
+  const toggle=dialog(page).getByRole("switch")
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+  await page.reload()
+  await menu.click()
+  await page.locator(".drawer-footer-row").click()
+  await expect(shake).toBeChecked()
 })

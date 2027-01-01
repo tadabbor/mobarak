@@ -2051,8 +2051,8 @@ html[data-app-update] .reader-toolbar { padding-top:0.5rem !important; }
 
 /* Full-screen settings is a destination, not a side drawer. */
 .settings-screen{position:fixed;z-index:80;inset:0;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);}
-.settings-screen-header{min-height:64px;display:flex;align-items:center;justify-content:space-between;padding:max(.5rem,env(safe-area-inset-top)) 1rem .5rem;border-bottom:1px solid var(--line);}
-.settings-screen-header h2{display:flex;align-items:center;gap:.55rem;font-size:1.125rem;font-weight:700;}
+.settings-screen-header{min-height:64px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:max(.5rem,env(safe-area-inset-top)) 1rem .5rem;border-bottom:1px solid var(--line);}
+.settings-screen-header h2{text-align:center;font-size:1rem;font-weight:700;}
 .settings-screen-tabs{display:flex;overflow-x:auto;gap:.25rem;padding:.5rem .75rem;border-bottom:1px solid var(--line);}
 .settings-screen-tabs button{white-space:nowrap;border-radius:.7rem;padding:.55rem .8rem;font-size:.875rem;color:var(--ink-soft);}
 .settings-screen-tabs button.active{color:var(--sage);background:var(--word-root);font-weight:700;}
@@ -3440,7 +3440,7 @@ button.chip.match-unit-chip {
 .report-notice {border-block:1px solid var(--line);padding-block:12px;font-size:13px}
 .report-notice button:disabled {opacity:.55;cursor:default}
 .report-notice button {
-  display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
   width:100%; min-height:44px; border-radius:10px; background:var(--ink); color:var(--paper);
   font-weight:700; cursor:pointer;
 }

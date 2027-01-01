@@ -1,15 +1,14 @@
 "use client"
 
 import {useEffect, useState} from "react"
-import {ChevronRight, ExternalLink, MessageCircle, ShieldCheck, Send, Bug, Copy, Download, Share2, Smartphone, Trash2, X} from "lucide-react"
+import {ChevronRight, ExternalLink, MessageCircle, ShieldCheck, Send, Bug, Copy, Download, Share2, Trash2, X} from "lucide-react"
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle} from "@/components/ui/dialog"
 import {useUiLanguage} from "@/lib/i18n"
 import {logText, problemKinds, shakeDetector, snapshot, type ProblemKind, type Report} from "@/lib/diagnostics"
 import {clearErrors, currentArea, monitorErrors, recentErrors} from "@/lib/diagnostic-store"
-import {readStored, writeStored} from "@/lib/reader-storage"
+import {motionAvailable, ShakeSetting, useShakeEnabled} from "./ShakeSetting"
 import {copyText} from "./VerseActions"
 
-const shakeKey="mushaf.support.shake.v1"
 const eventName="mobarak:report"
 export function openReportOptions(){
   window.dispatchEvent(new CustomEvent(eventName,{detail:"options"}))
@@ -28,23 +27,17 @@ function download(file:File){
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
 
-function motionPermission(){
-  return (window.DeviceMotionEvent as (typeof DeviceMotionEvent & {
-    requestPermission?:()=>Promise<PermissionState>
-  })|undefined)?.requestPermission
-}
-
 export default function ProblemReport(){
   const {t,dir}=useUiLanguage()
   const [report,setReport]=useState<Report|null>(null)
   const [step,setStep]=useState<"options"|"preview"|"direct">("direct")
+  const [selected,setSelected]=useState(false)
   const [sending,setSending]=useState(false)
   const [issue,setIssue]=useState<number|null>(null)
   const [failure,setFailure]=useState("")
   const [status,setStatus]=useState("")
-  const [shake,setShake]=useState(()=>readStored<boolean>(shakeKey,false)===true)
+  const shake=useShakeEnabled()
   const [detect]=useState(shakeDetector)
-  const [asking,setAsking]=useState(false)
 
   useEffect(monitorErrors,[])
   useEffect(()=>{
@@ -63,6 +56,7 @@ export default function ProblemReport(){
       if(document.visibilityState!=="visible"){previous=null;return}
       const a=event.acceleration
       const g=event.accelerationIncludingGravity
+      if(a?.x!=null || g?.x!=null)motionAvailable()
       const old=previous
       previous=g
       const magnitude=a?.x!=null && a.y!=null && a.z!=null ? Math.hypot(a.x,a.y,a.z) :
@@ -73,27 +67,9 @@ export default function ProblemReport(){
     return ()=>window.removeEventListener("devicemotion",sample)
   },[shake,report,detect])
 
-  async function toggleMotion(){
-    setStatus("")
-    if(!shake){
-      if(!window.DeviceMotionEvent || !window.isSecureContext){setStatus("report.motionFailed");return}
-      setAsking(true)
-      try{
-        const request=motionPermission()
-        if(request && await request.call(window.DeviceMotionEvent)!=="granted"){
-          setStatus("report.motionFailed")
-          return
-        }
-      }catch{setStatus("report.motionFailed");return}
-      finally{setAsking(false)}
-    }
-    writeStored(shakeKey,!shake)
-    setShake(!shake)
-  }
-
   if(report===null)return null
   const text=logText(report)
-  const needsKind=!report.events.length && report.kind==="other"
+  const needsKind=!report.events.length && !selected
   async function submit(){
     if(sending || issue || needsKind)return
     setSending(true)
@@ -125,7 +101,7 @@ export default function ProblemReport(){
       if(!(error instanceof DOMException && error.name==="AbortError"))setStatus("report.shareFailed")
     }
   }
-  return <Dialog open onOpenChange={open=>{if(!open && !sending){setReport(null);setIssue(null);setFailure("")}}}>
+  return <Dialog open onOpenChange={open=>{if(!open && !sending){setSelected(false);setReport(null);setIssue(null);setFailure("")}}}>
     <DialogContent dir={dir} showCloseButton={false} className="report-dialog">
       <div className="flex items-center gap-2">
         {step==="preview" && !issue ?
@@ -151,13 +127,14 @@ export default function ProblemReport(){
       <DialogDescription className="sr-only">{t("report.appHint")}</DialogDescription>
       <label className="flex items-center gap-3">
         {t("report.kind")}
-        <select className="min-h-11 flex-1 rounded-lg border px-2" disabled={sending || !!issue}
+        <select className="min-h-11 min-w-0 flex-1 rounded-lg border px-2" disabled={sending || !!issue}
           value={needsKind?"":report.kind} onChange={event=>{
+            setSelected(true)
             setReport({...report,kind:event.target.value as ProblemKind})
             setFailure("")
           }}>
           {!report.events.length && <option value="" disabled>{t("report.select")}</option>}
-          {problemKinds.filter(kind=>report.events.length || kind!=="other").map(kind=><option key={kind} value={kind}>{t("report.kind."+kind)}</option>)}
+          {problemKinds.map(kind=><option key={kind} value={kind}>{t("report.kind."+kind)}</option>)}
         </select>
       </label>
       <details className="report-details">
@@ -165,18 +142,18 @@ export default function ProblemReport(){
         <p className="report-hint">{t("report.privacy")}</p>
       <pre dir="ltr" tabIndex={0}>{text}</pre>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="chip min-h-11" onClick={()=>download(file())}>
-          <Download size={16}/>{t("settings.download")} TXT
+        <button type="button" className="chip" onClick={()=>download(file())}>
+          <Download size={14}/>{t("settings.download")} TXT
         </button>
-        {typeof navigator.share==="function" && <button type="button" className="chip min-h-11" onClick={share}>
-          <Share2 size={16}/>{t("ui.f910f3eee6")}
+        {typeof navigator.share==="function" && <button type="button" className="chip" onClick={share}>
+          <Share2 size={14}/>{t("ui.f910f3eee6")}
         </button>}
-        <button type="button" className="chip min-h-11" onClick={async()=>{
+        <button type="button" className="chip" onClick={async()=>{
           try{await copyText(text);setStatus("ui.2d3a29b875")}catch{setStatus("ui.7087c79136")}
-        }}><Copy size={16}/>{t("ui.5573893bf6")}</button>
-        <button type="button" className="chip min-h-11" disabled={sending} onClick={()=>{
-          clearErrors();setReport(snapshot([],currentArea()));setIssue(null);setFailure("");setStatus("report.cleared")
-        }}><Trash2 size={16}/>{t("report.clear")}</button>
+        }}><Copy size={14}/>{t("ui.5573893bf6")}</button>
+        <button type="button" className="chip" disabled={sending} onClick={()=>{
+          clearErrors();setSelected(false);setReport(snapshot([],currentArea()));setIssue(null);setFailure("");setStatus("report.cleared")
+        }}><Trash2 size={14}/>{t("report.clear")}</button>
       </div>
       </details>
       <div className="report-notice">
@@ -185,18 +162,13 @@ export default function ProblemReport(){
             {t("report.sent",{number:issue})}
           </a>
         </p> : <>
-          <p>{t("report.public")}</p>
           <button type="button" disabled={sending || needsKind} onClick={submit}>
             <Send size={17}/>{t(sending?"report.sending":"report.send")}
           </button>
           {failure && <p role="alert">{t(failure)}</p>}
         </>}
       </div>
-      <div className="reader-display-translation">
-        <span><Smartphone size={18}/>{t("report.shake")}</span>
-        <button type="button" className="reader-display-switch" role="switch" disabled={asking}
-          aria-label={t("report.shake")} aria-checked={shake} onClick={toggleMotion}><span/></button>
-      </div>
+      <ShakeSetting />
       {status && <p role="status">{t(status)}</p>}
       </>}
     </DialogContent>

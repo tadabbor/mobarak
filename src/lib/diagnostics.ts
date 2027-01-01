@@ -33,7 +33,7 @@ export function problemCode(error:unknown):Problem{
   return "exception"
 }
 
-export const problemKinds=["freeze","slow","display","audio","save","other"] as const
+export const problemKinds=["crash","freeze","slow","display","content","audio","search","download","save","sync","navigation","other"] as const
 export type ProblemKind=typeof problemKinds[number]
 export type Report={
   area:Diagnostic["area"]
@@ -61,7 +61,6 @@ export function parseReport(input:unknown):Report|null{
   if(!APP_RELEASES.some(r=>r.version===release))return null
   if(typeof build!=="string" || (build!=="" && !/^[a-f0-9]{8}$/i.test(build)))return null
   if(!Array.isArray(events) || events.length>MAX_EVENTS || !events.every(line=>allowedEvents.has(line)))return null
-  if(!events.length && kind==="other")return null
   return {area,kind,release,build,events}
 }
 

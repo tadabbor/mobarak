@@ -30,10 +30,13 @@ test("the public snapshot contains only allowlisted data even with a full buffer
   expect(JSON.stringify(report)).not.toContain("day")
   for(const invalid of [{area:"note"},{kind:"@someone"},{title:"secret"},{release:"unknown"},
     {build:"79bcdfea\n"},{events:["reader audio\n@user"]},{events:[{}]},
-    {events:[...report.events,"study render"]},{events:[],kind:"other"}]){
+    {events:[...report.events,"study render"]},{events:[],kind:""}]){
     expect(parseReport({...report,...invalid})).toBeNull()
   }
   expect(parseReport({...report,events:[]})).toBeTruthy()
+  for(const kind of ["other","crash","content","search","download","sync","navigation"]){
+    expect(parseReport({...report,events:[],kind})?.kind).toBe(kind)
+  }
 })
 
 test("stalls use duration bands, and a shake requires separate impulses and a cooldown",()=>{

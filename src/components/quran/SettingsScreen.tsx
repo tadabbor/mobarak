@@ -1,7 +1,10 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Settings, X } from 'lucide-react'
+import { ShakeSetting } from "./ShakeSetting"
+import { ReaderPunctuationSetting } from "./ReaderDisplayMenu"
+import { studyT } from "@/lib/study-messages"
+import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import { StudyDisplaySection } from './StudyDisplayControls'
 import ReadingPreview from './ReadingPreview'
 import { t, uiDirection } from '@/lib/i18n'
@@ -34,10 +37,17 @@ interface Props {
   onTranslator: (translator: Translator) => void
   scale: number
   onScale: (scale: number) => void
+  punctuation: boolean
+  onPunctuation: (value:boolean) => void
+  quickScope: 'surah' | 'quran'
+  changeQuickScope: (value:'surah'|'quran') => void
+  onPlayback: () => void
+  onBack: () => void
   onClose: () => void
 }
 
-export default function SettingsScreen({ showTranslation, onTranslation, meta, mode, onMode, translator, onTranslator, scale, onScale, onClose }: Props) {
+export default function SettingsScreen({ showTranslation, onTranslation, meta, mode, onMode, translator, onTranslator, scale, onScale, punctuation, onPunctuation, quickScope, changeQuickScope, onPlayback, onBack, onClose }: Props) {
+  const Back = uiDirection() === "rtl" ? ArrowRight : ArrowLeft
   const [tab, setTab] = useState<Tab>('appearance')
   const screen = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -58,7 +68,8 @@ export default function SettingsScreen({ showTranslation, onTranslation, meta, m
     else if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus() }
   }} className="settings-screen" role="dialog" aria-modal="true" aria-label={t('ui.6badcac8c1')} dir={uiDirection()}>
     <header className="settings-screen-header">
-      <h2><Settings size={22} aria-hidden="true" />{t('ui.6badcac8c1')}</h2>
+      <button type="button" className="icon-btn" onClick={onBack} aria-label={t('about.backToMenu')}><Back size={22} aria-hidden /></button>
+      <h2>{t('ui.6badcac8c1')}</h2>
       <button type="button" className="icon-btn" onClick={onClose} aria-label={t('ui.313cbecb4d')}><X size={22} /></button>
     </header>
     <nav className="settings-screen-tabs" aria-label={t('ui.6badcac8c1')}>
@@ -68,9 +79,20 @@ export default function SettingsScreen({ showTranslation, onTranslation, meta, m
       {tab === 'appearance' && <div className="settings-stack reading-settings">
         <ReadingPreview meta={meta} mode={mode} translator={translator} scale={scale} visible={showTranslation} />
         <ReaderDisplayControls mode={mode} onMode={onMode} scale={scale} onScale={onScale} showTranslation={showTranslation} onTranslation={onTranslation}>
+          <ReaderPunctuationSetting punctuation={punctuation} onPunctuation={onPunctuation} label={studyT('punctuation')+' '+t('settings.study')} />
           <ReadingScreenSettings />
           <AppearanceColors />
           <StudyDisplaySection />
+          <section className="reader-display-translation">
+            <span>{t('quickSearch.tooltip')}</span>
+            <select aria-label={t('quickSearch.tooltip')} className="min-h-11 rounded-lg border px-2" value={quickScope}
+              onChange={e=>changeQuickScope(e.target.value==='quran'?'quran':'surah')}>
+              <option value="surah">{t('occurrence.thisSurah')}</option>
+              <option value="quran">{t('occurrence.wholeQuran')}</option>
+            </select>
+          </section>
+          <section><button className="chip" type="button" aria-haspopup="dialog" onClick={onPlayback}>{t('auto.playbackSettings')}</button></section>
+          <ShakeSetting />
         </ReaderDisplayControls>
       </div>}
       {tab === 'language' && <div className="settings-stack locale-settings"><LanguageSettings translator={translator} onTranslation={onTranslator} /><CalendarSettings /></div>}

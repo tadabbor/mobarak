@@ -11,11 +11,17 @@ export default function ReaderDisplayMenu({ punctuation, onPunctuation, ...displ
     <PopoverTrigger asChild><button type="button" className="icon-btn" aria-label={t('ui.8308380b89')} title={t('ui.8308380b89')}><Eye size={22} /></button></PopoverTrigger>
     <PopoverContent className="reader-display-menu" dir={uiDirection()} aria-label={t('ui.8308380b89')} sideOffset={10}>
       <ReaderDisplayControls {...display}>
-        <section className="reader-display-translation">
-          <span><Quote size={22} aria-hidden />{studyT('punctuation')}</span>
-          <button type="button" className="reader-display-switch" role="switch" aria-label={studyT('punctuation')} aria-checked={punctuation} onClick={() => onPunctuation(!punctuation)}><span /></button>
-        </section>
+        <ReaderPunctuationSetting punctuation={punctuation} onPunctuation={onPunctuation}/>
       </ReaderDisplayControls>
     </PopoverContent>
   </Popover>
+}
+
+export function ReaderPunctuationSetting({punctuation,onPunctuation,label}:{punctuation:boolean;onPunctuation:(visible:boolean)=>void;label?:string}){
+  return (
+        <section className="reader-display-translation">
+          <span><Quote size={22} aria-hidden />{studyT('punctuation')}</span>
+          <button type="button" className="reader-display-switch" role="switch" aria-label={label ?? studyT('punctuation')} aria-checked={punctuation} onClick={() => onPunctuation(!punctuation)}><span /></button>
+        </section>
+  )
 }

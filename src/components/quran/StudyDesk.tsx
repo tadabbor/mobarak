@@ -10,6 +10,7 @@ import {
 import { studyUrl, useStudyWorkspace } from "@/lib/study-store";
 import {sendPosition, takePosition, type StudyPosition} from "@/lib/study-position";
 import StudyNotebook from "./StudyNotebook";
+import {openProblemReport} from "./ProblemReport";
 import StudyPaper from "./StudyPaper";
 import SearchAndGo from "./SearchAndGo";
 import { StudyGuide } from "./StudyBrowse";
@@ -390,7 +391,7 @@ export default function StudyDesk() {
       )}
       {receipt && <div className="study-receipt" role="status">{receipt}</div>}
       {failed ? (
-        <p role="alert">{st("failed")}</p>
+        <p role="alert">{st("failed")} <button className="chip" onClick={openProblemReport}>{t("report.title")}</button></p>
       ) : data?.n === number ? (
         <StudyPaper
           key={number + "-" + revision}

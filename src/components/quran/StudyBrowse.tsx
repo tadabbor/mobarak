@@ -1,4 +1,6 @@
 "use client";
+import {openProblemReport} from "./ProblemReport"
+import {t} from "@/lib/i18n"
 import QuranText from './QuranText'
 import {useRef, useState} from "react";
 import type {Editor} from "@tiptap/core";
@@ -183,6 +185,7 @@ export function StudyGuide() {
         <div className="font-quran"><span data-tint="gold"><QuranText text={"وَمِنَ النَّاسِ"} /></span>{" "}<QuranText text={"مَنْ يُجَادِلُ فِي اللَّهِ"} /></div>
         <span>‹　{studyDigits(1)} {st("of")} {studyDigits(4)}　›</span>
       </div>
+      <DialogClose asChild><button type="button" className="chip min-h-11" onClick={openProblemReport}>{t("report.title")}</button></DialogClose>
       {steps.map(([Icon,label])=><div key={label} className="study-guide-step"><Icon size={18}/><span>{st(label)}</span></div>)}
     </DialogContent>
   </Dialog>

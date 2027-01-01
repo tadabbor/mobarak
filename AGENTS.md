@@ -181,6 +181,12 @@ add a second instance without discussing it first.
   `DownloadsManager` uses `useDownloadQueue` for serialized jobs and
   `OfflineSettings.downloadOffline` for worker/native pack transfers.
   See `docs/offline-data.md` and `tests/e2e/download-library.spec.cjs`.
+- `src/lib/diagnostics.ts` owns the allowlisted support log. Keep free-form
+  content, error messages, stacks, locations and device identifiers out of
+  storage and exports. `diagnostic-store.ts` and `diagnostics.worker.ts` monitor
+  response locally. Only `ProblemReport.tsx` opens a draft or share action
+  after the user's choice. See `docs/problem-reports.md` and the diagnostics
+  unit and browser tests.
 - Notebook display options belong to `StudyDisplayControls.tsx` and use
   `mushaf.study.display.v1`. The editorial overlay in `src/lib/study-layout.ts`
   is view-only. Keep its punctuation and breaks out of `studyDocument`,

@@ -25,7 +25,8 @@ import type { Meta, Translator } from '@/lib/quran'
 import { toFa } from '@/lib/quran'
 import { destinationSuggestions, NAVIGATION_HELP, type Destination } from '@/lib/navigation'
 import { IconClose, IconStar, IconBook, IconSortIndex } from './Ornaments'
-import { ArrowLeft, ArrowRight, ChevronLeft, GitCompareArrows, Headset, Info, Settings } from 'lucide-react'
+import {openProblemReport} from "./ProblemReport"
+import { Bug, ArrowLeft, ArrowRight, ChevronLeft, GitCompareArrows, Headset, Info, Settings } from 'lucide-react'
 import { AdvancedSearchIcon } from './ReaderSearchIcon'
 
 export type { Translator } from '@/lib/quran'
@@ -180,6 +181,9 @@ export default function NavDrawer(props: Props) {
             <h3 id="drawer-study-heading">{t('ui.2e49f1d53a')}</h3>
             <StudyEntry number={currentSurah} className="drawer-tool-row" />
           </section>
+          <button type="button" className="drawer-tool-row" onClick={()=>{onClose();openProblemReport()}}>
+            <Bug size={20} aria-hidden/><span>{t("report.title")}</span><ChevronLeft size={17} aria-hidden/>
+          </button>
           </div>
           <UpdateFooter onDialogOpenChange={setVersionDialogOpen}>
             <button type="button" className="drawer-footer-row" onClick={props.onOpenSettings}>

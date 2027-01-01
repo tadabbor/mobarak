@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StudyDisplayControls, useStudyDisplay } from "./StudyDisplayControls";
+import {recordProblem} from "@/lib/diagnostic-store";
 import { studyLayout } from "@/lib/study-layout";
 import {studyKeyAction,studyTitle,studyShortcut} from "@/lib/study-shortcuts";
 import StudyGitHub from "./StudyGitHub";
@@ -239,6 +240,7 @@ export default function StudyPaper({
             setStatus(done ? "saved" : "unchanged");
             notify(done ? studyChanges(doc) : 0);
           } catch {
+            recordProblem("storage");
             setStatus("storageError");
           }
         },
@@ -260,6 +262,7 @@ export default function StudyPaper({
         instance.current = null;
       };
     } catch {
+      recordProblem("render");
       queueMicrotask(() => setStatus("failed"));
     }
   }, [data, storageKey]);

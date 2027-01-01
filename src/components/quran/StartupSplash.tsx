@@ -1,3 +1,4 @@
+import {openProblemReport} from "./ProblemReport"
 import QuranText from './QuranText'
 import {t} from '@/lib/i18n'
 import { BISMILLAH, APP_NAME, STARTUP_VERSE, STARTUP_VERSE_REFERENCE, STARTUP_VERSE_TRANSLATION, STARTUP_TRANSLATION_EMPHASIS } from '@/lib/branding'
@@ -23,6 +24,7 @@ export default function StartupSplash({ leaving = false, failed, fontsReady, onH
     {failed && <div className="startup-error">
       <p>{t('ui.972165231e')}</p>
       <button type="button" className="chip" onPointerDown={event => event.stopPropagation()} onClick={retryStartup}>{t('ui.34bee90de8')}</button>
+      <button type="button" className="chip" onPointerDown={event=>event.stopPropagation()} onClick={openProblemReport}>{t("report.title")}</button>
     </div>}
     <div className="startup-caption">
       <p className="startup-verse font-quran" lang="ar"><QuranText text={STARTUP_VERSE} emphasis={[t("ui.e206d8aff1"), t("ui.97e75c59c4"), t("ui.aaf6bc3cb7")]} /></p>

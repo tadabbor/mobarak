@@ -1,4 +1,5 @@
 import { inVerseRange, type ComparisonTarget, type VerseInterval } from './root-comparison'
+import {recordProblem} from "./diagnostic-store"
 import { readingAssetUrl, readingHashes } from './reading-assets'
 import {formatDigits} from './locale-numbers'
 import {t,currentLanguage} from './i18n'
@@ -67,6 +68,7 @@ async function loadReadingData<T>(path: string): Promise<T> {
 let metaPromise: Promise<Meta> | null = null
 export function loadMeta(): Promise<Meta> {
   if (!metaPromise) metaPromise = loadReadingData<Meta>('/data/meta.json').catch(error => {
+    recordProblem("reading-data")
     metaPromise = null
     throw error
   })
@@ -77,6 +79,7 @@ const surahCache = new Map<number, Promise<SurahData>>()
 export function loadSurah(n: number): Promise<SurahData> {
   if (!surahCache.has(n))
     surahCache.set(n, loadReadingData<SurahData>(`/data/surah/${n}.json`).catch(error => {
+      recordProblem("reading-data")
       surahCache.delete(n)
       throw error
     }))

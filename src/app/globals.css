@@ -3423,3 +3423,24 @@ button.chip.match-unit-chip {
   font-size: .86em;
   color: var(--gold-deep);
 }
+
+.report-dialog {
+  width:min(28rem,calc(100vw - 24px)); max-width:100%; gap:12px;
+  padding:18px; border:1px solid var(--line-strong); border-radius:18px;
+  background:var(--paper); color:var(--ink); font:14px/1.75 Vazirmatn,sans-serif;
+  text-align:start; overscroll-behavior:contain;
+}
+.report-dialog .report-hint {color:var(--ink-soft);line-height:1.8}
+.report-dialog a {color:var(--sage);text-decoration:underline;text-underline-offset:3px}
+.report-dialog pre {
+  overflow:auto; max-height:22dvh; padding:10px 12px; background:var(--paper-2);
+  border:1px solid var(--line); border-radius:10px; font:12px/1.6 monospace;
+  text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text;
+}
+.report-notice {border-block:1px solid var(--line);padding-block:12px;font-size:13px}
+.report-notice button {
+  display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px;
+  width:100%; min-height:44px; border-radius:10px; background:var(--ink); color:var(--paper);
+  font-weight:700; cursor:pointer;
+}
+.report-dialog [role=status] {color:var(--ink);font-weight:600}

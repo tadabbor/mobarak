@@ -6,6 +6,7 @@ import { ReadingScreenProvider } from "@/components/quran/ReadingScreen";
 import { AppearanceProvider } from "@/components/quran/Appearance";
 import { readingAssetUrl } from "@/lib/reading-assets";
 import { AppUpdates } from "@/components/quran/AppUpdates";
+import ProblemReport from "@/components/quran/ProblemReport";
 import PwaRegistration from "@/components/quran/PwaRegistration";
 
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased" style={{ background: "var(--paper)", color: "var(--ink)" }}>
         <AppearanceProvider><ReadingScreenProvider><AppUpdates>
+          <ProblemReport />
           {children}
           <PwaRegistration />
         </AppUpdates></ReadingScreenProvider></AppearanceProvider>

@@ -21,9 +21,11 @@ export default function StartupSplash({ leaving = false, failed, fontsReady, onH
     <p className="startup-bism font-quran" lang="ar"><QuranText text={BISMILLAH} /></p>
     <img draggable={false} className="startup-logo" src="/icons/app-logo-v3-maskable-512.png" width="512" height="512" alt="" />
     <h1>{APP_NAME}</h1>
-    {failed && <div className="startup-error">
-      <p>{t('ui.972165231e')}</p>
-      <button type="button" className="chip" onPointerDown={event => event.stopPropagation()} onClick={retryStartup}>{t('ui.34bee90de8')}</button>
+    {failed && <div className="startup-recovery">
+      <div className="startup-error">
+        <p>{t('ui.972165231e')}</p>
+        <button type="button" className="chip" onPointerDown={event => event.stopPropagation()} onClick={retryStartup}>{t('ui.34bee90de8')}</button>
+      </div>
       <button type="button" className="chip" onPointerDown={event=>event.stopPropagation()} onClick={openProblemReport}>{t("report.title")}</button>
     </div>}
     <div className="startup-caption">

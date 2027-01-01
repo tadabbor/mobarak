@@ -121,3 +121,14 @@ test("a previous unresponsive tab leaves a one-time marker with no personal deta
   await openStudy(page)
   await expect(dialog(page).locator("pre")).not.toContainText("possible-freeze")
 })
+
+test("startup failure keeps retry separate and a report available without the reader",async({page})=>{
+  await page.route("**/data/meta.json*",route=>route.abort())
+  await page.goto("/s/1")
+  const retry=page.locator(".startup-error button")
+  await expect(retry).toBeVisible()
+  await page.getByRole("button",{name:"گزارش مشکل"}).click()
+  await expect(dialog(page).locator("pre")).toContainText("reader reading-data")
+  await dialog(page).getByRole("button",{name:"بستن"}).click()
+  await expect(retry).toBeVisible()
+})

@@ -13,6 +13,13 @@ describe('release history',()=>{
   expect(compareRelease('0.9.1.0','0.9.1')).toBe(0)
   expect(parseAppUpdate({version:'new',releases:APP_RELEASES}).latest?.version).toBe(CURRENT_RELEASE)
  })
+ test('0.9.2.7 announces per-surah GitHub storage and error reporting after 0.9.2.5',()=>{
+  const {releases}=parseAppUpdate({version:'web',releases:APP_RELEASES})
+  const notes=missedReleases(releases,'0.9.2.5').find(r=>r.version==='0.9.2.7')
+  expect(notes?.title).toContain('دفتر ابری')
+  expect(notes?.changes[0]).toContain('مخزن گیت‌هاب')
+  expect(notes?.changes.join(' ')).toContain('گزارش مشکل')
+ })
  test('readers upgrading from 0.9.2 see the punctuation announcement in 0.9.2.5',()=>{
   const {releases}=parseAppUpdate({version:'web',releases:APP_RELEASES})
   const notes=missedReleases(releases,'0.9.2').find(r=>r.version==='0.9.2.5')

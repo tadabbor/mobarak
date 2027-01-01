@@ -5,6 +5,15 @@ export type ReleaseChangeKind=typeof RELEASE_CHANGE_KINDS[number]
 export interface AppRelease { version:string; date:string; title:string; changes:string[];changeKinds?:ReleaseChangeKind[] }
 /** Newest first. Append a versioned entry for each user-facing release; retain history. */
 export const APP_RELEASES:AppRelease[]=[{
+  version:'0.9.2.7',date:'2027-01-01',title:'دفتر ابری در گیت‌هاب و گزارش خطا',
+  changeKinds:['feature','feature','feature','improvement','fix'],changes:[
+    'در «دفتر ابری» می‌توانید یادداشت‌های هر سوره را در مخزن گیت‌هاب خودتان ذخیره کنید و روی دستگاه دیگری دریافت کنید.',
+    'پیش از همگام‌سازی، نسخهٔ روی دستگاه و نسخهٔ گیت‌هاب را مقایسه کنید. ارسال تغییرات به‌صورت پیش‌فرض دستی است.',
+    'از منوی «گزارش مشکل» می‌توانید خطاهای ثبت‌شده را بدون نام و بدون حساب گیت‌هاب بفرستید یا با ربات بله گفت‌وگو کنید.',
+    'سه تکان سریع گوشی‌های سازگار پنجرهٔ گزارش را باز می‌کند. این گزینه را می‌توانید در تنظیمات تغییر دهید.',
+    'در دفتر مطالعه، پس از جابه‌جایی عنوان، آیهٔ آغاز بخش در دید می‌ماند.',
+  ],
+},{
   version:'0.9.2.5',date:'2026-12-31',title:'علائم نگارشی در قرآن و دفتر مطالعه',
   changeKinds:['feature','feature','feature','improvement','fix'],changes:[
     'در حالت پیوسته، مصحف و دفتر مطالعه، علائم نگارشی به‌طور پیش‌فرض روشن‌اند. این علائم فقط هنگام نمایش اضافه می‌شوند و متن اصلی آیات را تغییر نمی‌دهند.',

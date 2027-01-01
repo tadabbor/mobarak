@@ -1,11 +1,11 @@
 "use client"
 
 import {useEffect, useState} from "react"
-import {ArrowUpRight, Bug, Copy, Download, Share2, Smartphone, Trash2, X} from "lucide-react"
+import {Send, Bug, Copy, Download, Share2, Smartphone, Trash2, X} from "lucide-react"
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle} from "@/components/ui/dialog"
 import {useUiLanguage} from "@/lib/i18n"
-import {issueUrl, logText, shakeDetector} from "@/lib/diagnostics"
-import {clearErrors, monitorErrors, recentErrors} from "@/lib/diagnostic-store"
+import {logText, problemKinds, shakeDetector, snapshot, type ProblemKind, type Report} from "@/lib/diagnostics"
+import {clearErrors, currentArea, monitorErrors, recentErrors} from "@/lib/diagnostic-store"
 import {readStored, writeStored} from "@/lib/reader-storage"
 import {copyText} from "./VerseActions"
 
@@ -33,7 +33,10 @@ function motionPermission(){
 
 export default function ProblemReport(){
   const {t,dir}=useUiLanguage()
-  const [report,setReport]=useState<string|null>(null)
+  const [report,setReport]=useState<Report|null>(null)
+  const [sending,setSending]=useState(false)
+  const [issue,setIssue]=useState<number|null>(null)
+  const [failure,setFailure]=useState("")
   const [status,setStatus]=useState("")
   const [shake,setShake]=useState(()=>readStored<boolean>(shakeKey,false)===true)
   const [detect]=useState(shakeDetector)
@@ -42,7 +45,7 @@ export default function ProblemReport(){
   useEffect(monitorErrors,[])
   useEffect(()=>{
     function open(){
-      setReport(old=>old??logText(recentErrors()))
+      setReport(old=>old??snapshot(recentErrors(),currentArea()))
       setStatus("")
     }
     window.addEventListener(eventName,open)
@@ -84,25 +87,72 @@ export default function ProblemReport(){
   }
 
   if(report===null)return null
-  const file=()=>new File([report],"mobarak-log.txt",{type:"text/plain"})
+  const text=logText(report)
+  const needsKind=!report.events.length && report.kind==="other"
+  async function submit(){
+    if(sending || issue || needsKind)return
+    setSending(true)
+    setFailure("")
+    try{
+      const path="/api/problem-reports"
+      const endpoint=process.env.NEXT_PUBLIC_DESKTOP==="1"?"https://mobarak.app"+path:path
+      const response=await fetch(endpoint,{
+        method:"POST",credentials:"omit",referrerPolicy:"origin",redirect:"error",
+        cache:"no-store",signal:AbortSignal.timeout(15000),
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(report)
+      })
+      if(response.status===503){setFailure("report.unavailable");return}
+      if(response.status===429){setFailure("report.limited");return}
+      if(response.status!==201)throw Error()
+      const {number}=await response.json()
+      if(!Number.isSafeInteger(number) || number<=0)throw Error()
+      setIssue(number)
+    }catch{setFailure("report.failed")}
+    finally{setSending(false)}
+  }
+  const file=()=>new File([text],"mobarak-log.txt",{type:"text/plain"})
   async function share(){
     try{
       const files=[file()]
       if(navigator.canShare?.({files}))await navigator.share({files})
-      else await navigator.share({text:report!})
+      else await navigator.share({text})
     }catch(error){
       if(!(error instanceof DOMException && error.name==="AbortError"))setStatus("report.shareFailed")
     }
   }
-  return <Dialog open onOpenChange={open=>{if(!open)setReport(null)}}>
+  return <Dialog open onOpenChange={open=>{if(!open && !sending){setReport(null);setIssue(null);setFailure("")}}}>
     <DialogContent dir={dir} showCloseButton={false} className="report-dialog">
       <div className="flex items-center gap-2">
         <Bug size={21} aria-hidden/>
         <DialogTitle className="flex-1">{t("report.title")}</DialogTitle>
-        <DialogClose className="icon-btn" aria-label={t("ui.313cbecb4d")}><X size={19}/></DialogClose>
+        <DialogClose disabled={sending} className="icon-btn" aria-label={t("ui.313cbecb4d")}><X size={19}/></DialogClose>
       </div>
       <DialogDescription className="report-hint">{t("report.privacy")}</DialogDescription>
-      <pre dir="ltr" tabIndex={0}>{report}</pre>
+      <label className="flex items-center gap-3">
+        {t("report.kind")}
+        <select className="min-h-11 flex-1 rounded-lg border px-2" disabled={sending || !!issue}
+          value={report.kind} onChange={event=>{
+            setReport({...report,kind:event.target.value as ProblemKind})
+            setFailure("")
+          }}>
+          {problemKinds.map(kind=><option key={kind} value={kind}>{t("report.kind."+kind)}</option>)}
+        </select>
+      </label>
+      <pre dir="ltr" tabIndex={0}>{text}</pre>
+      <div className="report-notice">
+        {issue ? <p role="status">
+          <a href={"https://github.com/tadabbor/mobarak/issues/"+issue} target="_blank" rel="noreferrer">
+            {t("report.sent",{number:issue})}
+          </a>
+        </p> : <>
+          <p>{t("report.public")}</p>
+          {needsKind && <p>{t("report.choose")}</p>}
+          <button type="button" disabled={sending || needsKind} onClick={submit}>
+            <Send size={17}/>{t(sending?"report.sending":"report.send")}
+          </button>
+          {failure && <p role="alert">{t(failure)}</p>}
+        </>}
+      </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="chip min-h-11" onClick={()=>download(file())}>
           <Download size={16}/>{t("settings.download")} TXT
@@ -111,19 +161,13 @@ export default function ProblemReport(){
           <Share2 size={16}/>{t("ui.f910f3eee6")}
         </button>}
         <button type="button" className="chip min-h-11" onClick={async()=>{
-          try{await copyText(report);setStatus("ui.2d3a29b875")}catch{setStatus("ui.7087c79136")}
+          try{await copyText(text);setStatus("ui.2d3a29b875")}catch{setStatus("ui.7087c79136")}
         }}><Copy size={16}/>{t("ui.5573893bf6")}</button>
-        <button type="button" className="chip min-h-11" onClick={()=>{
-          clearErrors();setReport(logText([]));setStatus("report.cleared")
+        <button type="button" className="chip min-h-11" disabled={sending} onClick={()=>{
+          clearErrors();setReport(snapshot([],currentArea()));setIssue(null);setFailure("");setStatus("report.cleared")
         }}><Trash2 size={16}/>{t("report.clear")}</button>
       </div>
       <div className="report-hint">{t("report.support")} <a href="https://ble.ir/mobarak_bot" target="_blank" rel="noreferrer">{t("about.help")}</a></div>
-      <div className="report-notice">
-        <p>{t("report.public")}</p>
-        <button type="button" onClick={()=>window.open(issueUrl(report),"_blank","noopener,noreferrer")}>
-          {t("report.draft")} <ArrowUpRight size={17}/>
-        </button>
-      </div>
       <div className="reader-display-translation">
         <span><Smartphone size={18}/>{t("report.shake")}</span>
         <button type="button" className="reader-display-switch" role="switch" disabled={asking}

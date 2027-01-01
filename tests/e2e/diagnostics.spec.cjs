@@ -4,7 +4,7 @@ test.beforeEach(async({page})=>{
 })
 test("a notebook visit does not enable motion or create any issue",async({page})=>{
   const issues=[]
-  page.on("request",req=>{if(req.url().includes("/issues"))issues.push(req.url())})
+  page.on("request",req=>{if(/problem-reports|\/issues/.test(req.url()))issues.push(req.url())})
   await page.goto("/study?s=1")
   await expect(page.locator(".study-paper .ayah-marker")).toHaveCount(7)
   expect(await page.evaluate(()=>localStorage.getItem("mushaf.support.shake.v1"))).toBeNull()
@@ -18,13 +18,21 @@ const openStudy=async page=>{
   await expect(dialog(page)).toBeVisible()
 }
 
-test("a safe snapshot survives reload and is identical for TXT, share and a single public draft",async({page})=>{
+test("a safe snapshot survives reload and is identical for TXT, share and one anonymous issue",async({page})=>{
   await page.addInitScript(()=>{
-    window.drafts=[]
-    window.open=(...args)=>window.drafts.push(args)
+    window.open=()=>{window.opened=true}
     Object.defineProperty(navigator,"canShare",{value:()=>true})
     Object.defineProperty(navigator,"share",{value:async({files})=>{window.shared=await files[0].text()}})
   })
+  const posts=[]
+  let release
+  const waiting=new Promise(resolve=>{release=resolve})
+  await page.route("**/api/problem-reports",async route=>{
+    posts.push(route.request())
+    await waiting
+    await route.fulfill({status:201,json:{number:123,html_url:"https://private.test"}})
+  })
+  await page.context().addCookies([{name:"session",value:"secret-note",url:test.info().project.use.baseURL || process.env.READER_URL || "http://127.0.0.1:3009"}])
   await page.goto("/study?s=1&private=secret-note")
   await expect(page.locator(".study-paper .ayah-marker")).toHaveCount(7)
   await page.evaluate(()=>{
@@ -37,11 +45,12 @@ test("a safe snapshot survives reload and is identical for TXT, share and a sing
   await page.reload()
   await openStudy(page)
   const panel=dialog(page)
+  await panel.getByRole("combobox").selectOption("slow")
   const text=await panel.locator("pre").innerText()
   expect(text).toContain("study type-error")
   expect(text).toContain("study rejection")
   expect(text).not.toMatch(/secret-note|private|localhost|https?:|\?s=/)
-  expect(await page.evaluate(()=>window.drafts)).toEqual([])
+  expect(posts).toEqual([])
   const pending=page.waitForEvent("download")
   await panel.getByRole("button",{name:/TXT/}).click()
   const file=await pending
@@ -49,19 +58,36 @@ test("a safe snapshot survives reload and is identical for TXT, share and a sing
   expect(require("node:fs").readFileSync(await file.path(),"utf8")).toBe(text)
   await panel.getByRole("button",{name:"اشتراک‌گذاری"}).click()
   await expect.poll(()=>page.evaluate(()=>window.shared)).toBe(text)
-  await panel.getByRole("button",{name:/پیش‌نویس/}).click()
-  const drafts=await page.evaluate(()=>window.drafts)
-  expect(drafts).toHaveLength(1)
-  const url=new URL(drafts[0][0])
-  expect(url.origin+url.pathname).toBe("https://github.com/tadabbor/mobarak/issues/new")
-  expect(url.searchParams.get("body")).toContain(text)
-  expect(drafts[0][2]).toContain("noreferrer")
+  const send=panel.locator(".report-notice button")
+  await send.click()
+  await expect(send).toBeDisabled()
+  await expect.poll(()=>posts.length).toBe(1)
+  const headers=await posts[0].allHeaders()
+  expect(headers.cookie).toBeUndefined()
+  expect(headers.authorization).toBeUndefined()
+  expect(headers.referer).toBe(new URL(page.url()).origin+"/")
+  expect(headers.origin).toBe(new URL(page.url()).origin)
+  expect(posts[0].method()).toBe("POST")
+  expect(posts[0].postData()).not.toMatch(/private|secret-note|day|https?:|\?s=/)
+  const body=posts[0].postDataJSON()
+  expect(body).toEqual({area:"study",kind:"slow",release:expect.any(String),build:expect.any(String),events:expect.any(Array)})
+  expect(text).toBe(["Mobarak / diagnostics v2","Current release: "+body.release+(body.build?" "+body.build:""),
+    "Report: study slow","Events (oldest first):",...body.events].join("\n"))
+  release()
+  const receipt=panel.locator(".report-notice a")
+  await expect(receipt).toHaveAttribute("href","https://github.com/tadabbor/mobarak/issues/123")
+  await expect(receipt).toHaveAttribute("rel","noreferrer")
+  await expect(send).toHaveCount(0)
+  expect(posts).toHaveLength(1)
+  expect(await page.evaluate(()=>!!window.opened)).toBe(false)
   await panel.getByRole("button",{name:"پاک کردن گزارش"}).click()
   await expect(panel.locator("pre")).not.toContainText("type-error")
   expect(await page.evaluate(()=>localStorage.getItem("mushaf.support.errors.v1"))).toBeNull()
 })
 
 test("motion is opt-in, three impulses only open a preview, and the menu works without the sensor",async({page})=>{
+  const requests=[]
+  await page.route("**/api/problem-reports",route=>{requests.push(1);return route.abort()})
   await page.addInitScript(()=>{
     window.approvals=0
     window.open=()=>{window.sent=true}
@@ -90,6 +116,7 @@ test("motion is opt-in, three impulses only open a preview, and the menu works w
   })
   await expect(panel).toBeVisible()
   expect(await page.evaluate(()=>!!window.sent)).toBe(false)
+  expect(requests).toEqual([])
   await toggle.click()
   await expect(toggle).not.toBeChecked()
 })
@@ -131,4 +158,32 @@ test("startup failure keeps retry separate and a report available without the re
   await expect(dialog(page).locator("pre")).toContainText("reader reading-data")
   await dialog(page).getByRole("button",{name:"بستن"}).click()
   await expect(retry).toBeVisible()
+})
+
+test("a manual reader report needs a category and stays available if sending fails",async({page})=>{
+  const posts=[]
+  await page.route("**/api/problem-reports",async route=>{
+    posts.push(route.request().postDataJSON())
+    if(posts.length===3)return route.abort()
+    await route.fulfill({status:posts.length===1?503:429,json:{message:"secret-note"}})
+  })
+  await page.goto("/s/1")
+  await page.getByRole("button",{name:"منوی برنامه",exact:true}).click()
+  await page.locator(".drawer").getByRole("button",{name:"گزارش مشکل"}).click()
+  const panel=dialog(page)
+  await panel.getByRole("button",{name:"پاک کردن گزارش"}).click()
+  const send=panel.locator(".report-notice button")
+  await expect(send).toBeDisabled()
+  await panel.getByRole("combobox").selectOption("display")
+  const preview=await panel.locator("pre").innerText()
+  expect(preview).toContain("Report: reader display")
+  for(const hint of ["فعال نیست","کمی بعد","تأیید نشد"]){
+    await send.click()
+    await expect(panel.getByRole("alert")).toContainText(hint)
+    await expect(panel).not.toContainText("secret-note")
+    await expect(panel.locator("pre")).toHaveText(preview)
+    await expect(panel.getByRole("button",{name:/TXT/})).toBeEnabled()
+  }
+  expect(posts).toHaveLength(3)
+  expect(posts[0]).toMatchObject({area:"reader",kind:"display",events:[]})
 })

@@ -1,5 +1,5 @@
 import {expect,test} from "bun:test"
-import {cleanEvents, issueUrl, logText, problemCode, shakeDetector, stallCode, MAX_EVENTS} from "./diagnostics"
+import {cleanEvents, parseReport, snapshot, logText, problemCode, shakeDetector, stallCode, MAX_EVENTS} from "./diagnostics"
 
 test("free text, custom error fields and corrupt storage never reach the support log",()=>{
   const secret="note@private.test?s=42"
@@ -15,20 +15,25 @@ test("free text, custom error fields and corrupt storage never reach the support
     null
   ],100)
   expect(events).toEqual([{code:"type-error",area:"study",day:99}])
-  const text=logText(events,100)
+  const text=logText(snapshot(events,"study",100))
   expect(text).not.toContain(secret)
   expect(text).not.toContain("99\n")
   expect(cleanEvents({},100)).toEqual([])
 })
 
-test("one GitHub draft includes the exact bounded text even with a full buffer",()=>{
+test("the public snapshot contains only allowlisted data even with a full buffer",()=>{
   const entries=cleanEvents(Array(100).fill({code:"possible-freeze",area:"reader",day:9}),9)
-  expect(entries).toHaveLength(MAX_EVENTS)
-  const text=logText(entries,9)
-  const draft=new URL(issueUrl(text))
-  expect(draft.pathname).toBe("/tadabbor/mobarak/issues/new")
-  expect(draft.searchParams.get("body")).toContain(text)
-  expect(draft.href.length).toBeLessThan(2000)
+  const report=snapshot(entries,"reader",9)
+  expect(report.events).toHaveLength(MAX_EVENTS)
+  expect(report.kind).toBe("freeze")
+  expect(parseReport(JSON.parse(JSON.stringify(report)))).toEqual(report)
+  expect(JSON.stringify(report)).not.toContain("day")
+  for(const invalid of [{area:"note"},{kind:"@someone"},{title:"secret"},{release:"unknown"},
+    {build:"79bcdfea\n"},{events:["reader audio\n@user"]},{events:[{}]},
+    {events:[...report.events,"study render"]},{events:[],kind:"other"}]){
+    expect(parseReport({...report,...invalid})).toBeNull()
+  }
+  expect(parseReport({...report,events:[]})).toBeTruthy()
 })
 
 test("stalls use duration bands, and a shake requires separate impulses and a cooldown",()=>{

@@ -1,4 +1,4 @@
-import {CURRENT_RELEASE} from "./app-releases"
+import {APP_RELEASES, CURRENT_RELEASE} from "./app-releases"
 
 export const MAX_EVENTS=24
 export const today=()=>Math.floor(Date.now()/86_400_000)
@@ -33,20 +33,41 @@ export function problemCode(error:unknown):Problem{
   return "exception"
 }
 
-export function logText(entries:Diagnostic[], day=today()){
-  const build=process.env.NEXT_PUBLIC_APP_VERSION ?? ""
-  const version=/^[a-f0-9]{40}$/i.test(build) ? " "+build.slice(0,8) : ""
-  const lines=cleanEvents(entries,day).map(event=>event.area+" "+event.code)
-  return ["Mobarak / diagnostics v1","Current release: "+CURRENT_RELEASE+version,
-    "Events (oldest first):",...(lines.length ? lines : ["none"])].join("\n")
+export const problemKinds=["freeze","slow","display","audio","save","other"] as const
+export type ProblemKind=typeof problemKinds[number]
+export type Report={
+  area:Diagnostic["area"]
+  kind:ProblemKind
+  release:string
+  build:string
+  events:string[]
 }
 
-// Do not use a prefetching link. Only call this from the explicit draft action.
-export function issueUrl(text:string){
-  const url=new URL("https://github.com/tadabbor/mobarak/issues/new")
-  url.searchParams.set("title","[Mobarak] "+(text.includes("stall-")||text.includes("possible-freeze")?"App stopped responding":"Bug report"))
-  url.searchParams.set("body","لطفاً مشکل و مراحل تکرار آن را بدون اطلاعات شخصی بنویسید.\nDescribe the problem and steps to reproduce without personal details.\n\n~~~text\n"+text+"\n~~~")
-  return url.href
+export function snapshot(entries:Diagnostic[],area:Report["area"],day=today()):Report{
+  const sha=process.env.NEXT_PUBLIC_APP_VERSION ?? ""
+  const events=cleanEvents(entries,day).map(event=>event.area+" "+event.code)
+  const kind=events.some(line=>line.includes("stall-")||line.endsWith("possible-freeze"))?"freeze":"other"
+  return {area,kind,release:CURRENT_RELEASE,build:/^[a-f0-9]{40}$/i.test(sha)?sha.slice(0,8):"",events}
+}
+
+const allowedEvents=new Set(codes.flatMap(code=>["reader "+code,"study "+code]))
+
+// Rebuild a public record independently of the client. Reject unknown fields,
+// nested objects, free text, and anything outside the diagnostic vocabulary.
+export function parseReport(input:unknown):Report|null{
+  if(!input || typeof input!=="object" || Object.keys(input).sort().join(" ")!=="area build events kind release")return null
+  const {area,kind,release,build,events}=input as Report
+  if((area!=="study" && area!=="reader") || !problemKinds.includes(kind))return null
+  if(!APP_RELEASES.some(r=>r.version===release))return null
+  if(typeof build!=="string" || (build!=="" && !/^[a-f0-9]{8}$/i.test(build)))return null
+  if(!Array.isArray(events) || events.length>MAX_EVENTS || !events.every(line=>allowedEvents.has(line)))return null
+  if(!events.length && kind==="other")return null
+  return {area,kind,release,build,events}
+}
+
+export function logText({area,kind,release,build,events}:Report){
+  return ["Mobarak / diagnostics v2","Current release: "+release+(build?" "+build:""),
+    "Report: "+area+" "+kind,"Events (oldest first):",...(events.length ? events : ["none"])].join("\n")
 }
 
 export function stallCode(ms:number):Problem|null{

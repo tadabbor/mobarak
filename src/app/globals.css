@@ -3438,6 +3438,7 @@ button.chip.match-unit-chip {
   text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text;
 }
 .report-notice {border-block:1px solid var(--line);padding-block:12px;font-size:13px}
+.report-notice button:disabled {opacity:.55;cursor:default}
 .report-notice button {
   display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px;
   width:100%; min-height:44px; border-radius:10px; background:var(--ink); color:var(--paper);

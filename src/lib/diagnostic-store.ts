@@ -25,7 +25,7 @@ export function clearErrors(){
   worker?.postMessage("clear")
 }
 
-const currentArea=()=>location.pathname.startsWith("/study")?"study":"reader"
+export const currentArea=()=>location.pathname.startsWith("/study")?"study":"reader"
 
 export function recordProblem(code:Problem){
   if(typeof window==="undefined")return

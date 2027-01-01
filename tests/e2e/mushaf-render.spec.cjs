@@ -170,14 +170,16 @@ for (const theme of ['paper', 'night']) {
       const layers = await marker.evaluate(el => getComputedStyle(el).backgroundImage);
       expect(layers).toContain(palette.text);
       expect(layers).toContain(palette.border);
-      expect(layers).toContain(palette.fill);
-      await expect(marker).toHaveCSS('background-clip', 'text, border-box');
+      await expect.poll(()=>marker.evaluate(el=>getComputedStyle(el,'::before').backgroundColor)).toBe(palette.fill);
+      await expect(marker).toHaveCSS('background-clip', 'text');
     } else {
       await expect(marker).toHaveCSS('background-image', 'none');
     }
     const appearance = el => {
       const css = getComputedStyle(el)
-      return [css.color, css.backgroundImage, css.backgroundClip, css.webkitTextFillColor]
+      const fill = getComputedStyle(el,'::before')
+      const gradient = css.backgroundImage.replace(/[0-9.]+px/g, px => (parseFloat(px)/parseFloat(css.fontSize)).toFixed(3)+'em')
+      return [css.color, gradient, css.backgroundClip, css.webkitTextFillColor, fill.backgroundColor, fill.mixBlendMode]
     }
     const flow = await marker.evaluate(appearance)
     await page.goto('/p/109')

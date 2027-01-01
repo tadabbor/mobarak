@@ -67,6 +67,14 @@ function moveHeading(editor: Editor, at: number, target: Start) {
   }, heading.content, heading.marks));
   tr.setSelection(TextSelection.create(tr.doc, pos + 1 + state.selection.$from.parentOffset));
   view.dispatch(tr.scrollIntoView());
+  // ProseMirror scrolls to the window edge, which the fixed toolbar covers.
+  const moved = view.nodeDOM(pos);
+  if (moved instanceof HTMLElement) {
+    const rect = moved.getBoundingClientRect();
+    const bottom = document.querySelector(".paper-tools")?.getBoundingClientRect().top ?? window.innerHeight;
+    const top = document.querySelector(".study-navigation")?.getBoundingClientRect().bottom ?? 0;
+    if (rect.bottom > bottom - 6 || rect.top < top + 6) moved.scrollIntoView({block:"center",behavior:"instant"});
+  }
 }
 
 export function useHeadingStart(editor: Editor, data: SurahData) {

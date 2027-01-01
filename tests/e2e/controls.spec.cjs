@@ -6,7 +6,7 @@ for(const language of ['fa','en'])test(`${language}: dialogs, controls and voice
   localStorage.setItem('mubarak.ui-language.v1',language);
   window.__speech=null;window.__audioCommands=[];
   HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new Event('canplay'));return Promise.resolve()};
-  function speech(engine){window.__speech={emit(text,final=false){engine.onresult?.({results:[{isFinal:final,0:{transcript:text}}]});if(final)engine.onend?.()},error(code){engine.onerror?.({error:code});engine.onend?.()}};setTimeout(()=>engine.onstart?.(),5)}
+  function speech(engine){window.__speech={lateStart:()=>engine.onstart?.(),emit(text,final=false){engine.onresult?.({results:[{isFinal:final,0:{transcript:text}}]});if(final)engine.onend?.()},error(code){engine.onerror?.({error:code});engine.onend?.()}};setTimeout(()=>engine.onstart?.(),5)}
   window.SpeechRecognition=class {start(){speech(this)}stop(){this.onend?.()}abort(){this.onerror?.({error:'aborted'});this.onend?.()}};
   if(!native)return;
   const options={speed:1,verse:1,surah:1,pause:0,rangeSurah:0,from:0,to:0,sleepDeadline:0,sleepAtEnd:false,translationAudio:''};
@@ -17,7 +17,7 @@ for(const language of ['fa','en'])test(`${language}: dialogs, controls and voice
    this.onmessage?.({data:JSON.stringify({id:command.id})});this.onmessage?.({data:JSON.stringify(state)});
   },1)}};
   window.QuranNativeSpeech={onmessage:null,postMessage(raw){const data=JSON.parse(raw),send=(type,value='')=>this.onmessage?.({data:JSON.stringify({id:data.id,type,value})});
-   if(data.op==='start'){window.__speech={emit(text,final=false){send(final?'result':'partial',text);if(final)send('end')},error(code){send('error',code);send('end')}};setTimeout(()=>send('start'),5)}
+   if(data.op==='start'){window.__speech={lateStart:()=>engine.onstart?.(),emit(text,final=false){send(final?'result':'partial',text);if(final)send('end')},error(code){send('error',code);send('end')}};setTimeout(()=>send('start'),5)}
    else {send('error','aborted');send('end')}
   }};
  },{language,native});
@@ -53,7 +53,9 @@ for(const language of ['fa','en'])test(`${language}: dialogs, controls and voice
  await page.evaluate(()=>window.__speech.emit('کریم منصوری',true));await expect(input).toHaveAttribute('aria-busy','false');
  await input.fill('');await mic.click();await page.evaluate(()=>window.__speech.error('network'));await expect(picker.locator('.dictation-error')).toHaveText(m['voice.network']);
  expect(Math.abs(before.height-(await shell.boundingBox()).height)).toBeLessThanOrEqual(1);
- await mic.click();await mic.click();await expect(input).toHaveAttribute('aria-busy','false');
+ await mic.click();await expect(input).toHaveAttribute('aria-busy','true');await mic.click();
+ await page.evaluate(()=>window.__speech.lateStart());
+ await expect(input).toHaveAttribute('aria-busy','false');
  await picker.locator('.resource-info-button').first().click();
  const profile=page.locator('[data-slot="popover-content"]');await expect(profile).toBeVisible();
  const profileRect=await profile.boundingBox();expect(profileRect.y).toBeGreaterThanOrEqual(native?44:0);

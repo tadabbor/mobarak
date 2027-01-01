@@ -71,7 +71,9 @@ test("verse lock, nested headings and anchored notes", async ({ page }) => {
   await page.keyboard.press("Control+Home");
   await page.keyboard.press("Delete");
   await page.keyboard.insertText("test");
-  await expect(editor).not.toContainText("test");
+  // Typing before the first protected verse creates an editable paragraph.
+  await expect(editor.locator("p").first()).toHaveText("test");
+  await expect(editor.locator("p:has(.verse-word)").first()).not.toContainText("test");
   expect(await words.allTextContents()).toEqual(original);
   await page.getByTitle("عنوان فصل").click();
   await page.keyboard.insertText("فصل اول");
@@ -904,7 +906,7 @@ test("repeat add stays put and paragraph breaks are idempotent",async({page})=>{
     expect(now.y).toBeCloseTo(initial.y,0);
   }
   await page.keyboard.press("Enter");
-  for(const n of [3,8,11])await expect(editor.locator(`p > .verse-word:first-child[data-ayah="${n}"][data-word="1"]`)).toHaveCount(1);
+  for(const n of [3,8,11])await expect(editor.locator(`p > :nth-child(1 of .verse-word)[data-ayah="${n}"][data-word="1"]`)).toHaveCount(1);
   const count=await editor.locator("p").count();
   await page.getByTitle("شروع بند جدید پیش از موارد انتخاب‌شده").click();
   await expect(editor.locator("p")).toHaveCount(count);

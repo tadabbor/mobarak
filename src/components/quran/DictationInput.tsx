@@ -11,7 +11,14 @@ function useDictation(ref:RefObject<HTMLInputElement|HTMLTextAreaElement|null>,s
  const engine=useRef<SpeechEngine|null>(null), timeout=useRef<number|null>(null)
  useEffect(()=>{setSupported(!!speechConstructor());return()=>{if(timeout.current!==null)window.clearTimeout(timeout.current);const r=engine.current;if(r){r.onresult=null;r.onerror=null;r.onstart=null;r.onend=null;r.abort();if(active===r)active=null}}},[])
  const toggle=()=>{
-  if(listening||starting){engine.current?.abort();setStarting(false);setListening(false);return}
+  if(listening||starting){
+   const pending=engine.current
+   engine.current=null
+   if(active===pending)active=null
+   if(timeout.current!==null)window.clearTimeout(timeout.current)
+   pending?.abort()
+   setStarting(false);setListening(false);return
+  }
   const Constructor=speechConstructor(),field=ref.current
   if(!Constructor||!field)return
   active?.abort()
@@ -22,7 +29,7 @@ function useDictation(ref:RefObject<HTMLInputElement|HTMLTextAreaElement|null>,s
   const watchdog=window.setTimeout(()=>{if(engine.current!==r)return;failed=true;setError('voice.failed');setStarting(false);setListening(false);r.abort()},60000)
   timeout.current=watchdog
   setError('');setStarting(true)
-  r.onstart=()=>{if(engine.current===r){setStarting(false);setListening(true)}}
+  r.onstart=()=>{if(engine.current===r&&!failed){setStarting(false);setListening(true)}}
   r.onresult=event=>{
    if(engine.current!==r)return
    const element=ref.current

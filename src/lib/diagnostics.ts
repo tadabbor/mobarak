@@ -33,6 +33,8 @@ export function problemCode(error:unknown):Problem{
   return "exception"
 }
 
+export const reportChoices=["freeze","display","audio","search","save","other"] as const
+// Older installations may still send the original, more specific categories.
 export const problemKinds=["crash","freeze","slow","display","content","audio","search","download","save","sync","navigation","other"] as const
 export type ProblemKind=typeof problemKinds[number]
 export type Report={
@@ -60,7 +62,7 @@ export function parseReport(input:unknown):Report|null{
   if((area!=="study" && area!=="reader") || !problemKinds.includes(kind))return null
   if(!APP_RELEASES.some(r=>r.version===release))return null
   if(typeof build!=="string" || (build!=="" && !/^[a-f0-9]{8}$/i.test(build)))return null
-  if(!Array.isArray(events) || events.length>MAX_EVENTS || !events.every(line=>allowedEvents.has(line)))return null
+  if(!Array.isArray(events) || !events.length || events.length>MAX_EVENTS || !events.every(line=>allowedEvents.has(line)))return null
   return {area,kind,release,build,events}
 }
 

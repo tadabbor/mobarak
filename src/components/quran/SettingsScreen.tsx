@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { ShakeSetting } from "./ShakeSetting"
 import { ReaderPunctuationSetting } from "./ReaderDisplayMenu"
 import { studyT } from "@/lib/study-messages"
-import { ArrowLeft, ArrowRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { StudyDisplaySection } from './StudyDisplayControls'
 import ReadingPreview from './ReadingPreview'
 import { t, uiDirection } from '@/lib/i18n'
@@ -43,10 +43,9 @@ interface Props {
   changeQuickScope: (value:'surah'|'quran') => void
   onPlayback: () => void
   onBack: () => void
-  onClose: () => void
 }
 
-export default function SettingsScreen({ showTranslation, onTranslation, meta, mode, onMode, translator, onTranslator, scale, onScale, punctuation, onPunctuation, quickScope, changeQuickScope, onPlayback, onBack, onClose }: Props) {
+export default function SettingsScreen({ showTranslation, onTranslation, meta, mode, onMode, translator, onTranslator, scale, onScale, punctuation, onPunctuation, quickScope, changeQuickScope, onPlayback, onBack }: Props) {
   const Back = uiDirection() === "rtl" ? ArrowRight : ArrowLeft
   const [tab, setTab] = useState<Tab>('appearance')
   const screen = useRef<HTMLElement>(null)
@@ -60,7 +59,7 @@ export default function SettingsScreen({ showTranslation, onTranslation, meta, m
   ]
   return <section ref={screen} onKeyDown={event => {
     if (event.defaultPrevented) return
-    if (event.key === 'Escape') { event.stopPropagation(); onClose() }
+    if (event.key === 'Escape') { event.stopPropagation(); onBack() }
     if (event.key !== 'Tab') return
     const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,summary,a[href],[tabindex="0"]')].filter(el => el.getClientRects().length)
     const first = controls[0], last = controls.at(-1)
@@ -70,7 +69,6 @@ export default function SettingsScreen({ showTranslation, onTranslation, meta, m
     <header className="settings-screen-header">
       <button type="button" className="icon-btn" onClick={onBack} aria-label={t('about.backToMenu')}><Back size={22} aria-hidden /></button>
       <h2>{t('ui.6badcac8c1')}</h2>
-      <button type="button" className="icon-btn" onClick={onClose} aria-label={t('ui.313cbecb4d')}><X size={22} /></button>
     </header>
     <nav className="settings-screen-tabs" aria-label={t('ui.6badcac8c1')}>
       {tabs.map(item => <button key={item.id} type="button" aria-current={tab === item.id ? 'page' : undefined} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.label}</button>)}

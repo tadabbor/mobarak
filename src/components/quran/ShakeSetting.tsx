@@ -1,6 +1,7 @@
 "use client"
 
 import {useState, useSyncExternalStore} from "react"
+import {isMobileDevice} from "@/lib/mobile-share"
 import {Smartphone} from "lucide-react"
 import {useUiLanguage} from "@/lib/i18n"
 import {readStored, writeStored} from "@/lib/reader-storage"
@@ -33,8 +34,12 @@ function subscribe(update:()=>void){
   }
 }
 
+function supported(){
+  return window.isSecureContext && !!window.DeviceMotionEvent && isMobileDevice()
+}
+
 function enabled(){
-  if(!window.isSecureContext || !window.DeviceMotionEvent)return false
+  if(!supported())return false
   return sessionChoice ?? (readStored<boolean>(key,true)!==false)
 }
 
@@ -44,6 +49,7 @@ export function useShakeEnabled(){
 
 export function ShakeSetting(){
   const {t}=useUiLanguage()
+  const available=useSyncExternalStore(subscribe,supported,()=>false)
   const shake=useShakeEnabled()
   const needsPermission=useSyncExternalStore(subscribe,()=>!!motionPermission() && !granted,()=>false)
   const [asking,setAsking]=useState(false)
@@ -67,13 +73,14 @@ export function ShakeSetting(){
     writeStored(key,next)
     window.dispatchEvent(new Event(change))
   }
+  if(!available)return null
   return <section>
     <div className="reader-display-translation min-h-11">
       <span><Smartphone size={18} aria-hidden/>{t("report.shake")}</span>
       <button type="button" className="reader-display-switch" role="switch" disabled={asking}
         aria-label={t("report.shake")} aria-checked={shake} onClick={()=>setEnabled(!shake)}><span/></button>
     </div>
-    {shake && needsPermission && <button type="button" className="chip" disabled={asking}
+    {shake && needsPermission && <button type="button" className="min-h-9 text-sm underline underline-offset-4" disabled={asking}
       onClick={()=>setEnabled(true)}>{t("report.permission")}</button>}
     {failed && <p role="status">{t("report.motionFailed")}</p>}
   </section>

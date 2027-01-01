@@ -4,7 +4,7 @@ import {useEffect, useState} from "react"
 import {ChevronRight, ExternalLink, MessageCircle, ShieldCheck, Send, Bug, Copy, Download, Share2, Trash2, X} from "lucide-react"
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle} from "@/components/ui/dialog"
 import {useUiLanguage} from "@/lib/i18n"
-import {logText, problemKinds, shakeDetector, snapshot, type ProblemKind, type Report} from "@/lib/diagnostics"
+import {logText, reportChoices, shakeDetector, snapshot, type ProblemKind, type Report} from "@/lib/diagnostics"
 import {clearErrors, currentArea, monitorErrors, recentErrors} from "@/lib/diagnostic-store"
 import {motionAvailable, ShakeSetting, useShakeEnabled} from "./ShakeSetting"
 import {copyText} from "./VerseActions"
@@ -31,7 +31,6 @@ export default function ProblemReport(){
   const {t,dir}=useUiLanguage()
   const [report,setReport]=useState<Report|null>(null)
   const [step,setStep]=useState<"options"|"preview"|"direct">("direct")
-  const [selected,setSelected]=useState(false)
   const [sending,setSending]=useState(false)
   const [issue,setIssue]=useState<number|null>(null)
   const [failure,setFailure]=useState("")
@@ -69,9 +68,9 @@ export default function ProblemReport(){
 
   if(report===null)return null
   const text=logText(report)
-  const needsKind=!report.events.length && !selected
+  const empty=!report.events.length
   async function submit(){
-    if(sending || issue || needsKind)return
+    if(sending || issue || empty)return
     setSending(true)
     setFailure("")
     try{
@@ -101,7 +100,7 @@ export default function ProblemReport(){
       if(!(error instanceof DOMException && error.name==="AbortError"))setStatus("report.shareFailed")
     }
   }
-  return <Dialog open onOpenChange={open=>{if(!open && !sending){setSelected(false);setReport(null);setIssue(null);setFailure("")}}}>
+  return <Dialog open onOpenChange={open=>{if(!open && !sending){setReport(null);setIssue(null);setFailure("")}}}>
     <DialogContent dir={dir} showCloseButton={false} className="report-dialog">
       <div className="flex items-center gap-2">
         {step==="preview" && !issue ?
@@ -125,16 +124,18 @@ export default function ProblemReport(){
         </a>
       </> : <>
       <DialogDescription className="sr-only">{t("report.appHint")}</DialogDescription>
+      {empty ? <div className="report-hint">
+        <p>{t("report.choose")}</p>
+        <a href="https://ble.ir/mobarak_bot" target="_blank" rel="noopener noreferrer">{t("report.bale")}</a>
+      </div> : <>
       <label className="flex items-center gap-3">
         {t("report.kind")}
         <select className="min-h-11 min-w-0 flex-1 rounded-lg border px-2" disabled={sending || !!issue}
-          value={needsKind?"":report.kind} onChange={event=>{
-            setSelected(true)
+          value={report.kind} onChange={event=>{
             setReport({...report,kind:event.target.value as ProblemKind})
             setFailure("")
           }}>
-          {!report.events.length && <option value="" disabled>{t("report.select")}</option>}
-          {problemKinds.map(kind=><option key={kind} value={kind}>{t("report.kind."+kind)}</option>)}
+          {reportChoices.map(kind=><option key={kind} value={kind}>{t("report.kind."+kind)}</option>)}
         </select>
       </label>
       <details className="report-details">
@@ -152,7 +153,7 @@ export default function ProblemReport(){
           try{await copyText(text);setStatus("ui.2d3a29b875")}catch{setStatus("ui.7087c79136")}
         }}><Copy size={14}/>{t("ui.5573893bf6")}</button>
         <button type="button" className="chip" disabled={sending} onClick={()=>{
-          clearErrors();setSelected(false);setReport(snapshot([],currentArea()));setIssue(null);setFailure("");setStatus("report.cleared")
+          clearErrors();setReport(snapshot([],currentArea()));setIssue(null);setFailure("");setStatus("report.cleared")
         }}><Trash2 size={14}/>{t("report.clear")}</button>
       </div>
       </details>
@@ -162,12 +163,13 @@ export default function ProblemReport(){
             {t("report.sent",{number:issue})}
           </a>
         </p> : <>
-          <button type="button" disabled={sending || needsKind} onClick={submit}>
+          <button type="button" disabled={sending || empty} onClick={submit}>
             <Send size={17}/>{t(sending?"report.sending":"report.send")}
           </button>
           {failure && <p role="alert">{t(failure)}</p>}
         </>}
       </div>
+      </>}
       <ShakeSetting />
       {status && <p role="status">{t(status)}</p>}
       </>}

@@ -45,7 +45,7 @@ test("a safe snapshot survives reload and is identical for TXT, share and one an
   await page.reload()
   await openStudy(page)
   const panel=dialog(page)
-  await panel.getByRole("combobox").selectOption("slow")
+  await panel.getByRole("combobox").selectOption("freeze")
   await expect(panel.locator("pre")).toBeHidden()
   await panel.locator("summary").click()
   const text=await panel.locator("pre").innerText()
@@ -72,9 +72,9 @@ test("a safe snapshot survives reload and is identical for TXT, share and one an
   expect(posts[0].method()).toBe("POST")
   expect(posts[0].postData()).not.toMatch(/private|secret-note|day|https?:|\?s=/)
   const body=posts[0].postDataJSON()
-  expect(body).toEqual({area:"study",kind:"slow",release:expect.any(String),build:expect.any(String),events:expect.any(Array)})
+  expect(body).toEqual({area:"study",kind:"freeze",release:expect.any(String),build:expect.any(String),events:expect.any(Array)})
   expect(text).toBe(["Mobarak / diagnostics v2","Current release: "+body.release+(body.build?" "+body.build:""),
-    "Report: study slow","Events (oldest first):",...body.events].join("\n"))
+    "Report: study freeze","Events (oldest first):",...body.events].join("\n"))
   release()
   const receipt=panel.locator(".report-notice a")
   await expect(receipt).toHaveAttribute("href","https://github.com/tadabbor/mobarak/issues/123")
@@ -83,7 +83,8 @@ test("a safe snapshot survives reload and is identical for TXT, share and one an
   expect(posts).toHaveLength(1)
   expect(await page.evaluate(()=>!!window.opened)).toBe(false)
   await panel.getByRole("button",{name:"پاک کردن گزارش"}).click()
-  await expect(panel.locator("pre")).not.toContainText("type-error")
+  await expect(panel.locator("pre")).toHaveCount(0)
+  await expect(panel.getByText("خطایی ثبت نشده است.")).toBeVisible()
   expect(await page.evaluate(()=>localStorage.getItem("mushaf.support.errors.v1"))).toBeNull()
 })
 
@@ -91,6 +92,7 @@ test("when permission is required the user grants it, three impulses only open a
   const requests=[]
   await page.route("**/api/problem-reports",route=>{requests.push(1);return route.abort()})
   await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"userAgent",{value:"iPhone"})
     window.approvals=0
     window.open=()=>{window.sent=true}
     Object.defineProperty(window,"DeviceMotionEvent",{value:{requestPermission:async()=>++window.approvals===1?"denied":"granted"}})
@@ -157,7 +159,8 @@ test("a previous unresponsive tab leaves a one-time marker with no personal deta
   await dialog(page).getByRole("button",{name:"پاک کردن گزارش"}).click()
   await page.reload()
   await openStudy(page)
-  await expect(dialog(page).locator("pre")).not.toContainText("possible-freeze")
+  await expect(dialog(page).locator("pre")).toHaveCount(0)
+  await expect(dialog(page).getByText("خطایی ثبت نشده است.")).toBeVisible()
 })
 
 test("startup failure keeps retry separate and a report available without the reader",async({page})=>{
@@ -172,7 +175,7 @@ test("startup failure keeps retry separate and a report available without the re
   await expect(retry).toBeVisible()
 })
 
-test("a manual reader report needs a category and stays available if sending fails",async({page})=>{
+test("reader reports require events, survive failed submissions and cannot be sent after clearing",async({page})=>{
   const posts=[]
   await page.route("**/api/problem-reports",async route=>{
     posts.push(route.request().postDataJSON())
@@ -180,6 +183,8 @@ test("a manual reader report needs a category and stays available if sending fai
     await route.fulfill({status:posts.length===1?503:429,json:{message:"secret-note"}})
   })
   await page.goto("/s/1")
+  await page.getByRole("button",{name:"منوی برنامه",exact:true}).waitFor()
+  await page.evaluate(()=>window.dispatchEvent(new ErrorEvent("error",{error:new TypeError()})))
   await page.getByRole("button",{name:"منوی برنامه",exact:true}).click()
   await page.locator(".drawer-version-footer").getByRole("button",{name:"گزارش مشکل"}).click()
   const panel=dialog(page)
@@ -187,9 +192,8 @@ test("a manual reader report needs a category and stays available if sending fai
   await expect(panel.locator("pre")).toHaveCount(0)
   await panel.getByRole("button",{name:/در مبارک/}).click()
   await panel.locator("summary").click()
-  await panel.getByRole("button",{name:"پاک کردن گزارش"}).click()
   const send=panel.locator(".report-notice button")
-  await expect(send).toBeDisabled()
+  await expect(panel.locator("option")).toHaveCount(6)
   await panel.getByRole("combobox").selectOption("other")
   await expect(send).toBeEnabled()
   await panel.getByRole("combobox").selectOption("display")
@@ -203,11 +207,20 @@ test("a manual reader report needs a category and stays available if sending fai
     await expect(panel.getByRole("button",{name:/TXT/})).toBeEnabled()
   }
   expect(posts).toHaveLength(3)
-  expect(posts[0]).toMatchObject({area:"reader",kind:"display",events:[]})
+  expect(posts[0]).toMatchObject({area:"reader",kind:"display",events:expect.arrayContaining(["reader type-error"])})
+  await panel.getByRole("button",{name:"پاک کردن گزارش"}).click()
+  await expect(panel.getByText("خطایی ثبت نشده است.")).toBeVisible()
+  await expect(send).toHaveCount(0)
+  await expect(panel.getByRole("combobox")).toHaveCount(0)
+  await expect(panel.getByRole("link",{name:/ربات بله/})).toBeVisible()
+  expect(posts).toHaveLength(3)
 })
 
 test("motion defaults on with no prompt and settings share the report switch",async({page})=>{
-  await page.addInitScript(()=>Object.defineProperty(window,"DeviceMotionEvent",{value:class extends Event {}}))
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"userAgent",{value:"Android"})
+    Object.defineProperty(window,"DeviceMotionEvent",{value:class extends Event {}})
+  })
   await page.goto("/s/22/a/1")
   const menu=page.getByRole("button",{name:"منوی برنامه",exact:true})
   await menu.click()
@@ -235,4 +248,23 @@ test("motion defaults on with no prompt and settings share the report switch",as
   await menu.click()
   await page.locator(".drawer-footer-row").click()
   await expect(shake).toBeChecked()
+})
+
+test("desktop motion APIs do not expose phone controls",async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"userAgent",{value:"Mozilla/5.0 (X11; Linux x86_64)"})
+    Object.defineProperty(window,"DeviceMotionEvent",{value:{requestPermission:async()=>"granted"}})
+  })
+  await page.goto("/s/1")
+  await page.getByRole("button",{name:"منوی برنامه",exact:true}).click()
+  await page.locator(".drawer-footer-row").click()
+  const settings=page.locator(".settings-screen")
+  await expect(settings).toBeVisible()
+  await expect(settings.getByRole("switch",{name:/سه تکان/})).toHaveCount(0)
+  await expect(settings.locator("header button")).toHaveCount(1)
+  await settings.getByRole("button",{name:"بازگشت به منوی اصلی"}).click()
+  await page.locator(".drawer-version-footer").getByRole("button",{name:"گزارش مشکل"}).click()
+  await dialog(page).getByRole("button",{name:/در مبارک/}).click()
+  await expect(dialog(page).getByRole("switch")).toHaveCount(0)
+  await expect(dialog(page).getByText("مجوز حسگر")).toHaveCount(0)
 })

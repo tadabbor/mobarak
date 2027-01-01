@@ -928,7 +928,7 @@ export default function Home() {
       )}
       {settingsOpen && <SettingsScreen punctuation={presentation.punctuation} onPunctuation={presentation.setPunctuation}
         quickScope={search.quickScope} changeQuickScope={search.changeQuickScope} onPlayback={()=>setPlaybackPreferences(true)}
-        showTranslation={showTrans} onTranslation={setShowTrans} meta={meta} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onBack={() => { setSettingsOpen(false); showSide("tools") }} onClose={() => setSettingsOpen(false)} />}
+        showTranslation={showTrans} onTranslation={setShowTrans} meta={meta} mode={mode} onMode={switchMode} translator={translator} onTranslator={setTranslator} scale={scale} onScale={setScale} onBack={() => { setSettingsOpen(false); showSide("tools") }} />}
 
       {showComparison && (
         <RangeComparison key={`${comparisonSurah}:${comparison.entryRevision}`} surahN={comparisonSurah} meta={meta}

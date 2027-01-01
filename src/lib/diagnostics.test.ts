@@ -33,9 +33,10 @@ test("the public snapshot contains only allowlisted data even with a full buffer
     {events:[...report.events,"study render"]},{events:[],kind:""}]){
     expect(parseReport({...report,...invalid})).toBeNull()
   }
-  expect(parseReport({...report,events:[]})).toBeTruthy()
+  expect(parseReport({...report,events:[]})).toBeNull()
   for(const kind of ["other","crash","content","search","download","sync","navigation"]){
-    expect(parseReport({...report,events:[],kind})?.kind).toBe(kind)
+    expect(parseReport({...report,events:[],kind})).toBeNull()
+    expect(parseReport({...report,kind})?.kind).toBe(kind)
   }
 })
 

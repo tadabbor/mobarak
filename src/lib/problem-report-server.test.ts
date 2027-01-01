@@ -98,3 +98,10 @@ test("the public origin must match the HTTP host even when Next rewrites request
   expect((await handle(from("http://localhost:3000","beta.mobarak.app"))).status).toBe(403)
   expect((await handle(from("http://beta.mobarak.app","beta.mobarak.app"))).status).toBe(403)
 })
+
+test("an empty event list never reaches GitHub even with a valid category",async()=>{
+  let calls=0
+  const handle=reportHandler(async()=>{calls++;return receipt()})
+  expect((await handle(request({...report,kind:"crash",events:[]}),"bot")).status).toBe(400)
+  expect(calls).toBe(0)
+})

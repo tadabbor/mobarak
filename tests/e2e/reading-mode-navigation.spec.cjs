@@ -91,7 +91,7 @@ test('a fresh navigation defaults to flow after choosing mushaf',async({page})=>
  const screen=await openSettings(page);
  await modeGroup(screen).getByRole('button',{name:'مصحف'}).click();
  await expect(page.locator('[data-continuous-mushaf]')).toBeVisible({timeout:20000});
- await screen.locator('button[aria-label="بستن"]').click();
+ await screen.locator('button[aria-label="بازگشت به منوی اصلی"]').click();
  await expect(page.locator('.settings-screen')).toHaveCount(0);
 
  // Opening the root without a reading position starts in flow.

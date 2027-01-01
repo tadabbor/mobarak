@@ -15,6 +15,7 @@ import { analysisRangeContains, isAnalysisRange, matchesAnalysis, type AnalysisS
 import type { Selection } from './MushafPage'
 
 interface Props {
+  preview?: boolean
   sm: SurahMeta
   surah: SurahData
   trans: Translations | null
@@ -40,20 +41,20 @@ export function FlowSurface({ children }: { children: ReactNode }) {
 }
 
 /** Continuous, flowing surah view (متن پیوسته) */
-export default function FlowPage({ sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onPlayOpening, onOpenSurahs }: Props) {
+export default function FlowPage({ preview = false, sm, surah, trans, showTrans, translator, fontSize, selection, highlightRoot, mutedComparisonRoots, comparisonRoots, comparisonRange, analysisSelection, flash, onVerseTap, onWordTap, onPlayOpening, onOpenSurahs }: Props) {
   const punctuation = useContext(ReaderPunctuation)
   const textRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const text = textRef.current
-    if (!text) return
+    if (!text || preview) return
     return alignFlowEdges(text, punctuation)
-  }, [surah, fontSize, punctuation])
+  }, [surah, fontSize, punctuation, preview])
   return (
     <div>
-      <div style={{ fontSize: fontSize * 1.12 }}>
+      {(!preview || surah.v[0]?.n === 1) && <div style={{ fontSize: fontSize * 1.12 }}>
         <SurahBand sm={sm} onNavigate={onOpenSurahs} />
         {sm.b && <Bismillah surah={sm.n} active={analysisSelection?.s===sm.n && analysisSelection.a===0} onPlay={onPlayOpening} size={`${fontSize}px`} />}
-      </div>
+      </div>}
       <div ref={textRef} data-quran-copy-surface className="font-quran flow-quran mt-2 relative" dir="rtl" lang="ar"
         style={{ fontSize, lineHeight: 2.05, color: 'var(--ink)' }}>
         {surah.v.map(v => {

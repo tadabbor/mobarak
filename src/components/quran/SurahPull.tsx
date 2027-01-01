@@ -3,11 +3,12 @@ import {t} from '@/lib/i18n'
 
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { loadSurah, loadTrans, type SurahData, type SurahMeta, type Translations, type Translator } from '@/lib/quran'
+import { previewSurah } from '@/lib/surah-preview'
 import FlowPage, { FlowSurface } from './FlowPage'
 
 const THRESHOLD = 210
 const ignoreWordTap = () => {}
-// Keep full adjacent pages mounted without rerendering their words on every touch move.
+// Keep the preview stable across touch moves.
 const AdjacentFlowPage = memo(FlowPage)
 
 /** Edge-only, deliberate pull: releasing before the threshold always cancels. */
@@ -53,7 +54,7 @@ export default function SurahPull({ surah, meta, ready, arriveAtEnd, onNavigate,
   useEffect(() => {
     let live = true
     for (const n of [surah - 1, surah + 1].filter(n => n >= 1 && n <= 114)) {
-      loadSurah(n).then(data => { if (live) setNeighbors(current => ({ ...current, [n]: data })) }).catch(() => {})
+      loadSurah(n).then(data => { if (live) setNeighbors(current => ({ ...current, [n]: previewSurah(data, n < surah) })) }).catch(() => {})
     }
     return () => { live = false; clearTimeout(timer.current) }
   }, [surah])
@@ -187,7 +188,7 @@ export default function SurahPull({ surah, meta, ready, arriveAtEnd, onNavigate,
       return <div key={n} data-preview-surah={n} aria-hidden="true" className={`surah-pull-preview ${isPrevious ? 'surah-pull-previous' : 'surah-pull-next'}`}
         style={{ opacity: !wheelPull && active ? progress : 0, transition: settling ? 'opacity 240ms ease, transform 240ms cubic-bezier(.22,.68,0,1)' : 'none', transform: `translateY(calc(${isPrevious ? '-100%' : '100%'} + ${active ? offset : 0}px))` }}>
         <div className="surah-pull-preview-surface">
-          {neighbors[n] && <FlowSurface><AdjacentFlowPage sm={meta[n - 1]} surah={neighbors[n]} trans={translations[n] ?? null} showTrans={showTrans} translator={translator} fontSize={fontSize} selection={null} highlightRoot={null} flash={null} onWordTap={ignoreWordTap} /></FlowSurface>}
+          {neighbors[n] && <FlowSurface><AdjacentFlowPage preview sm={meta[n - 1]} surah={neighbors[n]} trans={translations[n] ?? null} showTrans={showTrans} translator={translator} fontSize={fontSize} selection={null} highlightRoot={null} flash={null} onWordTap={ignoreWordTap} /></FlowSurface>}
         </div>
         <div className="surah-pull-hint" style={{ fontSize: fontSize * 0.55 }}>
           {progress >= 1

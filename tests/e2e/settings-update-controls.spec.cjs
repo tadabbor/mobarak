@@ -8,23 +8,18 @@ function openMenu(page) {
   return page.getByRole('button', { name: 'منوی برنامه', exact: true }).click();
 }
 
-test('About and Bale support share a row, the version stays at its safe bottom, and About returns to the menu', async ({ page }) => {
+test('About and problem reporting share a row, the version stays at its safe bottom, and About returns to the menu', async ({ page }) => {
   await page.goto('/s/1');
   await openMenu(page);
   const menu = page.locator('.drawer');
   const about = menu.locator('.drawer-footer-about');
   const footer = menu.locator('.drawer-version-footer');
-  await expect(footer.locator('.drawer-settings')).toHaveText(['تنظیمات']);
+  await expect(footer.locator('.drawer-footer-row')).toHaveText(['تنظیمات']);
   await expect(about).toHaveText('درباره مبارک');
-  const help = footer.getByRole('link', {name:'پشتیبانی مبارک'});
-  await expect(help).toHaveAttribute('href','https://ble.ir/mobarak_bot');
+  const help = footer.getByRole('button', {name:'گزارش مشکل'});
+  await expect(help).toHaveAttribute('aria-haspopup','dialog');
+  await expect(menu.getByRole('button',{name:'گزارش مشکل'})).toHaveCount(1);
   expect(Math.abs((await help.boundingBox()).y - (await about.boundingBox()).y)).toBeLessThan(1);
-  const report = footer.getByRole('button', {name:'گزارش مشکل'});
-  const [supportBox, reportBox, settingsBox] = await Promise.all([help.boundingBox(), report.boundingBox(), footer.locator('.drawer-settings').boundingBox()]);
-  expect(reportBox.y).toBeGreaterThan(supportBox.y + supportBox.height);
-  expect(reportBox.x).toBeCloseTo(supportBox.x, 0);
-  expect(reportBox.y).toBeCloseTo(settingsBox.y, 0);
-  expect(reportBox.height).toBeGreaterThanOrEqual(44);
   await expect(footer).toContainText(/نسخه [۰-۹.]+/);
   const row = footer.locator('.drawer-version-meta');
   await expect(row.getByRole('button', { name: 'تاریخچهٔ نسخه‌ها' })).toBeVisible();
@@ -35,7 +30,7 @@ test('About and Bale support share a row, the version stays at its safe bottom, 
     const targets = Array.from(element.querySelectorAll('button'));
     const buttons = targets.map(button => button.getBoundingClientRect());
     const gap = Math.max(buttons[0].x, buttons[1].x) - Math.min(buttons[0].right, buttons[1].right);
-    const rows = element.parentElement.querySelectorAll('.drawer-settings, .drawer-footer-about, .drawer-history-button');
+    const rows = element.parentElement.querySelectorAll('.drawer-footer-row, .drawer-footer-about, .drawer-history-button');
     const edges = Array.from(rows, r => [...r.querySelectorAll('span')].find(el=>el.clientWidth).getBoundingClientRect().right);
     return Math.max(...edges) - Math.min(...edges) < 1 &&
       gap >= 6 && targets.every(el => parseFloat(getComputedStyle(el).borderWidth) >= 1) &&

@@ -1,7 +1,7 @@
 "use client"
 
 import {useEffect, useState} from "react"
-import {Send, Bug, Copy, Download, Share2, Smartphone, Trash2, X} from "lucide-react"
+import {ChevronRight, ExternalLink, MessageCircle, ShieldCheck, Send, Bug, Copy, Download, Share2, Smartphone, Trash2, X} from "lucide-react"
 import {Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle} from "@/components/ui/dialog"
 import {useUiLanguage} from "@/lib/i18n"
 import {logText, problemKinds, shakeDetector, snapshot, type ProblemKind, type Report} from "@/lib/diagnostics"
@@ -11,6 +11,9 @@ import {copyText} from "./VerseActions"
 
 const shakeKey="mushaf.support.shake.v1"
 const eventName="mobarak:report"
+export function openReportOptions(){
+  window.dispatchEvent(new CustomEvent(eventName,{detail:"options"}))
+}
 export function openProblemReport(){
   window.dispatchEvent(new Event(eventName))
 }
@@ -34,6 +37,7 @@ function motionPermission(){
 export default function ProblemReport(){
   const {t,dir}=useUiLanguage()
   const [report,setReport]=useState<Report|null>(null)
+  const [step,setStep]=useState<"options"|"preview"|"direct">("direct")
   const [sending,setSending]=useState(false)
   const [issue,setIssue]=useState<number|null>(null)
   const [failure,setFailure]=useState("")
@@ -44,7 +48,8 @@ export default function ProblemReport(){
 
   useEffect(monitorErrors,[])
   useEffect(()=>{
-    function open(){
+    function open(event:Event){
+      setStep(event instanceof CustomEvent && event.detail==="options"?"options":"direct")
       setReport(old=>old??snapshot(recentErrors(),currentArea()))
       setStatus("")
     }
@@ -123,36 +128,42 @@ export default function ProblemReport(){
   return <Dialog open onOpenChange={open=>{if(!open && !sending){setReport(null);setIssue(null);setFailure("")}}}>
     <DialogContent dir={dir} showCloseButton={false} className="report-dialog">
       <div className="flex items-center gap-2">
-        <Bug size={21} aria-hidden/>
+        {step==="preview" && !issue ?
+          <button type="button" className="icon-btn" disabled={sending} aria-label={t("report.back")} onClick={()=>setStep("options")}>
+            <ChevronRight size={20} className="ltr:rotate-180" aria-hidden />
+          </button> : <Bug size={21} aria-hidden/>}
         <DialogTitle className="flex-1">{t("report.title")}</DialogTitle>
         <DialogClose disabled={sending} className="icon-btn" aria-label={t("ui.313cbecb4d")}><X size={19}/></DialogClose>
       </div>
-      <DialogDescription className="report-hint">{t("report.privacy")}</DialogDescription>
+      {step==="options" ? <>
+        <DialogDescription className="sr-only">{t("report.title")}</DialogDescription>
+        <button type="button" className="report-option" onClick={()=>setStep("preview")}>
+          <ShieldCheck size={24} aria-hidden />
+          <span><strong>{t("report.app")}</strong><small>{t("report.appHint")}</small></span>
+          <ChevronRight className="report-next" size={18} aria-hidden />
+        </button>
+        <a className="report-option" href="https://ble.ir/mobarak_bot" target="_blank" rel="noopener noreferrer">
+          <MessageCircle size={24} aria-hidden />
+          <span><strong>{t("report.bale")}</strong><small>{t("report.baleHint")}</small></span>
+          <ExternalLink size={17} aria-hidden />
+        </a>
+      </> : <>
+      <DialogDescription className="sr-only">{t("report.appHint")}</DialogDescription>
       <label className="flex items-center gap-3">
         {t("report.kind")}
         <select className="min-h-11 flex-1 rounded-lg border px-2" disabled={sending || !!issue}
-          value={report.kind} onChange={event=>{
+          value={needsKind?"":report.kind} onChange={event=>{
             setReport({...report,kind:event.target.value as ProblemKind})
             setFailure("")
           }}>
-          {problemKinds.map(kind=><option key={kind} value={kind}>{t("report.kind."+kind)}</option>)}
+          {!report.events.length && <option value="" disabled>{t("report.select")}</option>}
+          {problemKinds.filter(kind=>report.events.length || kind!=="other").map(kind=><option key={kind} value={kind}>{t("report.kind."+kind)}</option>)}
         </select>
       </label>
+      <details className="report-details">
+        <summary>{t("report.view")}</summary>
+        <p className="report-hint">{t("report.privacy")}</p>
       <pre dir="ltr" tabIndex={0}>{text}</pre>
-      <div className="report-notice">
-        {issue ? <p role="status">
-          <a href={"https://github.com/tadabbor/mobarak/issues/"+issue} target="_blank" rel="noreferrer">
-            {t("report.sent",{number:issue})}
-          </a>
-        </p> : <>
-          <p>{t("report.public")}</p>
-          {needsKind && <p>{t("report.choose")}</p>}
-          <button type="button" disabled={sending || needsKind} onClick={submit}>
-            <Send size={17}/>{t(sending?"report.sending":"report.send")}
-          </button>
-          {failure && <p role="alert">{t(failure)}</p>}
-        </>}
-      </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="chip min-h-11" onClick={()=>download(file())}>
           <Download size={16}/>{t("settings.download")} TXT
@@ -167,13 +178,27 @@ export default function ProblemReport(){
           clearErrors();setReport(snapshot([],currentArea()));setIssue(null);setFailure("");setStatus("report.cleared")
         }}><Trash2 size={16}/>{t("report.clear")}</button>
       </div>
-      <div className="report-hint">{t("report.support")} <a href="https://ble.ir/mobarak_bot" target="_blank" rel="noreferrer">{t("about.help")}</a></div>
+      </details>
+      <div className="report-notice">
+        {issue ? <p role="status">
+          <a href={"https://github.com/tadabbor/mobarak/issues/"+issue} target="_blank" rel="noreferrer">
+            {t("report.sent",{number:issue})}
+          </a>
+        </p> : <>
+          <p>{t("report.public")}</p>
+          <button type="button" disabled={sending || needsKind} onClick={submit}>
+            <Send size={17}/>{t(sending?"report.sending":"report.send")}
+          </button>
+          {failure && <p role="alert">{t(failure)}</p>}
+        </>}
+      </div>
       <div className="reader-display-translation">
         <span><Smartphone size={18}/>{t("report.shake")}</span>
         <button type="button" className="reader-display-switch" role="switch" disabled={asking}
           aria-label={t("report.shake")} aria-checked={shake} onClick={toggleMotion}><span/></button>
       </div>
       {status && <p role="status">{t(status)}</p>}
+      </>}
     </DialogContent>
   </Dialog>
 }

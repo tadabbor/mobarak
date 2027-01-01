@@ -13,6 +13,6 @@ export function studyCloud(repo:string,n:number){
     history:(branch:string)=>call<{id:string;date:string}[]>("history",{branch}),
     revision:(sha:string)=>call<string>("revision",{sha}),
     blob:(sha:string)=>call<string>("blob",{sha}),
-    push:(branch:string,sha:string,raw:string)=>call<string>("push",{branch,sha,raw}),
+    push:(branch:string,sha:string,raw:string,isPrivate:boolean)=>call<string>("push",{branch,sha,raw,isPrivate}),
   };
 }

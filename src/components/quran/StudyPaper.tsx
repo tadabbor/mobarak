@@ -6,6 +6,7 @@ import { StudyDisplayControls, useStudyDisplay } from "./StudyDisplayControls";
 import {recordProblem} from "@/lib/diagnostic-store";
 import { studyLayout } from "@/lib/study-layout";
 import {studyKeyAction,studyTitle,studyShortcut} from "@/lib/study-shortcuts";
+import {listen,edited} from "@/lib/study-auto";
 import StudyGitHub from "./StudyGitHub";
 import {Cloud} from "lucide-react";
 import StudyTransfer from "./StudyTransfer";
@@ -187,6 +188,10 @@ export default function StudyPaper({
     if(focus)window.addEventListener("keydown",exit);
     return ()=>window.removeEventListener("keydown",exit);
   },[focus,activeEditor]);
+  useEffect(()=>{
+    if(activeEditor && !activeEditor.isDestroyed && (status==="saved"||status==="unchanged"))
+      return listen(data);
+  },[activeEditor,data,status]);
   const notify = useEffectEvent(onChange);
   useEffect(() => {
     const scales = initialReaderScales(
@@ -236,6 +241,7 @@ export default function StudyPaper({
             if (done) localStorage.setItem(storageKey, value);
             else localStorage.removeItem(storageKey);
             persisted = done ? value : null;
+            edited(data.n);
             writeStored(modifiedKey(data.n),done?Date.now():0);
             setStatus(done ? "saved" : "unchanged");
             notify(done ? studyChanges(doc) : 0);

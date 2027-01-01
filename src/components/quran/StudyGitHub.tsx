@@ -1,5 +1,6 @@
 "use client";
 import {ExternalLink,BookOpen,LockKeyhole,CloudUpload,CloudDownload,GitMerge,History,LogOut,Share2} from "lucide-react";
+import {plan,configure,cancelAccount} from "@/lib/study-auto";
 import {studyCloud,syncCall} from "@/lib/study-sync";
 import {useState,useEffect} from "react";
 import type {Editor,JSONContent} from "@tiptap/core";
@@ -26,6 +27,14 @@ const newRepo="https://github.com/new?name=mobarak-study";
 export default function StudyGitHub({data,editor,done,failed,unsafe}:{
   data:SurahData;editor:Editor;done:()=>void;failed:boolean;unsafe:boolean;
 }){
+  const [auto,setAuto]=useState(()=>plan(data.n));
+  useEffect(()=>{
+    const refresh=()=>setAuto(plan(data.n));
+    refresh();
+    window.addEventListener("mobarak-sync-setting",refresh);
+    window.addEventListener("storage",refresh);
+    return ()=>{window.removeEventListener("mobarak-sync-setting",refresh);window.removeEventListener("storage",refresh)};
+  },[data.n]);
   const [login,setLogin]=useState<string>();
   const [manage,setManage]=useState("");
   const [all,setAll]=useState(false);
@@ -52,7 +61,11 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
     return ()=>{alive=false};
   },[]);
   async function connect(user:string){
-    const rows=await choose();
+    let rows=await choose();
+    if(!rows.length && setup==="check"){
+      const result=await syncCall<{created:boolean}>("prepare");
+      if(result.created)rows=await choose();
+    }
     const saved=localStorage.getItem(pref+":"+user);
     const target=saved && rows.includes(saved)?saved:
       rows.find(name=>name.toLowerCase()===user.toLowerCase()+"/mobarak-study") ??
@@ -128,6 +141,8 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
       }catch{result.conflict=true}
     }
     if(editor.isDestroyed)return;
+    const previous=plan(data.n);
+    if(previous && (previous.repo!==repo || previous.branch!==meta.branch || previous.private!==meta.private))configure(data.n);
     localStorage.setItem(pref+":"+user,repo);
     if(remote && JSON.stringify(local)===JSON.stringify(remote.doc))localStorage.setItem(key(repo,meta.branch),meta.sha);
     setReview(result);
@@ -141,8 +156,10 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
     if(action==="push"){
       const now=await api.inspect();
       if(now.sha!==r.sha || now.branch!==r.branch || now.private!==r.private)throw Error("gitRace");
-      const sha=await api.push(r.branch,r.sha,JSON.stringify(studyFile(data,r.local)));
+      const sha=await api.push(r.branch,r.sha,JSON.stringify(studyFile(data,r.local)),r.private);
       localStorage.setItem(baseKey,sha);
+      const pending=plan(data.n);
+      if(pending && localStorage.getItem(studyKey(data.n))===r.expected)configure(data.n,{...pending,edited:0,blocked:false});
       setHistory(undefined);
       setReview({...r,sha,remote:r.local,conflict:false,date:new Date().toISOString()});
       setNotice(st("gitSaved"));setConfirm(undefined);
@@ -154,6 +171,8 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
       if(!installStudy(localStorage,data.n,r.expected,JSON.stringify(incoming)))throw Error("studyChanged");
     }catch(e){if(e instanceof Error && e.message==="studyChanged")throw e;throw Error("transferStorageError")}
     try{localStorage.setItem(baseKey,r.sha)}catch{/* local copy is already installed */}
+    const pending=plan(data.n);
+    if(pending)configure(data.n,{...pending,edited:action==="combine"?Date.now():0,blocked:false});
     done();
   }
   const r=review;
@@ -193,7 +212,7 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
     <div className="sync-account">
       <bdi dir="ltr">@{login}</bdi>
       <button type="button" disabled={busy} onClick={()=>run(async()=>{
-        await syncCall("logout");setLogin("");setSetup("new");setRepos([]);setReview(undefined);
+        cancelAccount(login);await syncCall("logout");setLogin("");setSetup("new");setRepos([]);setReview(undefined);
         localStorage.removeItem(pref+":"+login);
       })}><LogOut size={15}/>{st("gitDisconnect")}</button>
     </div>
@@ -211,7 +230,12 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
           <a className={setup==="check"?"book-alt":"book-go"} href={manage} target="_blank" rel="noreferrer"
             onClick={()=>setSetup("check")}>{st("gitManage")} <ExternalLink size={16}/></a>
           {setup==="check" && <button type="button" className="book-go" disabled={busy}
-            onClick={()=>run(async()=>{if(!(await choose()).length)setNotice(st("gitRetrySetup"))})}>{st("gitFresh")}</button>}
+            onClick={()=>run(async()=>{await connect(login)})}>{st("gitFresh")}</button>}
+          {!all && <button className="book-alt" type="button" disabled={busy} onClick={()=>run(async()=>{
+            const result=await syncCall<{created:boolean}>("prepare");
+            if(result.created){setNotice(st("gitCreated"));await choose();}
+            else setNotice(st("gitCreateManual"));
+          })}>{st("gitCreateAuto")}</button>}
           {!all && <details className="sync-guide"><summary>{st("gitNeedRepo")}</summary>
             <p>{st("gitFolderHelp")}</p>
             <a className="book-alt" href={newRepo} target="_blank" rel="noreferrer">{st("gitMake")} ↗</a>
@@ -224,6 +248,20 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
       </div>
       <details className="sync-guide"><summary>{st("gitSteps")}</summary><p>{st("gitHow")}</p></details>
       <small className={r.private?"transfer-help":"transfer-warning"}>{st(r.private?"gitPrivate":"gitPublic")}</small>
+      <label>{st("gitSchedule")}
+        <select disabled={busy||unsafe} value={auto?.minutes??0} onChange={event=>{
+          const minutes=Number(event.target.value);
+          if(minutes && !r.private && !window.confirm(st("gitPublicAuto")))return;
+          void run(async()=>configure(data.n,minutes?{repo:r.repo,branch:r.branch,private:r.private,minutes,
+            edited:same||!r.expected?0:Date.now()}:undefined));
+        }}>
+          <option value={0}>{st("gitManualMode")}</option>
+          <option value={10}>{st("gitDelay10")}</option>
+          <option value={30}>{st("gitDelay30")}</option>
+          <option value={60}>{st("gitDelay60")}</option>
+        </select>
+      </label>
+      {auto && <small role="status">{st(auto.blocked?"gitAutoBlocked":"gitAutoHint")}</small>}
       <div className="study-git-pair">
         <div><b>{st("gitLocal")}</b><p>{counts(r.local)}</p></div>
         <div><b dir="ltr">GitHub</b><p>{r.remote?counts(r.remote):st("gitEmpty")}</p>
@@ -277,6 +315,7 @@ export default function StudyGitHub({data,editor,done,failed,unsafe}:{
 
     </>}
     </>}
+    {!r && auto && <button className="book-alt" onClick={()=>configure(data.n)}>{st("gitStopAuto")}</button>}
     {busy&&<p role="status">{st("checkingStudy")}</p>}
     {error&&<p role="alert">{error}</p>}
     {notice&&<p role="status">{notice}</p>}

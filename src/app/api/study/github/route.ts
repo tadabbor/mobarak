@@ -83,7 +83,7 @@ export async function POST(req:NextRequest){
   if(!configured || !id || !secret)return json({error:"gitUnavailable"},503);
   const auth=open(req,session);
   try{
-    const {action,n,repo,branch,sha,raw}=await req.json();
+    const {action,n,repo,branch,sha,raw,isPrivate}=await req.json();
     if(action==="status")return json({login:auth?.login||""});
     if(action==="logout"){
       const res=json({});
@@ -92,6 +92,17 @@ export async function POST(req:NextRequest){
     }
     if(!auth)return json({error:"gitLogin"},401);
     const access=await studyRepositories(auth.token,auth.userId);
+    if(action==="prepare"){
+      if(access.all || access.repos.length)return json({created:false});
+      const result=await fetch("https://api.github.com/user/repos",{
+        method:"POST",cache:"no-store",redirect:"error",
+        headers:{Authorization:"Bearer "+auth.token,Accept:"application/vnd.github+json","Content-Type":"application/json"},
+        body:JSON.stringify({name:"mobarak-study",private:true,auto_init:true})
+      });
+      if(!result.ok)return json({created:false});
+      const created=await result.json();
+      return json({created:created.private===true && created.owner?.id===auth.userId});
+    }
     if(action==="list")return json({repos:access.repos,all:access.all,
       manage:access.installation?"https://github.com/settings/installations/"+access.installation:
         "https://github.com/apps/"+slug+"/installations/new"});
@@ -104,7 +115,7 @@ export async function POST(req:NextRequest){
     if(action==="blob")return json(await api.blob(sha));
     if(action==="push" && readStudyFile(raw).surah===n){
       const current=await api.inspect();
-      if(current.branch!==branch || current.sha!==sha)return json({error:"gitRace"},409);
+      if(current.private!==isPrivate || current.branch!==branch || current.sha!==sha)return json({error:"gitRace"},409);
       return json(await api.push(branch,sha,raw));
     }
     return json({},400);
